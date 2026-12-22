@@ -63,13 +63,15 @@ database level.
 │   ├── app/                 Routes (App Router)
 │   │   ├── (auth)/              login, signup, forgot/reset password
 │   │   ├── (app)/               the hostel app: dashboard, rooms, residents, occupancy,
-│   │   │                        fees, complaints, reports, settings (incl. billing, payments)
+│   │   │                        fees, complaints, questions, notices, reports, settings
+│   │   │                        (incl. billing, payments)
 │   │   ├── (admin)/admin/       platform admin area (MFA required)
 │   │   ├── api/webhooks/        billing (platform Razorpay) and payments/[token] (hostel Razorpay)
 │   │   ├── api/cron/outbox      sends queued SMS and emails
 │   │   ├── job/[token]          outside worker's job page (no account)
 │   │   ├── r/[token]            resident reports from the room QR code (no account)
 │   │   ├── c/[token]            resident's complaint status link (no account)
+│   │   ├── home/[token]         resident's own page: menu, notices, complaints, questions
 │   │   ├── legal/               terms, privacy, refunds, contact
 │   │   └── pay/thanks           where a resident lands after paying a rent link
 │   ├── components/          Shell (app, admin, banners, footer) and UI primitives
@@ -82,7 +84,7 @@ database level.
 │   ├── instrumentation.ts   One JSON log line per unhandled server error
 │   └── types/               database.ts (generated) and domain.ts (hand-written model)
 ├── supabase/
-│   ├── migrations/          The only source of schema truth (29 files)
+│   ├── migrations/          The only source of schema truth (31 files)
 │   ├── templates/           Auth email templates
 │   └── config.toml          Local stack configuration
 └── tests/
@@ -112,7 +114,7 @@ database level.
    the server logs one scrubbed JSON line (no personal data or secrets).
 
 Pages for people without accounts (worker job links, resident reporting,
-status links) never let the browser reach the database: the server calls
+status links, residents' own pages) never let the browser reach the database: the server calls
 service-role-only functions that check the token themselves.
 
 ## 5. Database design
@@ -150,6 +152,7 @@ Migration groups, in order:
 | 16: plans/subscriptions, billing gateway | EP-14 billing and E10-T7                                                    |
 | 16: online rent collection               | E13-T10                                                                     |
 | 16: resident complaints                  | E15-T3, T4                                                                  |
+| 21 December: resident home               | Notice board, residents' own pages, questions                               |
 
 Scheduled jobs (pg_cron): late fees (daily), complaint escalation (15 min),
 billing transitions and reminders (hourly), closing unconfirmed resident
@@ -167,7 +170,7 @@ complaints (hourly), purging expired resident codes (daily).
 - **Secrets:** server-only env vars; owners' Razorpay keys are encrypted
   with AES-256-GCM before storage and are not selectable by signed-in
   users; full ID numbers are never stored (last 4 + keyed hash).
-- **Capability links** (job, room, status) are long random tokens; codes
+- **Capability links** (job, room, status, resident page) are long random tokens; codes
   and session tokens are stored only as hashes; rate limits live in the
   database.
 - **Webhooks** are accepted only with a valid HMAC signature over the raw
@@ -191,8 +194,8 @@ hostels, staff) are enforced by triggers. Details:
 | `npm run lint`         | ESLint, zero warnings in the pre-commit hook                   |
 | `npm run typecheck`    | `tsc --noEmit`                                                 |
 | `npm run format:check` | Prettier                                                       |
-| `npm run test:unit`    | 170 unit tests                                                 |
-| `npm run test:db`      | 400 RLS and integration tests against local Supabase           |
+| `npm run test:unit`    | 173 unit tests                                                 |
+| `npm run test:db`      | 413 RLS and integration tests against local Supabase           |
 | `npm run test:e2e`     | Browser tests on desktop and mobile against a production build |
 | `npm run db:lint`      | Supabase schema lint (warnings fail CI)                        |
 
@@ -234,6 +237,7 @@ pages and retention periods, and the worker-network option
 | [billing.md](billing.md) / [pricing.md](pricing.md) | Subscription billing and the pricing proposal              |
 | [online-payments.md](online-payments.md)            | Rent collection on each hostel's own Razorpay account      |
 | [resident-complaints.md](resident-complaints.md)    | Room QR codes, SMS codes, status links, SMS setup          |
+| [resident-home.md](resident-home.md)                | Residents' own pages, notice board, questions              |
 | [worker-network.md](worker-network.md)              | Options for a platform-supplied worker network (discovery) |
 
 ## 11. Project tracking and branches

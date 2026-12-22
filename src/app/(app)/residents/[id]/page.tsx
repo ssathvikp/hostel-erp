@@ -28,6 +28,8 @@ import {
   getResidentMoney,
 } from "@/features/fees/queries";
 import { IdProofUpload } from "@/features/residents/components/IdProofUpload";
+import { ResidentLinkPanel } from "@/features/resident-home/components/HomeForms";
+import { getResidentLinkToken } from "@/features/resident-home/queries";
 import { ResidentStatusControl } from "@/features/residents/components/ResidentStatusControl";
 import {
   GENDER_LABELS,
@@ -37,6 +39,8 @@ import {
 } from "@/features/residents/options";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatMonth } from "@/lib/money";
+import { siteUrl } from "@/lib/payments/config";
+import { qrSvg } from "@/lib/qr";
 import { createClient } from "@/lib/supabase/server";
 import { todayIst, uuid } from "@/lib/validation";
 import type { Gender, IdProofType, ResidentStatus, VacateReason } from "@/types";
@@ -109,6 +113,7 @@ export default async function ResidentPage({
     discounts,
     money,
     complaints,
+    linkToken,
   ] = await Promise.all([
     supabase.from("residents").select("*").eq("id", id).eq("hostel_id", hostel.id).maybeSingle(),
     supabase
@@ -129,11 +134,17 @@ export default async function ResidentPage({
     getResidentDiscounts(supabase, hostel.id, id),
     getResidentMoney(supabase, hostel.id, id),
     getOpenComplaints(supabase, hostel.id, { residentId: id }),
+    getResidentLinkToken(supabase, hostel.id, id),
   ]);
   const monthlyHeads = heads.filter((head) => head.billing === "monthly" && head.active);
   if (error) throw error;
   if (allocationsError) throw allocationsError;
   if (!resident) notFound();
+
+  const homeUrl = linkToken ? `${siteUrl()}/home/${linkToken}` : null;
+  const homeQr = homeUrl
+    ? await qrSvg(homeUrl, { label: `QR code for ${resident.full_name}'s own page` })
+    : null;
 
   const today = todayIst();
   const history = allocations ?? [];
@@ -355,6 +366,26 @@ export default async function ResidentPage({
         <h3 className="mt-6 mb-3 text-sm font-semibold text-slate-900">Activity log</h3>
         <AllocationHistory events={events} show="bed" caption="Allocation activity log" />
       </Card>
+
+      {!isErased && (
+        <Card title="Resident's own page" id="home-heading">
+          {current && allocatable ? (
+            <ResidentLinkPanel
+              residentId={resident.id}
+              residentName={resident.full_name}
+              phone={resident.phone}
+              hostelName={hostel.name}
+              url={homeUrl}
+              qrSvg={homeQr}
+            />
+          ) : (
+            <p className="text-sm text-slate-600">
+              Available while {resident.full_name} has a bed.
+              {homeUrl && " Their earlier link is not working now."}
+            </p>
+          )}
+        </Card>
+      )}
 
       <Card title="Credit and deposit" id="money-heading">
         <ResidentMoneyPanel

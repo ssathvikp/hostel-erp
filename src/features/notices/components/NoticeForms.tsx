@@ -1,0 +1,147 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { Alert, Button, Checkbox, Input, Modal, Select, Textarea } from "@/components/ui";
+import { shrinkInputFiles } from "@/lib/images/shrink";
+import { initialFormState } from "@/lib/validation/result";
+
+import { pinNotice, postNotice, removeNotice } from "../actions";
+import { NOTICE_KIND_OPTIONS } from "../options";
+
+/** Posts to the board: a message, a photo or PDF, or both. */
+export function NoticeForm({ today }: { today: string }) {
+  const [state, action, pending] = useActionState(postNotice, initialFormState);
+  return (
+    <form key={state.id} action={action} noValidate className="space-y-4">
+      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
+      <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
+        <Select
+          id="kind"
+          name="kind"
+          label="What is it?"
+          required
+          options={NOTICE_KIND_OPTIONS}
+          defaultValue={state.values?.kind || "menu"}
+          error={state.fieldErrors.kind?.[0]}
+        />
+        <Input
+          id="title"
+          label="Title"
+          required
+          maxLength={120}
+          placeholder="This week's food menu"
+          defaultValue={state.values?.title ?? ""}
+          error={state.fieldErrors.title?.[0]}
+        />
+      </div>
+      <Textarea
+        id="body"
+        name="body"
+        label="Message"
+        rows={5}
+        maxLength={4000}
+        defaultValue={state.values?.body ?? ""}
+        hint="Line breaks are kept, so a menu can go one meal to a line."
+        error={state.fieldErrors.body?.[0]}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          id="file"
+          name="file"
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          label="Photo or PDF"
+          hint="Optional. For example, a photo of the printed menu. Up to 5 MB."
+          onChange={(event) => void shrinkInputFiles(event.currentTarget)}
+          error={state.fieldErrors.file?.[0]}
+        />
+        <Input
+          id="show_until"
+          name="show_until"
+          type="date"
+          min={today}
+          label="Last day to show it"
+          hint="Optional. Without it, the notice stays until you remove it."
+          defaultValue={state.values?.show_until ?? ""}
+          error={state.fieldErrors.show_until?.[0]}
+        />
+      </div>
+      <Checkbox
+        id="pinned"
+        name="pinned"
+        label="Keep at the top"
+        defaultChecked={state.values?.pinned === "on"}
+      />
+      <Button type="submit" loading={pending}>
+        Post to residents
+      </Button>
+    </form>
+  );
+}
+
+/** Pin or unpin, and remove, for one notice. */
+export function NoticeControls({
+  id,
+  title,
+  pinned,
+}: {
+  id: string;
+  title: string;
+  pinned: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pinState, pin, pinning] = useActionState(pinNotice, initialFormState);
+  const [removeState, remove, removing] = useActionState(removeNotice, initialFormState);
+  const error = pinState.formError ?? removeState.formError;
+
+  return (
+    <div className="space-y-2">
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        <form action={pin}>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="pinned" value={String(!pinned)} />
+          <Button
+            type="submit"
+            size="sm"
+            variant="secondary"
+            loading={pinning}
+            aria-label={pinned ? `Unpin ${title}` : `Keep ${title} at the top`}
+          >
+            {pinned ? "Unpin" : "Keep at top"}
+          </Button>
+        </form>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={`Remove ${title}`}
+          onClick={() => setOpen(true)}
+        >
+          Remove
+        </Button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Remove “${title}”?`}
+        description="Residents stop seeing it at once, and its photo or PDF is deleted. This cannot be undone."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              Keep it
+            </Button>
+            <Button type="submit" form={`remove-notice-${id}`} variant="danger" loading={removing}>
+              Remove
+            </Button>
+          </>
+        }
+      >
+        <form id={`remove-notice-${id}`} action={remove}>
+          <input type="hidden" name="id" value={id} />
+        </form>
+      </Modal>
+    </div>
+  );
+}

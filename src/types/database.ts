@@ -849,6 +849,7 @@ export type Database = {
           title: string;
           updated_at: string;
           vendor_charge: number;
+          via_link: boolean;
           worker_id: string | null;
         };
         ComputedFields: never;
@@ -891,6 +892,7 @@ export type Database = {
           title: string;
           updated_at?: string;
           vendor_charge?: number;
+          via_link?: boolean;
           worker_id?: string | null;
         };
         Update: {
@@ -932,6 +934,7 @@ export type Database = {
           title?: string;
           updated_at?: string;
           vendor_charge?: number;
+          via_link?: boolean;
           worker_id?: string | null;
         };
         Relationships: [
@@ -1839,6 +1842,67 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "gateway_webhook_events_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hostel_notices: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          created_by: string | null;
+          file_path: string | null;
+          hostel_id: string;
+          id: string;
+          kind: string;
+          pinned: boolean;
+          removed_at: string | null;
+          show_until: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          file_path?: string | null;
+          hostel_id: string;
+          id?: string;
+          kind: string;
+          pinned?: boolean;
+          removed_at?: string | null;
+          show_until?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          file_path?: string | null;
+          hostel_id?: string;
+          id?: string;
+          kind?: string;
+          pinned?: boolean;
+          removed_at?: string | null;
+          show_until?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hostel_notices_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hostel_notices_hostel_id_fkey";
             columns: ["hostel_id"];
             isOneToOne: false;
             referencedRelation: "hostels";
@@ -3110,6 +3174,139 @@ export type Database = {
             columns: ["hostel_id", "resident_id"];
             isOneToOne: false;
             referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
+      resident_links: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          hostel_id: string;
+          id: string;
+          resident_id: string;
+          revoked_at: string | null;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          hostel_id: string;
+          id?: string;
+          resident_id: string;
+          revoked_at?: string | null;
+          token: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          hostel_id?: string;
+          id?: string;
+          resident_id?: string;
+          revoked_at?: string | null;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_links_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_links_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_links_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_links_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
+      resident_queries: {
+        Row: {
+          answer: string | null;
+          answered_at: string | null;
+          answered_by_name: string | null;
+          created_at: string;
+          hostel_id: string;
+          id: string;
+          question: string;
+          resident_id: string;
+          room_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by_name?: string | null;
+          created_at?: string;
+          hostel_id: string;
+          id?: string;
+          question: string;
+          resident_id: string;
+          room_id?: string | null;
+        };
+        Update: {
+          answer?: string | null;
+          answered_at?: string | null;
+          answered_by_name?: string | null;
+          created_at?: string;
+          hostel_id?: string;
+          id?: string;
+          question?: string;
+          resident_id?: string;
+          room_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_queries_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_queries_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_queries_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_queries_room_fkey";
+            columns: ["hostel_id", "room_id"];
+            isOneToOne: false;
+            referencedRelation: "room_inventory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_queries_room_fkey";
+            columns: ["hostel_id", "room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
             referencedColumns: ["hostel_id", "id"];
           },
         ];
@@ -4648,6 +4845,27 @@ export type Database = {
         Returns: string;
       };
       resident_form: { Args: { p_session: string }; Returns: Json };
+      resident_home: { Args: { p_token: string }; Returns: Json };
+      resident_home_ask: { Args: { p_question: string; p_token: string }; Returns: string };
+      resident_home_attach: {
+        Args: { p_complaint_id: string; p_path: string; p_token: string };
+        Returns: string;
+      };
+      resident_home_complain: {
+        Args: { p_category_id: string; p_description: string; p_token: string };
+        Returns: Json;
+      };
+      resident_home_respond: {
+        Args: {
+          p_comment: string;
+          p_complaint_id: string;
+          p_fixed: boolean;
+          p_rating: number;
+          p_token: string;
+        };
+        Returns: undefined;
+      };
+      resident_link: { Args: { p_regenerate?: boolean; p_resident_id: string }; Returns: string };
       resident_raise_complaint: {
         Args: { p_category_id: string; p_description: string; p_session: string };
         Returns: Json;

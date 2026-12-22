@@ -1,14 +1,12 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
-
 import type { PostgrestError } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 
-import { checkComplaintFile } from "@/lib/complaints/file-type";
 import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { smsProvider } from "@/lib/sms/provider";
@@ -23,6 +21,7 @@ import {
   type FormState,
 } from "@/lib/validation";
 
+import { checkPhotos, savePhotos } from "./photos";
 import { RESIDENT_COOKIE, isResidentToken, isRoomToken, isStatusToken } from "./tokens";
 
 /**
@@ -38,8 +37,6 @@ const NOT_AVAILABLE =
 const CODE_SENT =
   "If this number belongs to a resident of this room, we have sent a code to it by SMS. It expires in 10 minutes.";
 const CODE_WRONG = "That code is not right or has expired. Check it, or ask for a new one.";
-const BUCKET = "complaint-files";
-const MAX_PHOTOS = 5;
 
 const RULE_MESSAGES: Record<string, string> = {
   resident_session: "Your session has ended. Scan the code in your room again.",
@@ -48,6 +45,7 @@ const RULE_MESSAGES: Record<string, string> = {
   resident_complaint_limit:
     "You have reported several problems today. For anything else, please tell the hostel office.",
   resident_status: "This link no longer works.",
+  resident_link: "This link no longer works. Ask the hostel office for a new one.",
   complaint_not_resolved: "This complaint is not waiting for your answer.",
   reason_required: "Tell us what is still wrong.",
   rating_range: "Rate from 1 to 5.",
@@ -180,19 +178,8 @@ export async function raiseResidentComplaint(
   }
 
   // Check the photos before anything is saved.
-  const photos = formData
-    .getAll("photos")
-    .filter((file): file is File => file instanceof File && file.size > 0);
-  if (photos.length > MAX_PHOTOS) {
-    return formFailure(undefined, values, { photos: [`Add at most ${MAX_PHOTOS} photos`] });
-  }
-  const checked = [];
-  for (const photo of photos) {
-    const bytes = new Uint8Array(await photo.arrayBuffer());
-    const result = checkComplaintFile(bytes, { photosOnly: true });
-    if (!result.ok) return formFailure(undefined, values, { photos: [result.error] });
-    checked.push({ bytes, type: result.type });
-  }
+  const checked = await checkPhotos(formData);
+  if (!checked.ok) return formFailure(undefined, values, { photos: [checked.error] });
 
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("resident_raise_complaint", {
@@ -203,31 +190,23 @@ export async function raiseResidentComplaint(
   if (error) return failure("raiseResidentComplaint", error, values);
   const raised = data as { id: string; number: number; status_token: string };
 
-  if (checked.length > 0) {
+  if (checked.photos.length > 0) {
     const { data: complaint } = await admin
       .from("complaints")
       .select("hostel_id")
       .eq("id", raised.id)
       .single();
-    for (const photo of checked) {
-      const path = `${complaint!.hostel_id}/${raised.id}/${randomUUID()}.${photo.type.ext}`;
-      const upload = await admin.storage
-        .from(BUCKET)
-        .upload(path, photo.bytes, { contentType: photo.type.mime, upsert: false });
-      if (upload.error) {
-        await logUnexpected("raiseResidentComplaint:upload", upload.error);
-        continue;
-      }
-      const recorded = await admin.rpc("resident_add_attachment", {
-        p_session: session,
-        p_complaint_id: raised.id,
-        p_path: path,
-      });
-      if (recorded.error) {
-        await admin.storage.from(BUCKET).remove([path]);
-        await logUnexpected("raiseResidentComplaint:attach", recorded.error);
-      }
-    }
+    await savePhotos(
+      admin,
+      { id: raised.id, hostelId: complaint!.hostel_id },
+      checked.photos,
+      (path) =>
+        admin.rpc("resident_add_attachment", {
+          p_session: session,
+          p_complaint_id: raised.id,
+          p_path: path,
+        }),
+    );
   }
 
   after(deliverOutboxQuietly);
@@ -244,6 +223,8 @@ export async function endResidentSession(): Promise<void> {
 
 const respondSchema = z.object({
   token: z.string(),
+  // The SMS status link, or the resident's own page.
+  via: z.enum(["status", "home"]).default("status"),
   complaint_id: uuid("Complaint"),
   fixed: z.enum(["yes", "no"]),
   rating: z
@@ -266,15 +247,20 @@ export async function respondToFix(_previous: FormState, formData: FormData): Pr
     return formFailure(undefined, values, { comment: ["Tell us what is still wrong"] });
   }
 
-  const { error } = await createAdminClient().rpc("resident_respond", {
-    p_token: parsed.data.token,
-    p_complaint_id: parsed.data.complaint_id,
-    p_fixed: fixed,
-    p_rating: (parsed.data.rating ?? null) as number,
-    p_comment: parsed.data.comment ?? "",
-  });
+  const { error } = await createAdminClient().rpc(
+    parsed.data.via === "home" ? "resident_home_respond" : "resident_respond",
+    {
+      p_token: parsed.data.token,
+      p_complaint_id: parsed.data.complaint_id,
+      p_fixed: fixed,
+      p_rating: (parsed.data.rating ?? null) as number,
+      p_comment: parsed.data.comment ?? "",
+    },
+  );
   if (error) return failure("respondToFix", error, values);
   after(deliverOutboxQuietly);
+  // Their own page shows the new status at once.
+  if (parsed.data.via === "home") revalidatePath(`/home/${parsed.data.token}`);
   return formSuccess(
     fixed ? "Thank you. The complaint is closed." : "Sorry it is not fixed. We have reopened it.",
   );

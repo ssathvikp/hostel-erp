@@ -99,7 +99,7 @@ export default async function ComplaintPage({
     // What the resident said about the fix (E15-T4).
     supabase
       .from("complaints")
-      .select("source, resident_confirmed_at, resident_rating, resident_feedback")
+      .select("source, via_link, resident_confirmed_at, resident_rating, resident_feedback")
       .eq("id", id)
       .eq("hostel_id", hostel.id)
       .maybeSingle(),
@@ -171,7 +171,9 @@ export default async function ComplaintPage({
                   <span className="block text-xs text-slate-500">by {complaint.raisedByName}</span>
                 )}
                 {residentView?.source === "resident" && (
-                  <span className="block text-xs text-slate-500">from the room&apos;s QR code</span>
+                  <span className="block text-xs text-slate-500">
+                    {residentView.via_link ? "from their resident page" : "from the room's QR code"}
+                  </span>
                 )}
               </Fact>
               {residentView?.resident_confirmed_at && (

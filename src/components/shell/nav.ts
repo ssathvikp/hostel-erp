@@ -13,6 +13,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Occupancy", href: "/occupancy", available: true },
   { label: "Fees", href: "/fees", available: true },
   { label: "Complaints", href: "/complaints", available: true },
+  { label: "Questions", href: "/questions", available: true },
+  { label: "Notice board", href: "/notices", available: true },
   { label: "Reports", href: "/reports", available: true },
   { label: "Settings", href: "/settings", available: true },
 ];

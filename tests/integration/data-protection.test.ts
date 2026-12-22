@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { connectToDatabase } from "../support/db";
+import { daysFromToday, feeFixtures, monthStart } from "../support/fees";
 import { residentRow } from "../support/residents";
 import { createUserFactory, type TestUser } from "../support/supabase";
 import { enrolTotp } from "../support/totp";
@@ -12,7 +14,12 @@ const PERMISSION_DENIED = "42501";
 
 const { admin, createUser, createHostel, cleanup } = createUserFactory();
 
-afterAll(cleanup);
+const sql = connectToDatabase();
+
+afterAll(async () => {
+  await cleanup();
+  await sql.end();
+});
 
 let owner: TestUser;
 let otherOwner: TestUser;
@@ -127,6 +134,167 @@ describe("erasure", () => {
   it("still refuses an incomplete resident who was never erased", async () => {
     const { error } = await admin.from("residents").insert(residentRow(hostelId, { phone: null }));
     expect(error?.code).toBe("23514");
+  });
+});
+
+describe("erasing a resident who reported problems", () => {
+  const fees = feeFixtures(admin, () => owner);
+  const ERASED = "Erased resident";
+
+  /** A resident who reported a leak from their page, sent a photo and confirmed the fix. */
+  async function reporter(fullName: string) {
+    const residentId = await fees.resident(hostelId, { full_name: fullName });
+    const allocationId = await fees.stay(
+      hostelId,
+      residentId,
+      await fees.bed(hostelId),
+      monthStart(-1),
+    );
+    const { data: token } = await staff.client.rpc("resident_link", { p_resident_id: residentId });
+    const { data: category } = await admin
+      .from("complaint_categories")
+      .select("id")
+      .eq("hostel_id", hostelId)
+      .eq("name", "Plumbing")
+      .single();
+    const raised = await admin.rpc("resident_home_complain", {
+      p_token: token as string,
+      p_category_id: category!.id,
+      p_description: "The tap leaks all night",
+    });
+    expect(raised.error).toBeNull();
+    const complaintId = (raised.data as { id: string }).id;
+    const attached = await admin.rpc("resident_home_attach", {
+      p_token: token as string,
+      p_complaint_id: complaintId,
+      p_path: `${hostelId}/${complaintId}/tap.jpg`,
+    });
+    expect(attached.error).toBeNull();
+    await staff.client.rpc("set_complaint_status", {
+      p_complaint_id: complaintId,
+      p_status: "resolved",
+    });
+    const confirmed = await admin.rpc("resident_home_respond", {
+      p_token: token as string,
+      p_complaint_id: complaintId,
+      p_fixed: true,
+      p_rating: 4,
+      p_comment: `Thanks from ${fullName}, room changed my life`,
+    });
+    expect(confirmed.error).toBeNull();
+    const vacated = await staff.client.rpc("vacate_allocation", {
+      p_allocation_id: allocationId,
+      p_move_out_date: daysFromToday(0),
+      p_reason: "moved_out",
+      p_mark_vacated: true,
+    });
+    expect(vacated.error).toBeNull();
+    return { residentId, complaintId };
+  }
+
+  /** Everything about the complaint, as text, to search for the name. */
+  async function complaintText(complaintId: string) {
+    const [complaint, events, files] = await Promise.all([
+      admin.from("complaints").select("*").eq("id", complaintId).single(),
+      admin.from("complaint_events").select("*").eq("complaint_id", complaintId),
+      admin.from("complaint_attachments").select("*").eq("complaint_id", complaintId),
+    ]);
+    return {
+      complaint: complaint.data!,
+      events: events.data!,
+      files: files.data!,
+      text: JSON.stringify([complaint.data, events.data, files.data]),
+    };
+  }
+
+  it("removes their name from complaints, history and photos, even when read-only", async () => {
+    const { residentId, complaintId } = await reporter("Lakshmi Devi");
+    expect((await complaintText(complaintId)).text).toContain("Lakshmi Devi");
+
+    // Erasure must work in read-only mode, scrub included.
+    const ended = (at: Date | null) =>
+      admin
+        .from("subscriptions")
+        .update({ trial_ends_at: at?.toISOString() ?? null })
+        .eq("owner_id", owner.id)
+        .select("trial_ends_at");
+    const { data: before } = await admin
+      .from("subscriptions")
+      .select("trial_ends_at")
+      .eq("owner_id", owner.id)
+      .single();
+    await ended(new Date(Date.now() - 3_600_000));
+    try {
+      const write = await owner.client.from("hostels").update({ floors: 4 }).eq("id", hostelId);
+      expect(write.error?.hint).toBe("account_read_only");
+      const { error } = await owner.client.rpc("erase_resident", {
+        p_resident_id: residentId,
+        p_reason: "Asked to be forgotten",
+      });
+      expect(error).toBeNull();
+    } finally {
+      await ended(before?.trial_ends_at ? new Date(before.trial_ends_at) : null);
+    }
+
+    const after = await complaintText(complaintId);
+    expect(after.text).not.toContain("Lakshmi");
+    expect(after.complaint).toMatchObject({
+      raised_by_name: ERASED,
+      resident_feedback: null,
+      resident_rating: 4,
+      // What was wrong stays: the hostel needs the repair record.
+      description: "The tap leaks all night",
+    });
+    expect(after.files.map((file) => file.uploaded_by_name)).toEqual([ERASED]);
+    expect(after.events.find((event) => event.kind === "confirmed")?.note).toBe("4 out of 5");
+    // Staff still appear by name.
+    expect(after.events.map((event) => event.actor_name)).toContain("Test User");
+
+    // Residents erased before the fix are scrubbed by the same function the
+    // migration runs for them: put the old name back, then run it.
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`update public.complaints
+                  set raised_by_name = 'Lakshmi Devi (resident)', resident_feedback = 'Lakshmi again'
+                where id = ${complaintId}`;
+      await tx`update public.complaint_events set actor_name = 'Lakshmi Devi (resident)'
+                where complaint_id = ${complaintId} and actor_name = ${ERASED}`;
+      await tx`update public.complaint_attachments set uploaded_by_name = 'Lakshmi Devi (resident)'
+                where complaint_id = ${complaintId}`;
+    });
+    expect((await complaintText(complaintId)).text).toContain("Lakshmi");
+    await sql`select private.scrub_erased_resident(${residentId})`;
+    expect((await complaintText(complaintId)).text).not.toContain("Lakshmi");
+  });
+
+  it("lets an account named on an erased resident be deleted", async () => {
+    const leaving = await createUser({ profile: { role: "staff", hostel_id: hostelId } });
+    const id = await resident({ status: "notice" });
+    const moved = await leaving.client
+      .from("residents")
+      .update({ status: "vacated" })
+      .eq("id", id)
+      .select("status_changed_by")
+      .single();
+    expect(moved.data?.status_changed_by).toBe(leaving.id);
+    await owner.client.rpc("erase_resident", {
+      p_resident_id: id,
+      p_reason: "Asked to be forgotten",
+    });
+
+    const { error } = await admin.auth.admin.deleteUser(leaving.id);
+    expect(error).toBeNull();
+    const { data } = await admin
+      .from("residents")
+      .select("full_name, status_changed_by, erased_at")
+      .eq("id", id)
+      .single();
+    expect(data).toMatchObject({ full_name: ERASED, status_changed_by: null });
+    expect(data!.erased_at).not.toBeNull();
+
+    // Every other change is still refused.
+    const edit = await admin.from("residents").update({ notes: "back" }).eq("id", id);
+    expect(edit.error?.hint).toBe("resident_erased");
   });
 });
 

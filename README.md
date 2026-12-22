@@ -149,6 +149,9 @@ up.
 - Residents report problems from a QR code in their room, confirm who they
   are with an SMS code, and follow the fix from a texted link
   ([docs/resident-complaints.md](docs/resident-complaints.md)).
+- Each resident can have a page of their own, from a personal link with no SMS:
+  the food menu, notices, their room, complaints and questions
+  ([docs/resident-home.md](docs/resident-home.md)).
 
 ## Errors and logging
 

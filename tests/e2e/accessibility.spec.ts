@@ -194,6 +194,8 @@ test("every signed-in screen with data on it", async ({ page }) => {
     "/complaints/new",
     `/complaints/${complaint}`,
     "/complaints/maintenance",
+    "/notices",
+    "/questions",
     "/reports/complaints",
     `/job/${jobToken}`,
     `/job/${"0".repeat(48)}`,

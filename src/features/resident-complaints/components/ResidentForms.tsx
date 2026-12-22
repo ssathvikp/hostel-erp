@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 
 import { Alert, Button, Input, Select, Textarea } from "@/components/ui";
 import { shrinkInputFiles } from "@/lib/images/shrink";
-import { initialFormState } from "@/lib/validation/result";
+import { initialFormState, type FormState } from "@/lib/validation/result";
 
 import {
   endResidentSession,
@@ -96,15 +96,23 @@ export function ResidentSignIn({ token }: { token: string }) {
   );
 }
 
-/** Step 3: what is wrong, and optional photos (E15-T3, T5). */
+/**
+ * Step 3: what is wrong, and optional photos (E15-T3, T5). The resident's
+ * own page passes its own `submit`; there is no session to sign out of there.
+ */
 export function ResidentComplaintForm({
   token,
   categories,
+  submit,
 }: {
   token: string;
   categories: { id: string; name: string }[];
+  submit?: (previous: FormState, formData: FormData) => Promise<FormState>;
 }) {
-  const [state, action, pending] = useActionState(raiseResidentComplaint, initialFormState);
+  const [state, action, pending] = useActionState(
+    submit ?? raiseResidentComplaint,
+    initialFormState,
+  );
   return (
     <form key={state.id} action={action} noValidate className="space-y-4">
       <input type="hidden" name="token" value={token} />
@@ -145,19 +153,29 @@ export function ResidentComplaintForm({
       <Button type="submit" className="w-full" loading={pending}>
         Report the problem
       </Button>
-      <button
-        type="button"
-        onClick={() => void endResidentSession().then(() => window.location.reload())}
-        className="w-full text-sm font-medium text-slate-600 underline"
-      >
-        Not you? Sign out
-      </button>
+      {!submit && (
+        <button
+          type="button"
+          onClick={() => void endResidentSession().then(() => window.location.reload())}
+          className="w-full text-sm font-medium text-slate-600 underline"
+        >
+          Not you? Sign out
+        </button>
+      )}
     </form>
   );
 }
 
 /** On the status page: is it fixed? (E15-T4) */
-export function RespondToFix({ token, complaintId }: { token: string; complaintId: string }) {
+export function RespondToFix({
+  token,
+  complaintId,
+  via,
+}: {
+  token: string;
+  complaintId: string;
+  via: "status" | "home";
+}) {
   const [state, action, pending] = useActionState(respondToFix, initialFormState);
   const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
 
@@ -183,6 +201,7 @@ export function RespondToFix({ token, complaintId }: { token: string; complaintI
   return (
     <form key={state.id} action={action} noValidate className="space-y-3">
       <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="via" value={via} />
       <input type="hidden" name="complaint_id" value={complaintId} />
       <input type="hidden" name="fixed" value={answer} />
       {state.formError && <Alert tone="error">{state.formError}</Alert>}

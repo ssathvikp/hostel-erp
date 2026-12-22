@@ -278,3 +278,40 @@ security.
   the resident ("Kiran Rao (resident)") although they have no profile.
 - `sms_outbox` is filled by triggers and functions and emptied by the app's
   delivery job; it never holds a one-time code.
+
+## Resident's own page
+
+`supabase/migrations/20261221090000_resident_home.sql`;
+[resident-home.md](resident-home.md) has the pages and their security.
+
+- `resident_links` holds one live link per resident (partial unique index),
+  stored as issued so the hostel can share it again. Links are made only by
+  `resident_link()`, which members of the hostel may call.
+- `private.resident_by_link` decides whether a link works: hostel active,
+  resident active or on notice, and a live allocation today. Every
+  `resident_home*` function goes through it and is service-role only.
+- `private.create_resident_complaint` holds the rules shared by the room QR
+  code and the page, including 5 complaints a resident a day under an
+  advisory lock. `complaints.via_link` marks those from the page, for which
+  no SMS is queued.
+- `hostel_notices` are written by owners and removed by setting
+  `removed_at`. Their files live in the private bucket `hostel-notices`
+  (5 MB, PDF, JPEG, PNG and WebP) at `<hostel_id>/<file>`.
+- Members may update only `resident_queries.answer`; a trigger records who
+  answered and when.
+- Erasing a resident deletes their links and questions
+  (`residents_erase_home`). Notices and questions are in the hostel export.
+
+## Erasure and history
+
+`supabase/migrations/20261222090000_resident_erasure_gaps.sql`.
+
+- `residents_erase_complaints` calls `private.scrub_erased_resident`, which
+  renames the resident on complaints they raised, their history and photos.
+  It marks the transaction with `erasure.resident`; only then do
+  `complaint_events_immutable` and `require_account_can_write` let through
+  updates to that resident's complaint rows, so erasure still works in
+  read-only mode and history stays immutable otherwise.
+- `residents_guard_erased` allows one change to an erased resident:
+  `status_changed_by` and `created_by` set to null when the account they
+  name is deleted.

@@ -25,8 +25,12 @@ Admins see every request at `/admin/requests`.
 
 Removed: name (replaced by "Erased resident"), mobile and alternate
 numbers, email, gender, date of birth, permanent address, guardian name and
-number, notes, ID proof type, last 4 characters and keyed hash, and the
-ID proof file.
+number, notes, ID proof type, last 4 characters and keyed hash, the
+ID proof file, and the personal links and questions from their own page.
+On complaints they reported themselves (room QR code or their own page),
+their name is replaced by "Erased resident" wherever it was recorded (who
+raised it, the history and their photos), and their written feedback on a
+fix is deleted; the 1 to 5 rating stays.
 
 Kept: the resident's record id, stays (dates, bed, rent), invoices with
 their numbers and lines, payments and receipts, charges, deposits and
@@ -38,7 +42,12 @@ Only a resident who has left can be erased: status vacated and no current
 or future stay.
 
 Not covered yet: free text that mentions a resident elsewhere (a complaint
-description or comment). The owner should edit those by hand.
+description, a comment, or the reason they gave for reopening one). The
+owner should edit those by hand.
+
+Deleting a staff or owner account that once changed an erased resident's
+status works: the reference to the account is cleared, and nothing else on
+the erased record can change.
 
 ## Retention (proposed)
 
