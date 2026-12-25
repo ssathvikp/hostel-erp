@@ -134,6 +134,37 @@ describe("credit", () => {
     expect(await credit(residentId)).toBe(0);
   });
 
+  it("comes back when the payment made from it is voided", async () => {
+    const hostelId = await hostel();
+    const residentId = await resident(hostelId);
+    await owner.client.rpc("record_advance", {
+      p_resident_id: residentId,
+      p_amount: 400000,
+      p_paid_at: todayIst(),
+      p_mode: "cash",
+    });
+    const wrong = await invoice(hostelId, residentId, 300000);
+    expect(await credit(residentId)).toBe(100000);
+
+    const voided = await owner.client
+      .from("payments")
+      .update({ void_reason: "Wrong invoice" })
+      .eq("invoice_id", wrong)
+      .select("mode");
+    expect(voided.data).toEqual([{ mode: "credit" }]);
+    expect(await credit(residentId)).toBe(400000);
+    expect(await balanceOf(wrong)).toMatchObject({ paid: 0, balance: 300000 });
+
+    // Voided and billed again, the credit pays the corrected invoice.
+    await owner.client
+      .from("invoices")
+      .update({ status: "void", void_reason: "Wrong amount" })
+      .eq("id", wrong);
+    const right = await invoice(hostelId, residentId, 250000);
+    expect(await balanceOf(right)).toMatchObject({ paid: 250000, balance: 0 });
+    expect(await credit(residentId)).toBe(150000);
+  });
+
   it("is refunded by owners only, never beyond what is held", async () => {
     const residentId = await resident(staffHostelId);
     await staff.client.rpc("record_advance", {

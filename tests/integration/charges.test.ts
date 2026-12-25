@@ -395,6 +395,27 @@ describe("late fees", () => {
     expect(await lateFeeOn(waived.invoiceId)).toMatchObject([{ status: "void" }]);
   });
 
+  it("go when the late invoice is voided, unless already billed", async () => {
+    const hostelId = await hostel();
+    await owner.client
+      .from("late_fee_rules")
+      .insert({ hostel_id: hostelId, grace_days: 0, kind: "fixed", amount: 20000 });
+    const wrong = await overdueInvoice(hostelId, 5);
+    const billed = await overdueInvoice(hostelId, 5);
+    await owner.client.rpc("apply_late_fees", { p_hostel_id: hostelId });
+    await owner.client.rpc("bill_pending_charges", { p_resident_id: billed.residentId });
+
+    for (const { invoiceId } of [wrong, billed]) {
+      const { error } = await owner.client
+        .from("invoices")
+        .update({ status: "void", void_reason: "Wrong rent" })
+        .eq("id", invoiceId);
+      expect(error).toBeNull();
+    }
+    expect(await lateFeeOn(wrong.invoiceId)).toMatchObject([{ status: "void" }]);
+    expect(await lateFeeOn(billed.invoiceId)).toMatchObject([{ status: "invoiced" }]);
+  });
+
   it("are applied only by the owner, or by the daily job", async () => {
     await owner.client
       .from("late_fee_rules")

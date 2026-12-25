@@ -52,7 +52,16 @@ describe("export", () => {
     expect(archive.hostel.name).toBe("Privacy PG");
     expect(archive.residents.map((r) => r.full_name)).toContain("Exported Person");
     expect(archive.residents[0]).not.toHaveProperty("id_proof_hash");
-    for (const key of ["rooms", "beds", "allocations", "invoices", "payments", "complaints"]) {
+    for (const key of [
+      "rooms",
+      "beds",
+      "allocations",
+      "invoices",
+      "payments",
+      "complaints",
+      "late_fee_rules",
+      "gateway_payments",
+    ]) {
       expect(archive).toHaveProperty(key);
     }
 
@@ -265,6 +274,29 @@ describe("erasing a resident who reported problems", () => {
     expect((await complaintText(complaintId)).text).toContain("Lakshmi");
     await sql`select private.scrub_erased_resident(${residentId})`;
     expect((await complaintText(complaintId)).text).not.toContain("Lakshmi");
+  });
+
+  it("removes the emails to the owner that named them", async () => {
+    await owner.client
+      .from("message_settings")
+      .upsert({ hostel_id: hostelId, owner_stay_emails: true });
+    const { residentId } = await reporter("Meena Kumari");
+    const named = async () =>
+      (
+        await admin
+          .from("email_outbox")
+          .select("id")
+          .eq("to_email", owner.email)
+          .like("body", "Meena Kumari%")
+      ).data!.length;
+    // One for the bed given and one for the bed left.
+    expect(await named()).toBe(2);
+    const { error } = await owner.client.rpc("erase_resident", {
+      p_resident_id: residentId,
+      p_reason: "Asked to be forgotten",
+    });
+    expect(error).toBeNull();
+    expect(await named()).toBe(0);
   });
 
   it("lets an account named on an erased resident be deleted", async () => {

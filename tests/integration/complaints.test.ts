@@ -438,6 +438,15 @@ describe("job links", () => {
       }),
     );
 
+    // Pressed twice, or changed later: the first answer stands.
+    const twice = await anon.rpc("job_act", {
+      p_token: jobToken,
+      p_action: "done",
+      p_charge: 99900,
+    });
+    expect(twice.error?.hint).toBe("complaint_finished");
+    expect((await complaint(id!)).total_cost).toBe(35000);
+
     // Reopened and given to someone else: the old link stops working.
     await owner.client.rpc("set_complaint_status", {
       p_complaint_id: id!,
@@ -613,6 +622,29 @@ describe("scheduled maintenance", () => {
       .eq("hostel_id", hostelId)
       .single();
     expect(schedule!.next_due > todayIst()).toBe(true);
+  });
+});
+
+describe("scheduled maintenance in a hidden category", () => {
+  it("is still created, so one hostel cannot stop the daily job for the rest", async () => {
+    const hostelId = (await createHostel(owner.id)).id;
+    const categoryId = await category(hostelId, "Cleaning");
+    const saved = await owner.client.from("maintenance_schedules").insert({
+      hostel_id: hostelId,
+      title: "Clean the water tank",
+      category_id: categoryId,
+      area: "Terrace tank",
+      every: 1,
+      unit: "month",
+      next_due: daysFromToday(0),
+    });
+    expect(saved.error).toBeNull();
+    await owner.client.from("complaint_categories").update({ active: false }).eq("id", categoryId);
+    expect((await raise(owner, hostelId, "Cleaning")).error?.hint).toBe("complaint_category");
+
+    const run = await owner.client.rpc("create_due_maintenance", { p_hostel_id: hostelId });
+    expect(run.error).toBeNull();
+    expect(run.data).toBe(1);
   });
 });
 
