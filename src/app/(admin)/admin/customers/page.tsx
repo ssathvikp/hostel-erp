@@ -64,7 +64,7 @@ export default async function OwnersPage({
             <TBody>
               {rows.map((owner) => (
                 <Tr key={owner.id}>
-                  <Td>
+                  <Td phone="title">
                     <Link
                       href={`/admin/customers/${owner.id}`}
                       className="font-medium text-brand-700 hover:underline"
@@ -73,18 +73,18 @@ export default async function OwnersPage({
                     </Link>
                     <span className="block text-xs text-slate-500">{owner.email}</span>
                   </Td>
-                  <Td>{at.format(new Date(owner.created_at))}</Td>
-                  <Td>
+                  <Td label="Signed up">{at.format(new Date(owner.created_at))}</Td>
+                  <Td label="Email">
                     {owner.email_confirmed_at ? (
                       <Badge tone="success">Confirmed</Badge>
                     ) : (
                       <Badge tone="warning">Not confirmed</Badge>
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Last sign-in">
                     {owner.last_sign_in_at ? at.format(new Date(owner.last_sign_in_at)) : "Never"}
                   </Td>
-                  <Td>
+                  <Td label="Plan">
                     {billing[owner.id] ? (
                       <>
                         {billing[owner.id].plan_name}{" "}
@@ -96,14 +96,16 @@ export default async function OwnersPage({
                       <span className="text-slate-500">No hostel yet</span>
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Trial ends / next billing">
                     {(() => {
                       const b = billing[owner.id];
                       const date = b?.status === "trialing" ? b.trial_ends_at : b?.next_billing_at;
                       return date ? at.format(new Date(date)) : "—";
                     })()}
                   </Td>
-                  <Td className="text-right tabular-nums">{owner.hostels}</Td>
+                  <Td label="Hostels" className="text-right tabular-nums">
+                    {owner.hostels}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 
-import { Alert, Badge, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  EmptyState,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  PhoneLink,
+} from "@/components/ui";
 import {
   AddToHostelButton,
   RemoveUnavailableButton,
@@ -69,7 +80,7 @@ export default async function WorkersPage() {
           <TBody>
             {workers.map((worker) => (
               <Tr key={worker.id} className={worker.active ? undefined : "text-slate-400"}>
-                <Td className="whitespace-normal">
+                <Td phone="title" className="whitespace-normal">
                   <span className="font-medium">{worker.name}</span>
                   <span className="block text-xs text-slate-500">
                     {WORKER_KIND_LABELS[worker.kind]}
@@ -79,7 +90,7 @@ export default async function WorkersPage() {
                   </span>
                   {!worker.active && <Badge>No new jobs</Badge>}
                 </Td>
-                <Td className="whitespace-normal">
+                <Td label="Trades" className="whitespace-normal">
                   {worker.trades.map((trade) => (
                     <span key={trade} className="mr-1 inline-block">
                       <Badge tone={worker.preferredTrades.includes(trade) ? "info" : "neutral"}>
@@ -89,9 +100,13 @@ export default async function WorkersPage() {
                     </span>
                   ))}
                 </Td>
-                <Td>{worker.phone}</Td>
-                <Td className="text-right tabular-nums">{worker.openJobs}</Td>
-                <Td className="whitespace-normal">
+                <Td label="Phone">
+                  <PhoneLink phone={worker.phone} />
+                </Td>
+                <Td label="Open jobs" className="text-right tabular-nums">
+                  {worker.openJobs}
+                </Td>
+                <Td label="Away" className="whitespace-normal">
                   {worker.unavailable.length === 0 ? (
                     <span className="text-slate-500">—</span>
                   ) : (
@@ -117,7 +132,7 @@ export default async function WorkersPage() {
                   )}
                 </Td>
                 {isOwner && (
-                  <Td className="space-x-1 text-right">
+                  <Td phone="actions" className="space-x-1 text-right">
                     <WorkerDialog worker={worker} />
                     <UnavailableDialog worker={worker} />
                     <WorkerActiveToggle worker={worker} />

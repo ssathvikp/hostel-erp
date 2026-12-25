@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui";
+import { Badge, PhoneLink } from "@/components/ui";
 import { ALLOCATION_EVENT_LABELS, ALLOCATION_EVENT_TONES } from "@/features/allocations/options";
 import { PAYMENT_MODE_LABELS } from "@/features/fees/options";
 import { daysBetween, formatPaise } from "@/lib/money";
@@ -147,12 +147,10 @@ export function OverduePanel({
                   >
                     {resident.name}
                   </Link>
-                  <a
-                    href={`tel:+91${resident.phone}`}
-                    className="block text-xs text-slate-500 hover:underline"
-                  >
-                    {resident.phone}
-                  </a>
+                  <PhoneLink
+                    phone={resident.phone}
+                    className="block w-fit py-1 text-sm text-slate-600 md:py-0 md:text-xs"
+                  />
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-slate-900 tabular-nums">
@@ -188,7 +186,7 @@ export function ComplaintsPanel({
     {
       label: "Waiting for a worker",
       value: counts.needsWorker,
-      href: "/complaints",
+      href: "/complaints?worker=none",
       alert: counts.needsWorker > 0,
     },
   ];
@@ -202,14 +200,14 @@ export function ComplaintsPanel({
         </Link>
       }
     >
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-3 gap-2 md:gap-3">
         {items.map((item) => (
           <li key={item.label}>
             <Link
               href={item.href}
               className="block rounded-md border border-slate-200 p-3 hover:bg-slate-50"
             >
-              <span className="block text-sm text-slate-500">{item.label}</span>
+              <span className="block text-xs text-slate-500 md:text-sm">{item.label}</span>
               <span
                 className={`text-xl font-semibold tabular-nums ${item.alert ? "text-red-700" : "text-slate-900"}`}
               >

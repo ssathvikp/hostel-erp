@@ -2,14 +2,14 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { focusRing, Spinner } from "@/components/ui";
+import { focusRing, Modal, Spinner } from "@/components/ui";
 import { signOut } from "@/features/auth/actions";
 import { HostelSwitcher, type SwitcherHostel } from "@/features/hostels/components/HostelSwitcher";
 import { cn } from "@/lib/cn";
 
-import { NAV_ITEMS } from "./nav";
+import { MORE_ITEMS, NAV_ITEMS, TAB_ITEMS, type NavItem } from "./nav";
 
 /**
  * The standard loading state for pages in the app shell: the link that was
@@ -34,26 +34,25 @@ function NavPending() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavLinks({
+  items = NAV_ITEMS,
+  className = "space-y-1",
+  onNavigate,
+}: {
+  items?: readonly NavItem[];
+  className?: string;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
 
   return (
-    <ul className="space-y-1">
-      {NAV_ITEMS.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-        const base = "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium";
-
-        if (!item.available) {
-          return (
-            <li key={item.href}>
-              <span aria-disabled="true" className={cn(base, "cursor-not-allowed text-slate-400")}>
-                {item.label}
-                <span className="text-[10px] font-semibold tracking-wide uppercase">Soon</span>
-              </span>
-            </li>
-          );
-        }
-
+    <ul className={className}>
+      {items.map((item) => {
+        const active = isActive(pathname, item.href);
         return (
           <li key={item.href}>
             <Link
@@ -61,7 +60,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                base,
+                "flex min-h-11 items-center justify-between rounded-md px-3 py-2 text-sm font-medium lg:min-h-0",
                 focusRing,
                 active
                   ? "bg-brand-50 text-brand-700"
@@ -78,13 +77,90 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function Brand() {
+/** What a tab shows: its icon, or a spinner while its page is on the way. */
+function TabIcon({ path }: { path: string }) {
+  const { pending } = useLinkStatus();
+  return pending ? <Spinner className="size-6" /> : <Icon path={path} />;
+}
+
+function Icon({ path }: { path: string }) {
   return (
-    <Link href="/dashboard" className={cn("flex items-center gap-2 rounded-md", focusRing)}>
-      <span className="grid size-8 place-items-center rounded-md bg-brand-600 text-sm font-bold text-white">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+const tabClass =
+  "flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium";
+
+/** The phone's navigation: the daily sections and everything else, under the thumb. */
+function TabBar({ onMore }: { onMore: () => void }) {
+  const pathname = usePathname();
+  const onTab = TAB_ITEMS.some((item) => isActive(pathname, item.href));
+  return (
+    <nav
+      aria-label="Main sections"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+    >
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {TAB_ITEMS.map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  tabClass,
+                  focusRing,
+                  "focus-visible:-outline-offset-2",
+                  active ? "text-brand-700" : "text-slate-600",
+                )}
+              >
+                <TabIcon path={item.icon} />
+                {item.tab}
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <button
+            type="button"
+            onClick={onMore}
+            aria-haspopup="dialog"
+            className={cn(
+              tabClass,
+              focusRing,
+              "focus-visible:-outline-offset-2",
+              onTab ? "text-slate-600" : "text-brand-700",
+            )}
+          >
+            <Icon path="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            More<span className="sr-only">, open navigation</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+function Brand({ name = "Hostel ERP" }: { name?: string }) {
+  return (
+    <Link href="/dashboard" className={cn("flex min-w-0 items-center gap-2 rounded-md", focusRing)}>
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-600 text-sm font-bold text-white">
         H
       </span>
-      <span className="text-base font-semibold text-slate-900">Hostel ERP</span>
+      <span className="truncate text-base font-semibold text-slate-900">{name}</span>
     </Link>
   );
 }
@@ -113,7 +189,7 @@ function UserMenu({ user }: { user: ShellUser }) {
         <button
           type="submit"
           className={cn(
-            "w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100",
+            "min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 lg:min-h-0",
             focusRing,
           )}
         >
@@ -125,8 +201,9 @@ function UserMenu({ user }: { user: ShellUser }) {
 }
 
 /**
- * Authenticated application chrome: a fixed sidebar on large screens and a
- * top bar with a slide-in drawer below the `lg` breakpoint.
+ * Authenticated application chrome. Phones and tablets get the hostel's name
+ * on top and a tab bar at the bottom, whose last tab opens a sheet with the
+ * rest; screens from `lg` up get a fixed sidebar.
  */
 export function AppShell({
   user,
@@ -137,21 +214,13 @@ export function AppShell({
   hostels: ShellHostels;
   children: ReactNode;
 }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
   const pathname = usePathname();
+  const activeName = hostels.hostels.find((hostel) => hostel.id === hostels.activeId)?.name;
 
-  // Close the drawer whenever the route changes.
-  useEffect(() => setDrawerOpen(false), [pathname]);
-
-  // Allow Escape to dismiss the drawer.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
+  // Close the sheet whenever the route changes.
+  useEffect(() => setMoreOpen(false), [pathname]);
 
   return (
     <div className="min-h-dvh bg-slate-50 print:min-h-0 print:bg-white">
@@ -176,77 +245,35 @@ export function AppShell({
         <UserMenu user={user} />
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden print:hidden">
-        <Brand />
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open navigation"
-          aria-expanded={drawerOpen}
-          aria-controls="mobile-nav"
-          className={cn("rounded-md p-2 text-slate-700 hover:bg-slate-100", focusRing)}
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <path strokeLinecap="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
-          </svg>
-        </button>
+      {/* Phone top bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
+        <div className="flex h-12 items-center px-4">
+          <Brand name={activeName} />
+        </div>
       </header>
 
-      {/* Mobile drawer */}
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-40 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation"
-        >
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setDrawerOpen(false)} />
-          <div
-            id="mobile-nav"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-white shadow-xl"
-          >
-            <div className="flex h-14 items-center justify-between px-4">
-              <Brand />
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close navigation"
-                className={cn("rounded-md p-2 text-slate-500 hover:bg-slate-100", focusRing)}
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path strokeLinecap="round" d="M6 18 18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="border-b border-slate-200 pb-4">
-              <HostelSwitcher idPrefix="drawer" {...hostels} />
-            </div>
-            <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
-              <NavLinks onNavigate={() => setDrawerOpen(false)} />
-            </nav>
+      <TabBar onMore={() => setMoreOpen(true)} />
+
+      <div className="lg:hidden">
+        <Modal open={moreOpen} onClose={closeMore} title="More">
+          <nav aria-label="More sections">
+            <NavLinks
+              items={MORE_ITEMS}
+              className="grid grid-cols-2 gap-1"
+              onNavigate={closeMore}
+            />
+          </nav>
+          <div className="mt-4 border-t border-slate-200 pt-4">
+            <HostelSwitcher idPrefix="more" {...hostels} />
+          </div>
+          <div className="mt-4">
             <UserMenu user={user} />
           </div>
-        </div>
-      )}
+        </Modal>
+      </div>
 
       <main id="main" className="lg:pl-64 print:pl-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
+        <div className="mx-auto max-w-6xl px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
           {children}
         </div>
       </main>

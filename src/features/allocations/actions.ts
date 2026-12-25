@@ -2,11 +2,13 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
 import { unexpectedFailure } from "@/lib/request-context";
+import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { createClient } from "@/lib/supabase/server";
 import {
   allocationSchema,
@@ -83,6 +85,8 @@ function revalidateOccupancy(residentId: unknown) {
   revalidatePath("/rooms", "layout");
   revalidatePath("/occupancy");
   revalidatePath("/dashboard");
+  // The resident or the owner may be told about the bed (EP-11).
+  after(deliverOutboxQuietly);
 }
 
 // ---------------------------------------------------------------------------

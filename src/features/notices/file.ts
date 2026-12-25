@@ -15,7 +15,7 @@ export function checkNoticeFile(
   const type = pdf?.ext === "pdf" ? pdf : photo?.kind === "photo" ? photo : null;
   if (!type) return { ok: false, error: "Upload a PDF, JPG, PNG or WebP file" };
   if (bytes.length > NOTICE_FILE_MAX_BYTES) {
-    return { ok: false, error: "The file must be 5 MB or smaller" };
+    return { ok: false, error: "The file must be 4 MB or smaller" };
   }
   return { ok: true, mime: type.mime, ext: type.ext };
 }

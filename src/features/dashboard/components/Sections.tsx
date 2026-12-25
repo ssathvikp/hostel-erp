@@ -32,11 +32,11 @@ function Tile({
   const body = (
     <>
       <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-slate-900">{value}</dd>
+      <dd className="mt-1 text-lg font-semibold sm:text-2xl text-slate-900">{value}</dd>
       {note && <dd className="mt-0.5 text-xs text-slate-500">{note}</dd>}
     </>
   );
-  const box = "block h-full rounded-lg border border-slate-200 bg-white p-4 shadow-xs";
+  const box = "block h-full rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4";
   return (
     <div>
       {href ? (

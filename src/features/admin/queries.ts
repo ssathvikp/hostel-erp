@@ -137,7 +137,7 @@ export interface SupportView {
   }[];
   residents: {
     full_name: string;
-    phone: string;
+    phone: string | null;
     status: string;
     joining_date: string;
     bed_label: string | null;

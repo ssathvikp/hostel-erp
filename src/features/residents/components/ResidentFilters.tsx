@@ -40,7 +40,7 @@ export function ResidentFilters({ rooms }: { rooms: readonly SelectOption[] }) {
         const query = new FormData(event.currentTarget).get("q");
         update("q", typeof query === "string" ? query.trim() : "");
       }}
-      className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3"
+      className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 *:first:col-span-2 md:grid-cols-3 md:p-4 md:*:first:col-span-1"
     >
       <Input
         key={params.get("q") ?? ""}

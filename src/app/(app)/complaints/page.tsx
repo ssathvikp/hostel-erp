@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { buttonClass, EmptyState } from "@/components/ui";
+import { buttonClass, EmptyState, PhoneCollapse } from "@/components/ui";
 import { ComplaintFilters } from "@/features/complaints/components/ComplaintFilters";
 import { ComplaintTable } from "@/features/complaints/components/ComplaintTable";
 import { isComplaintStatus, isPriority } from "@/features/complaints/options";
@@ -42,6 +42,7 @@ function parseFilters(params: SearchParams): Filters {
     priority: isPriority(priority) ? priority : null,
     roomId: id(single(params.room)),
     workerId: id(single(params.worker)),
+    needsWorker: single(params.worker) === "none",
     olderThanDays: [1, 3, 7, 30].includes(age) ? age : null,
     overdue: single(params.overdue) === "1",
     page: Number.isInteger(page) && page > 1 ? page : 1,
@@ -131,14 +132,19 @@ export default async function ComplaintsPage({
         />
       ) : (
         <>
-          <ComplaintFilters
-            categories={categories.map((c) => ({ value: c.id, label: c.name }))}
-            rooms={rooms.map((room) => ({
-              value: room.id ?? "",
-              label: `Room ${room.room_number}`,
-            }))}
-            workers={workers.map((w) => ({ value: w.id, label: w.name }))}
-          />
+          <PhoneCollapse title="Filters" defaultOpen={Object.keys(params).length > 0}>
+            <ComplaintFilters
+              categories={categories.map((c) => ({ value: c.id, label: c.name }))}
+              rooms={rooms.map((room) => ({
+                value: room.id ?? "",
+                label: `Room ${room.room_number}`,
+              }))}
+              workers={[
+                { value: "none", label: "Nobody yet" },
+                ...workers.map((w) => ({ value: w.id, label: w.name })),
+              ]}
+            />
+          </PhoneCollapse>
           <p className="mb-3 text-sm text-slate-600" role="status">
             {total === 0
               ? "No complaints match."

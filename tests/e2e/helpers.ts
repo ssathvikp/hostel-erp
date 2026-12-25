@@ -30,3 +30,11 @@ export async function openNavigation(page: Page) {
   const openNav = page.getByRole("button", { name: "Open navigation" });
   if (await openNav.isVisible()) await openNav.click();
 }
+
+/** Unfolds a section that starts folded on phones and is always open on larger screens. */
+export async function unfold(page: Page, title: string) {
+  const toggle = inMain(page).getByRole("button", { name: title, exact: true });
+  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+}

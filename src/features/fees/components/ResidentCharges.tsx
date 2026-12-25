@@ -83,15 +83,17 @@ export function ResidentCharges({
                   key={charge.id}
                   className={charge.status === "void" ? "text-slate-400" : undefined}
                 >
-                  <Td>{day.format(new Date(charge.chargeDate))}</Td>
-                  <Td className="whitespace-normal">
+                  <Td label="Date">{day.format(new Date(charge.chargeDate))}</Td>
+                  <Td phone="title" className="whitespace-normal">
                     {charge.description}
                     {charge.status === "void" && charge.voidReason && (
                       <span className="block text-xs">Void: {charge.voidReason}</span>
                     )}
                   </Td>
-                  <Td className="text-right tabular-nums">{formatPaise(charge.amount)}</Td>
-                  <Td>
+                  <Td label="Amount" className="text-right tabular-nums">
+                    {formatPaise(charge.amount)}
+                  </Td>
+                  <Td phone="badge">
                     {charge.status === "invoiced" && charge.invoiceId ? (
                       <Link
                         href={`/fees/${charge.invoiceId}`}
@@ -103,7 +105,7 @@ export function ResidentCharges({
                       <Badge tone={STATUS[charge.status].tone}>{STATUS[charge.status].label}</Badge>
                     )}
                   </Td>
-                  <Td className="text-right">
+                  <Td phone="actions" className="text-right">
                     {isOwner && charge.status === "pending" && (
                       <VoidDialog
                         kind="charge"

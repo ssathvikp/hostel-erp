@@ -79,14 +79,14 @@ export default async function DataRequestsPage({
             <TBody>
               {rows.map((row) => (
                 <Tr key={row.id}>
-                  <Td>{at.format(new Date(row.created_at))}</Td>
-                  <Td>
+                  <Td label="Requested">{at.format(new Date(row.created_at))}</Td>
+                  <Td phone="title">
                     {KIND_LABELS[row.kind]}
                     {row.hostel_name && (
                       <span className="block text-xs text-slate-500">{row.hostel_name}</span>
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Owner">
                     <Link
                       href={`/admin/customers/${row.owner_id}`}
                       className="text-brand-700 hover:underline"
@@ -94,7 +94,7 @@ export default async function DataRequestsPage({
                       {row.owner_email}
                     </Link>
                   </Td>
-                  <Td>
+                  <Td label="Status">
                     {row.status === "scheduled" ? (
                       <Badge tone={row.scheduled_for! <= today ? "danger" : "warning"}>
                         {row.scheduled_for! <= today ? "Due " : "Scheduled "}
@@ -106,8 +106,10 @@ export default async function DataRequestsPage({
                       <Badge>Cancelled</Badge>
                     )}
                   </Td>
-                  <Td className="whitespace-normal text-slate-600">{row.reason ?? "—"}</Td>
-                  <Td className="text-right">
+                  <Td label="Reason" className="whitespace-normal text-slate-600">
+                    {row.reason ?? "—"}
+                  </Td>
+                  <Td phone="actions" className="text-right">
                     {row.kind === "account_closure" && row.status === "scheduled" && (
                       <CompleteClosureButton requestId={row.id} />
                     )}

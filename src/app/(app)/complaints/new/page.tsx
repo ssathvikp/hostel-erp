@@ -68,7 +68,10 @@ export default async function NewComplaintPage({
 
   return (
     <div className="max-w-2xl">
-      <Link href="/complaints" className="text-sm font-medium text-brand-700 hover:underline">
+      <Link
+        href="/complaints"
+        className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+      >
         ← All complaints
       </Link>
       <div className="mt-2">

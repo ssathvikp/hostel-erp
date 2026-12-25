@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Alert, Badge } from "@/components/ui";
+import { Alert, Badge, PhoneLink } from "@/components/ui";
 import {
   AssignForm,
   CommentForm,
@@ -121,7 +121,10 @@ export default async function ComplaintPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/complaints" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/complaints"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All complaints
         </Link>
         <div className="mt-2">
@@ -284,9 +287,7 @@ export default async function ComplaintPage({
                   )}
                 </Fact>
                 <Fact label="Phone">
-                  <a href={`tel:+91${worker.phone}`} className="text-brand-700 hover:underline">
-                    {worker.phone}
-                  </a>
+                  <PhoneLink phone={worker.phone} />
                 </Fact>
               </dl>
             ) : (

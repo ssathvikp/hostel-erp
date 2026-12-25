@@ -144,7 +144,6 @@ export function ResidentComplaintForm({
         type="file"
         multiple
         accept="image/jpeg,image/png,image/webp"
-        capture="environment"
         label="Photos (optional)"
         hint="Up to 5. A photo helps the person fixing it bring the right things."
         onChange={(event) => void shrinkInputFiles(event.currentTarget)}

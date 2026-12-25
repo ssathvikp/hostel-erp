@@ -2,11 +2,18 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, Button, Modal, Textarea } from "@/components/ui";
+import { Alert, Button, CopyButton, Modal, Textarea } from "@/components/ui";
 import { ResidentComplaintForm } from "@/features/resident-complaints/components/ResidentForms";
 import { initialFormState } from "@/lib/validation/result";
 
-import { answerQuestion, askQuestion, makeResidentLink, raiseFromHome } from "../actions";
+import {
+  answerQuestion,
+  askQuestion,
+  giveConsent,
+  makeResidentLink,
+  raiseFromHome,
+  skipMeal,
+} from "../actions";
 
 /** The room page's complaint form, sent through the resident's own link. */
 export function HomeComplaintForm({
@@ -44,6 +51,54 @@ export function AskForm({ token }: { token: string }) {
   );
 }
 
+/** Skip one coming meal, or eat it after all. */
+export function SkipMealForm({
+  token,
+  day,
+  meal,
+  label,
+  skipping,
+}: {
+  token: string;
+  day: string;
+  meal: string;
+  label: string;
+  skipping: boolean;
+}) {
+  const [state, action, pending] = useActionState(skipMeal, initialFormState);
+  return (
+    <form action={action} className="shrink-0 text-right">
+      <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="meal" value={meal} />
+      <input type="hidden" name="skip" value={String(!skipping)} />
+      <Button
+        type="submit"
+        size="sm"
+        variant="secondary"
+        loading={pending}
+        aria-label={skipping ? `Skipping. Undo: ${label}` : `Skip ${label}`}
+      >
+        {skipping ? "Skipping. Undo" : "Skip"}
+      </Button>
+      {state.formError && <p className="mt-1 text-xs text-red-700">{state.formError}</p>}
+    </form>
+  );
+}
+
+export function ConsentForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(giveConsent, initialFormState);
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="token" value={token} />
+      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      <Button type="submit" className="w-full" variant="secondary" loading={pending}>
+        I have read it and I agree
+      </Button>
+    </form>
+  );
+}
+
 /** Staff answer, or correct an answer already sent. */
 export function AnswerForm({ id, answer }: { id: string; answer: string | null }) {
   const [state, action, pending] = useActionState(answerQuestion, initialFormState);
@@ -65,23 +120,6 @@ export function AnswerForm({ id, answer }: { id: string; answer: string | null }
         {answer ? "Save" : "Send answer"}
       </Button>
     </form>
-  );
-}
-
-function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      onClick={async () => {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }}
-    >
-      <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
-    </Button>
   );
 }
 
@@ -147,7 +185,7 @@ export function ResidentLinkPanel({
                 Send on WhatsApp
               </a>
             )}
-            <CopyLink url={url} />
+            <CopyButton text={url} />
             <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
               Replace link
             </Button>

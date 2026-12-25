@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { Alert, Button, Input } from "@/components/ui";
+import { shrinkInputFiles } from "@/lib/images/shrink";
 import { initialFormState } from "@/lib/validation/result";
 
 import { uploadIdProof } from "../actions";
@@ -24,8 +25,9 @@ export function IdProofUpload({ residentId, hasFile }: { residentId: string; has
         id="file"
         label={hasFile ? "Replace ID proof copy" : "Upload ID proof copy"}
         type="file"
+        onChange={(event) => void shrinkInputFiles(event.currentTarget)}
         accept={ID_PROOF_MIME_TYPES.join(",")}
-        hint="PDF, JPG or PNG, up to 5 MB. For Aadhaar, upload a masked copy with the first 8 digits hidden."
+        hint="PDF, JPG or PNG, up to 4 MB. For Aadhaar, upload a masked copy with the first 8 digits hidden."
         error={state.fieldErrors.file?.[0]}
         className="file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-sm"
       />

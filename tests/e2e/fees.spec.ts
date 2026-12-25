@@ -5,7 +5,7 @@ import { todayIst } from "@/lib/validation";
 
 import { residentRow } from "../support/residents";
 import { createUserFactory, TEST_PASSWORD } from "../support/supabase";
-import { inMain, signIn } from "./helpers";
+import { inMain, signIn, unfold } from "./helpers";
 
 /** Rates, invoices, payments, voids and printing in a real browser (EP-07). */
 const factory = createUserFactory();
@@ -19,6 +19,7 @@ const lastMonthLabel = formatMonth(lastMonth);
 
 /** Fills the generator's month with last month and submits it. */
 async function billMonth(page: Page) {
+  await unfold(page, "Bill the month");
   const month = inMain(page).getByLabel(/^Billing month/);
   await month.fill(lastMonth.slice(0, 7));
   await expect(month).toHaveValue(lastMonth.slice(0, 7));
@@ -130,6 +131,7 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
   await expect(row.getByText("Paid", { exact: true })).toBeVisible();
 
   // The status filter lives in the URL.
+  await unfold(page, "Filters");
   await inMain(page).getByRole("combobox", { name: "Status" }).selectOption("overdue");
   await expect(page).toHaveURL(/status=overdue/);
   await expect(inMain(page).getByText("No invoices match")).toBeVisible();
@@ -377,6 +379,7 @@ test("an owner charges, discounts and fines a resident, then waives the fine", a
   ).toBeVisible();
 
   // Last month's invoice is already past due: the fine applies.
+  await unfold(page, "Bill the month");
   await inMain(page).getByRole("button", { name: "Apply late fees now" }).click();
   await expect(inMain(page).getByText("Late fees updated on 1 invoice.")).toBeVisible();
 
@@ -505,7 +508,10 @@ test("a cheque waits to clear, one clears and one bounces with a charge", async 
     await expect(dialog).toBeHidden();
   }
   // Nothing is paid yet, and nothing more can be recorded against them.
-  await expect(invoices.getByRole("row", { name: /Asha Nair.*₹6,000.*₹0.*₹6,000/ })).toBeVisible();
+  // By column, because phones leave "Paid" off the card.
+  const ashaRow = invoices.getByRole("row", { name: /Asha Nair/ });
+  await expect(ashaRow.locator('[data-label="Paid"]')).toHaveText("₹0");
+  await expect(ashaRow.locator('[data-label="Balance"]')).toContainText("₹6,000");
   await expect(invoices.getByRole("button", { name: "Record payment for Asha Nair" })).toHaveCount(
     0,
   );
@@ -531,7 +537,8 @@ test("a cheque waits to clear, one clears and one bounces with a charge", async 
   await page.goto(`/residents/${asha}`);
   await expect(inMain(page).getByText(/Paid/).first()).toBeVisible();
   await page.goto("/fees");
-  await expect(invoices.getByRole("row", { name: /Asha Nair.*₹6,000.*₹6,000.*₹0/ })).toBeVisible();
+  await expect(ashaRow.locator('[data-label="Paid"]')).toHaveText("₹6,000");
+  await expect(ashaRow.locator('[data-label="Balance"]')).toContainText("₹0");
   await invoices.getByRole("link", { name: /View invoice for Kabir Shah/ }).click();
   await expect(inMain(page).getByText("Bounced: Insufficient funds")).toBeVisible();
   const { data: charge } = await admin

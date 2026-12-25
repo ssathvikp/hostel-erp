@@ -48,7 +48,7 @@ function Party({ invoice }: { invoice: InvoiceDetail }) {
       <dt className="text-slate-500">Resident</dt>
       <dd className="font-medium text-slate-900">{invoice.residentName}</dd>
       <dt className="text-slate-500">Mobile</dt>
-      <dd className="text-slate-900">{invoice.residentPhone}</dd>
+      <dd className="text-slate-900">{invoice.residentPhone || "—"}</dd>
       <dt className="text-slate-500">Room / bed</dt>
       <dd className="text-slate-900">{invoice.bedLabel ?? invoice.roomNumber ?? "—"}</dd>
       <dt className="text-slate-500">Period</dt>
@@ -149,6 +149,8 @@ export function InvoiceDocument({
   invoice: InvoiceDetail;
 }) {
   const live = invoice.payments.filter((payment) => !payment.voidedAt);
+  const taxes = taxRows(invoice.lines);
+  const title = taxes.length > 0 ? "Tax invoice" : "Invoice";
   const [year, month] = invoice.periodMonth.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
@@ -156,7 +158,7 @@ export function InvoiceDocument({
     <article className="space-y-6 text-slate-900">
       <Header
         hostel={hostel}
-        title={invoice.status === "void" ? "Invoice (void)" : "Invoice"}
+        title={invoice.status === "void" ? `${title} (void)` : title}
         number={invoice.number}
       />
       {invoice.status === "void" && (
@@ -221,6 +223,8 @@ export function InvoiceDocument({
         )}
       </div>
 
+      {taxes.length > 0 && <TaxTable rows={taxes} />}
+
       {live.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-semibold">Payments received</h2>
@@ -228,6 +232,68 @@ export function InvoiceDocument({
         </section>
       )}
     </article>
+  );
+}
+
+interface TaxRow {
+  sac: string | null;
+  rateBps: number;
+  total: number;
+  cgst: number;
+  sgst: number;
+}
+
+/** The invoice's taxed lines added up by SAC and rate. */
+function taxRows(lines: InvoiceDetail["lines"]): TaxRow[] {
+  const rows = new Map<string, TaxRow>();
+  for (const line of lines) {
+    if (line.gst_rate_bps === 0) continue;
+    const key = `${line.sac_code}:${line.gst_rate_bps}`;
+    const row = rows.get(key) ?? {
+      sac: line.sac_code,
+      rateBps: line.gst_rate_bps,
+      total: 0,
+      cgst: 0,
+      sgst: 0,
+    };
+    row.total += line.amount;
+    row.cgst += line.cgst;
+    row.sgst += line.sgst;
+    rows.set(key, row);
+  }
+  return [...rows.values()];
+}
+
+function TaxTable({ rows }: { rows: readonly TaxRow[] }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-sm font-semibold">GST included in the amount</h2>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-300 text-left text-slate-600">
+            <th className="py-2 font-medium">SAC</th>
+            <th className="py-2 text-right font-medium">Taxable value</th>
+            <th className="py-2 text-right font-medium">CGST</th>
+            <th className="py-2 text-right font-medium">SGST</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={`${row.sac}:${row.rateBps}`} className="border-b border-slate-200">
+              <td className="py-2 font-mono">{row.sac ?? "—"}</td>
+              <td className="py-2 text-right tabular-nums">
+                {formatPaise(row.total - row.cgst - row.sgst)}
+              </td>
+              {[row.cgst, row.sgst].map((tax, i) => (
+                <td key={i} className="py-2 text-right tabular-nums">
+                  {formatPaise(tax)} <span className="text-slate-500">at {row.rateBps / 200}%</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

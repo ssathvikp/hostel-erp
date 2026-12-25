@@ -43,12 +43,12 @@ export function AllocationHistory({
       <TBody>
         {events.map((event) => (
           <Tr key={event.id}>
-            <Td>
+            <Td phone="title">
               <Badge tone={ALLOCATION_EVENT_TONES[event.action]}>
                 {ALLOCATION_EVENT_LABELS[event.action]}
               </Badge>
             </Td>
-            <Td>
+            <Td label={show === "bed" ? "Bed" : "Resident"}>
               {show === "bed" ? (
                 `${event.bedLabel}`
               ) : (
@@ -61,8 +61,8 @@ export function AllocationHistory({
               )}
               {show === "resident" && <span className="text-slate-500"> · {event.bedLabel}</span>}
             </Td>
-            <Td>{day.format(new Date(event.effectiveDate))}</Td>
-            <Td className="text-slate-600">
+            <Td label="Effective">{day.format(new Date(event.effectiveDate))}</Td>
+            <Td label="Recorded" className="text-slate-600">
               {moment.format(new Date(event.recordedAt))}
               {event.actorName && <span> by {event.actorName}</span>}
             </Td>

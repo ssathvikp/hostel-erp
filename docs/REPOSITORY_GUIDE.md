@@ -29,9 +29,11 @@ database level.
 | Dashboard and reports    | KPIs, occupancy trend, work queue, collections, dues ageing, CSV exports                                    | EP-08, E13-T12   |
 | Complaints               | Complaints by room or area, routing to staff or vendors, job links for outside workers, targets, costs      | EP-15            |
 | Resident self-service    | Report a problem from a QR code in the room, SMS code, status link, confirm or reopen the fix               | E15-T3, T4       |
+| Messages                 | Fee reminders, receipts, bed changes and overdue-complaint alerts, chosen by the owner, with a log          | EP-11            |
+| Running the hostel       | Staff sign-ins and records, expenses, visitors, food, night roll call, all hostels side by side, import     | EP-12            |
 | Platform admin           | MFA-only admin area: customers, read-only support view, suspension, audit log, announcements, data requests | EP-10            |
 | Subscription billing     | Plans, trial, limits, Razorpay subscriptions, GST invoices, dunning, read-only mode, coupons, revenue       | EP-14, E10-T7    |
-| Data protection (DPDP)   | Data export, resident erasure, account closure, legal pages                                                 | E10-T10, E14-T11 |
+| Data protection (DPDP)   | Data export, resident erasure, consent, account closure, legal pages                                        | E10-T10, E14-T11 |
 
 ## 2. Technology
 
@@ -61,9 +63,10 @@ database level.
 │   └── seed.mts                 Demo hostel with residents, invoices, complaints, admin
 ├── src/
 │   ├── app/                 Routes (App Router)
-│   │   ├── (auth)/              login, signup, forgot/reset password
+│   │   ├── (auth)/              login, signup, forgot/reset password, staff invitations
 │   │   ├── (app)/               the hostel app: dashboard, rooms, residents, occupancy,
-│   │   │                        fees, complaints, questions, notices, reports, settings
+│   │   │                        fees, expenses, complaints, questions, notices, food,
+│   │   │                        roll call, visitors, reports, settings
 │   │   │                        (incl. billing, payments)
 │   │   ├── (admin)/admin/       platform admin area (MFA required)
 │   │   ├── api/webhooks/        billing (platform Razorpay) and payments/[token] (hostel Razorpay)
@@ -84,7 +87,7 @@ database level.
 │   ├── instrumentation.ts   One JSON log line per unhandled server error
 │   └── types/               database.ts (generated) and domain.ts (hand-written model)
 ├── supabase/
-│   ├── migrations/          The only source of schema truth (31 files)
+│   ├── migrations/          The only source of schema truth (37 files)
 │   ├── templates/           Auth email templates
 │   └── config.toml          Local stack configuration
 └── tests/
@@ -152,11 +155,13 @@ Migration groups, in order:
 | 16: plans/subscriptions, billing gateway | EP-14 billing and E10-T7                                                    |
 | 16: online rent collection               | E13-T10                                                                     |
 | 16: resident complaints                  | E15-T3, T4                                                                  |
-| 21 December: resident home               | Notice board, residents' own pages, questions                               |
+| 21–22 December: resident home, erasure   | Notice board, residents' own pages, questions, complete erasure             |
+| 24 December: GST, messages, operations   | GST lines, EP-11, EP-12, import and consent                                 |
 
 Scheduled jobs (pg_cron): late fees (daily), complaint escalation (15 min),
 billing transitions and reminders (hourly), closing unconfirmed resident
-complaints (hourly), purging expired resident codes (daily).
+complaints (hourly), purging expired resident codes (daily), fee reminders (daily, 07:30 in India),
+purging the SMS log (daily, after 180 days).
 
 ## 6. Security model in one page
 
@@ -194,13 +199,40 @@ hostels, staff) are enforced by triggers. Details:
 | `npm run lint`         | ESLint, zero warnings in the pre-commit hook                   |
 | `npm run typecheck`    | `tsc --noEmit`                                                 |
 | `npm run format:check` | Prettier                                                       |
-| `npm run test:unit`    | 173 unit tests                                                 |
-| `npm run test:db`      | 413 RLS and integration tests against local Supabase           |
+| `npm run test:unit`    | 188 unit tests                                                 |
+| `npm run test:db`      | 447 RLS and integration tests against local Supabase           |
 | `npm run test:e2e`     | Browser tests on desktop and mobile against a production build |
 | `npm run db:lint`      | Supabase schema lint (warnings fail CI)                        |
 
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request,
 from an empty database, and checks that `src/types/database.ts` is current.
+
+Browser tests serve their own build on port 3100 (`E2E_PORT` changes it),
+so they do not clash with a development server or another app on 3000. Stop
+`npm run dev` first: both use the `.next` folder. Do not run the database
+tests beside the browser tests, because they share one database.
+
+### Phone first, then desktop
+
+Most owners and wardens use a phone, so every screen is laid out for 360
+pixels first and gains columns from `md` (768) and the sidebar from `lg`.
+
+- **Navigation:** a bottom bar with the four daily screens and "More"
+  (`components/shell`, `TAB_ITEMS` and `MORE_ITEMS` in `nav.ts`).
+- **Tables** turn into cards below `md`. Give each `Td` a `label` (its
+  column's name) or a `phone` role: `title` (its link covers the card),
+  `badge`, `wide`, `actions` or `hide`. Tables of up to three short columns
+  can stay tables with `stack={false}`.
+- **Dialogs** are bottom sheets with the buttons always in reach.
+- **`PhoneCollapse`** folds filters and occasional forms on phones only.
+- Fields use 16px text on phones (smaller text makes iPhones zoom in) and
+  main controls are at least 40 to 44 pixels high.
+- **Uploads:** Vercel refuses requests over 4.5 MB, so a file sent with a
+  form may be 4 MB at most (`src/lib/uploads.ts`). Photos are shrunk in the
+  browser (`shrinkInputFiles`); complaint videos, up to 20 MB, go straight
+  to Storage and are checked there afterwards.
+- The app can be added to the home screen (`src/app/manifest.ts`). It does
+  not work offline.
 
 ## 9. Environments and what still needs accounts
 
@@ -214,7 +246,7 @@ The app runs fully on a laptop with only Docker: `npm install`,
 | Staging/production database and auth | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, SMTP                   | [staging.md](staging.md)                                  |
 | Hostel ERP's own billing             | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`; seller GSTIN at `/admin/billing`            | [billing.md](billing.md)                                  |
 | Hostels' online rent                 | `PAYMENT_KEYS_ENCRYPTION_KEY` (generate once), `NEXT_PUBLIC_SITE_URL`; each owner's own Razorpay keys in the app | [online-payments.md](online-payments.md)                  |
-| Resident SMS                         | `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, two DLT template ids                                                     | [resident-complaints.md](resident-complaints.md)          |
+| Resident SMS                         | `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, a DLT template id per kind                                               | [resident-complaints.md](resident-complaints.md)          |
 | Platform emails                      | `RESEND_API_KEY`, `EMAIL_FROM`                                                                                   | [resident-complaints.md](resident-complaints.md)          |
 | Scheduled delivery                   | `CRON_SECRET`                                                                                                    | [resident-complaints.md](resident-complaints.md)          |
 | Legal pages                          | `LEGAL_*` business details                                                                                       | [billing.md](billing.md)                                  |
@@ -237,6 +269,8 @@ pages and retention periods, and the worker-network option
 | [billing.md](billing.md) / [pricing.md](pricing.md) | Subscription billing and the pricing proposal              |
 | [online-payments.md](online-payments.md)            | Rent collection on each hostel's own Razorpay account      |
 | [resident-complaints.md](resident-complaints.md)    | Room QR codes, SMS codes, status links, SMS setup          |
+| [messages.md](messages.md)                          | What is sent to whom, the rules, SMS setup                 |
+| [operations.md](operations.md)                      | Staff, expenses, visitors, food, roll call, import, GST    |
 | [resident-home.md](resident-home.md)                | Residents' own pages, notice board, questions              |
 | [worker-network.md](worker-network.md)              | Options for a platform-supplied worker network (discovery) |
 
@@ -252,8 +286,8 @@ hand in ClickUp.
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | EP-01 … EP-09 (MVP)                       | Done and merged to `main` (pull requests 1 to 12)                                                                              |
 | EP-10 Platform super admin                | Done: E10-T1 … T6, T8 … T12 on `feat/ep-10-admin`; E10-T7 on `claude/brave-curie-vjarkk`                                       |
-| EP-11 Notifications                       | Not detailed in the plan yet; SMS and email delivery groundwork exists                                                         |
-| EP-12 Advanced ERP                        | Not detailed in the plan yet                                                                                                   |
+| EP-11 Notifications                       | Done: T1 … T6 on `feat/backlog-completion`                                                                                     |
+| EP-12 Advanced ERP                        | Done: T1 … T10 on `feat/backlog-completion`                                                                                    |
 | EP-13 Fee structure and online collection | Done: T1 … T9, T11, T12 (pull request 16); T10 on `claude/brave-curie-vjarkk`                                                  |
 | EP-14 SaaS subscription billing           | Done: T1 … T12 on `claude/brave-curie-vjarkk` (waiting on accounts, see section 9)                                             |
 | EP-15 Complaints                          | Done: T1, T2, T5 (private storage), T6 … T14 (pull request 17); T3, T4 and T5's photo shrinking on `claude/brave-curie-vjarkk` |
@@ -268,9 +302,11 @@ main
              └─ feat/ep-15-complaints (PR 17)
                  └─ feat/ep-10-admin  (no PR yet)
                      └─ claude/brave-curie-vjarkk  (+ docs/backlog-epics, PR 14, merged in)
+                         └─ feat/resident-home
+                             └─ feat/backlog-completion
 ```
 
-Merging them in that order (or merging `claude/brave-curie-vjarkk`, which
+Merging them in that order (or merging `feat/backlog-completion`, which
 contains all of them) brings `main` up to date.
 
 ---
@@ -375,3 +411,47 @@ SMTP values from `docs/staging.md`.
   ClickUp: E10-T7, E13-T10, E14-T1 to E14-T12, E15-T3, E15-T4, E15-T5.
 - No pull request was opened for this branch; open one when you want it
   reviewed (it contains the whole stack).
+
+### 2026-12-24 to 2026-12-26: remaining backlog, review and phone-first redesign (branch `feat/backlog-completion`)
+
+**Built.** GST lines on invoices, SMS and email messages with a log, staff
+invitations and records, expenses, visitors, food and head counts, night
+roll call, a report across branches, spreadsheet import, privacy consent
+(five migrations dated 2026-12-24). See [operations.md](operations.md) and
+[messages.md](messages.md).
+
+**Redesigned for phones.** See "Phone first, then desktop" in section 8.
+
+**Problems found in the review and fixed.**
+
+- Complaint videos over 6 MB (4.5 MB on Vercel) could never be uploaded,
+  although the page promised 20 MB. ID proof photos were not shrunk, so most
+  phone photos were refused.
+- Residents could only take a new photo, not choose one they already had.
+- A resident whose photos failed to save could see an error page although
+  the complaint was saved, or was not told that the photo was lost.
+- A failed database read was reported as "could not be found" in five fee
+  actions, and was ignored in three other places.
+- Editing a maintenance task that no longer exists said "saved".
+- The dashboard's "Waiting for a worker" opened every open complaint.
+- Seven faults in the database functions, fixed in
+  `20261226090000_function_fixes.sql`: money from a voided credit or deposit
+  payment was lost to the resident; the late fee outlived its voided invoice;
+  one hidden category stopped scheduled maintenance for every hostel; a
+  finished job could be changed from its link; an import accepted stays in
+  the future; emails naming an erased resident were kept; the data export
+  left out 12 tables.
+- Erased residents showed as "null" or with a dead call link, and an
+  impossible date in the address (31 February) gave a server error.
+- The CI build did not set the site address its browser tests need.
+
+**Reviewed how.** Server actions, queries, routes, pages, middleware and
+shared code were read, and so was every database function, trigger, policy
+and cron job. Each database fault was shown by a failing test before it was
+fixed.
+
+**Results.** Lint, typecheck, format and schema lint clean; 188 unit tests,
+447 database tests and all 130 browser tests (desktop and phone, against a
+production build started as CI starts it) pass. At 360 pixels
+no screen of the hostel app scrolls sideways. The admin area at phone size
+was covered only by its browser tests, not looked at.

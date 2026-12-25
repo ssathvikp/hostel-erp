@@ -31,10 +31,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     serverActions: {
-      // ID proof uploads go through a server action (E5-T7). The action
-      // itself rejects anything over 5 MB; this leaves room for the form
-      // fields and multipart overhead around the file.
-      bodySizeLimit: "6mb",
+      // Vercel's own limit for a request, so a file too large for
+      // production is found out in development. See src/lib/uploads.ts.
+      bodySizeLimit: "4.5mb",
     },
   },
   async headers() {

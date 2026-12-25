@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Alert } from "@/components/ui";
+import { Alert, buttonClass } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import {
   KpiSection,
@@ -45,6 +45,27 @@ export default async function DashboardPage({
           </Link>
         </Alert>
       )}
+
+      {/* The day's jobs, one tap away on a phone; the sidebar covers larger screens. */}
+      <nav aria-label="Quick actions" className="mb-4 md:hidden">
+        <ul className="grid grid-cols-2 gap-2">
+          {[
+            { href: "/fees?status=overdue", label: "Collect dues" },
+            { href: "/residents/new", label: "New resident" },
+            { href: "/complaints/new", label: "New complaint" },
+            { href: "/visitors", label: "Visitor at the gate" },
+          ].map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className={buttonClass({ variant: "secondary", className: "w-full" })}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <div className="mb-6 space-y-3">
         <RangeFilter key={rangeKey} range={range} today={today} />

@@ -278,7 +278,7 @@ export async function uploadIdProof(_previous: FormState, formData: FormData): P
     return formFailure(undefined, undefined, { file: ["Choose a file to upload"] });
   }
   if (file.size > ID_PROOF_MAX_BYTES) {
-    return formFailure(undefined, undefined, { file: ["The file must be 5 MB or smaller"] });
+    return formFailure(undefined, undefined, { file: ["The file must be 4 MB or smaller"] });
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = detectIdProofType(bytes.subarray(0, 8));

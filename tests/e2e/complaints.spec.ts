@@ -153,3 +153,49 @@ test("an owner sets targets, routing and preventive maintenance", async ({ page 
   await page.goto("/complaints");
   await expect(inMain(page).getByRole("link", { name: "Fire extinguisher check" })).toBeVisible();
 });
+
+test("a video too large for a form still reaches the complaint; a fake one does not", async ({
+  page,
+}) => {
+  const owner = await factory.createUser();
+  const hostel = await factory.createHostel(owner.id, { name: "Video PG" });
+  const { data: category } = await factory.admin
+    .from("complaint_categories")
+    .select("id")
+    .eq("hostel_id", hostel.id)
+    .eq("name", "Plumbing")
+    .single();
+  const { data: complaintId, error } = await owner.client.rpc("raise_complaint", {
+    p_hostel_id: hostel.id,
+    p_category_id: category!.id,
+    p_title: "Tank overflowing",
+    p_priority: "normal",
+    p_area: "Terrace",
+  });
+  expect(error).toBeNull();
+  await signIn(page, owner.email, TEST_PASSWORD);
+  await page.goto(`/complaints/${complaintId}`);
+
+  // 8 MB: over what one request may carry, under the 20 MB a video may be.
+  const video = Buffer.alloc(8 * 1024 * 1024);
+  const file = inMain(page).getByLabel("Add a photo or video");
+  const upload = inMain(page).getByRole("button", { name: "Upload" });
+
+  // Named and labelled as a video, but its contents are not one.
+  await file.setInputFiles({ name: "fake.mp4", mimeType: "video/mp4", buffer: video });
+  await upload.click();
+  await expect(
+    inMain(page).getByText("Upload a photo (JPG, PNG, WebP) or a video (MP4, MOV)"),
+  ).toBeVisible();
+
+  video.write("ftypisom", 4, "latin1");
+  await file.setInputFiles({ name: "tank.mp4", mimeType: "video/mp4", buffer: video });
+  await upload.click();
+  await expect(inMain(page).getByText("Video added.")).toBeVisible();
+
+  // Only the real one was kept.
+  const folder = `${hostel.id}/${complaintId}`;
+  const { data: kept } = await factory.admin.storage.from("complaint-files").list(folder);
+  expect(kept).toHaveLength(1);
+  await factory.admin.storage.from("complaint-files").remove([`${folder}/${kept![0].name}`]);
+});

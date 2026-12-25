@@ -47,7 +47,10 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
     // Nothing about the hostel is read until a reason is given.
     return (
       <div className="space-y-6">
-        <Link href="/admin/hostels" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/admin/hostels"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All hostels
         </Link>
         <PageHeader
@@ -71,7 +74,10 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/admin/hostels" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/admin/hostels"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All hostels
         </Link>
         <div className="mt-2">
@@ -127,13 +133,21 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
             <TBody>
               {view.rooms.map((room) => (
                 <Tr key={room.room_number}>
-                  <Td className="font-medium">{room.room_number}</Td>
-                  <Td>{room.floor}</Td>
-                  <Td>{room.sharing_type.replace("_", " ")}</Td>
-                  <Td className="text-right tabular-nums">{room.total_beds}</Td>
-                  <Td className="text-right tabular-nums">{room.occupied_beds}</Td>
-                  <Td className="text-right tabular-nums">{room.available_beds}</Td>
-                  <Td>{room.status}</Td>
+                  <Td phone="title" className="font-medium">
+                    {room.room_number}
+                  </Td>
+                  <Td label="Floor">{room.floor}</Td>
+                  <Td label="Sharing">{room.sharing_type.replace("_", " ")}</Td>
+                  <Td label="Beds" className="text-right tabular-nums">
+                    {room.total_beds}
+                  </Td>
+                  <Td label="Occupied" className="text-right tabular-nums">
+                    {room.occupied_beds}
+                  </Td>
+                  <Td label="Available" className="text-right tabular-nums">
+                    {room.available_beds}
+                  </Td>
+                  <Td label="Status">{room.status}</Td>
                 </Tr>
               ))}
             </TBody>
@@ -156,13 +170,15 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
               </tr>
             </THead>
             <TBody>
-              {view.residents.map((resident) => (
-                <Tr key={`${resident.full_name}-${resident.phone}`}>
-                  <Td>{resident.full_name}</Td>
-                  <Td>{resident.phone}</Td>
-                  <Td>{resident.bed_label ?? "—"}</Td>
-                  <Td>{resident.status}</Td>
-                  <Td className="text-slate-600">{resident.id_proof}</Td>
+              {view.residents.map((resident, i) => (
+                <Tr key={i}>
+                  <Td phone="title">{resident.full_name}</Td>
+                  <Td label="Phone">{resident.phone ?? "—"}</Td>
+                  <Td label="Bed">{resident.bed_label ?? "—"}</Td>
+                  <Td label="Status">{resident.status}</Td>
+                  <Td label="ID proof" className="text-slate-600">
+                    {resident.id_proof}
+                  </Td>
                 </Tr>
               ))}
             </TBody>
@@ -189,11 +205,15 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
             <TBody>
               {view.fees.invoices.map((invoice, i) => (
                 <Tr key={i}>
-                  <Td>{invoice.resident_name}</Td>
-                  <Td>{formatMonth(invoice.period_month, { short: true })}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(invoice.amount)}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(invoice.balance)}</Td>
-                  <Td>{invoice.status}</Td>
+                  <Td phone="title">{invoice.resident_name}</Td>
+                  <Td label="Month">{formatMonth(invoice.period_month, { short: true })}</Td>
+                  <Td label="Amount" className="text-right tabular-nums">
+                    {formatPaise(invoice.amount)}
+                  </Td>
+                  <Td label="Balance" className="text-right tabular-nums">
+                    {formatPaise(invoice.balance)}
+                  </Td>
+                  <Td label="Status">{invoice.status}</Td>
                 </Tr>
               ))}
             </TBody>

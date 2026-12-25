@@ -30,6 +30,8 @@ const PHOTO = {
 };
 
 async function expectAccessible(page: Page) {
+  // Next.js can stream the title in just after the page.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

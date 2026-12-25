@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fillTemplate, SMS_TEMPLATES, statusUrl, updateVariables } from "@/lib/sms/messages";
+import {
+  fillTemplate,
+  outgoingVariables,
+  SMS_TEMPLATES,
+  statusUrl,
+  updateVariables,
+} from "@/lib/sms/messages";
 
 describe("SMS templates (E15-T3, T4)", () => {
   it("fills every DLT variable in order", () => {
@@ -36,6 +42,22 @@ describe("SMS templates (E15-T3, T4)", () => {
     );
     expect(longest.length).toBeLessThanOrEqual(306);
     expect(statusUrl("https://x.in", "t")).toBe("https://x.in/c/t");
-    expect(Object.keys(SMS_TEMPLATES)).toEqual(["resident_code", "complaint_update"]);
+  });
+
+  it("sends every other kind with the variables as queued", () => {
+    expect(outgoingVariables("fee_due", ["Rs 8500", "Sunrise PG", "05 Jan 2027"], "x")).toEqual([
+      "Rs 8500",
+      "Sunrise PG",
+      "05 Jan 2027",
+    ]);
+    expect(
+      fillTemplate("payment_receipt", ["Rs 8500", "Sunrise PG", "RCT/26-27/00012", "Rs 0"]),
+    ).toBe(
+      "Received Rs 8500 at Sunrise PG. Receipt RCT/26-27/00012. Balance due: Rs 0. - Hostel ERP",
+    );
+  });
+
+  it("names the sender in every template, as DLT registration requires", () => {
+    for (const text of Object.values(SMS_TEMPLATES)) expect(text).toMatch(/ - Hostel ERP$/);
   });
 });

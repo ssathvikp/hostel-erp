@@ -9,7 +9,7 @@ import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
 import { ACTIVE_HOSTEL_COOKIE, ACTIVE_HOSTEL_COOKIE_OPTIONS } from "@/lib/hostels/cookie";
-import { unexpectedFailure } from "@/lib/request-context";
+import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { createClient } from "@/lib/supabase/server";
 import {
   formFailure,
@@ -156,7 +156,9 @@ export async function isHostelNameTaken(name: string): Promise<boolean> {
     );
   if (draft) query = query.neq("id", draft.id);
 
-  const { data } = await query.limit(1);
+  const { data, error } = await query.limit(1);
+  // Only a warning about a repeated name: not worth stopping the owner for.
+  if (error) await logUnexpected("hostelNameTaken", error);
   return (data ?? []).length > 0;
 }
 

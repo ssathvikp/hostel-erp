@@ -153,7 +153,11 @@ test("a reversed custom range is rejected with a clear message", async ({ page }
   await signIn(page, owner.email, TEST_PASSWORD);
 
   await page.goto("/dashboard");
-  await inMain(page).getByRole("button", { name: "Custom range" }).click();
+  // A click before the page has hydrated does nothing, so try until it opens.
+  await expect(async () => {
+    await inMain(page).getByRole("button", { name: "Custom range" }).click();
+    await expect(inMain(page).getByLabel(/^From/)).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await inMain(page).getByLabel(/^From/).fill(daysFromToday(-1));
   await inMain(page).getByLabel(/^To/).fill(daysFromToday(-10));
   await inMain(page).getByRole("button", { name: "Apply" }).click();

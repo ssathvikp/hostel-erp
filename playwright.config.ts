@@ -5,6 +5,11 @@ import { defineConfig, devices } from "@playwright/test";
 // Test helpers create fixtures with the local Supabase keys from .env.local.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
+// A port of its own: whatever else runs on 3000 (this app's dev server, or
+// another project) is never tested by mistake.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+const ORIGIN = `http://localhost:${PORT}`;
+
 /**
  * Browser tests against a production build and the local Supabase stack.
  * Run with `npm run test:e2e` after `npm run db:start` and `npm run env:local`.
@@ -22,7 +27,7 @@ export default defineConfig({
   // 10s absorbs a slow machine running both device projects in parallel.
   expect: { timeout: 10_000 },
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: ORIGIN,
     trace: "retain-on-failure",
   },
   projects: [
@@ -31,11 +36,13 @@ export default defineConfig({
   ],
   webServer: {
     // CI builds in an earlier step; locally, build first so tests see current code.
-    command: process.env.CI ? "npm run start" : "npm run build && npm run start",
-    url: "http://localhost:3000/login",
+    command: process.env.CI
+      ? `npm run start -- -p ${PORT}`
+      : `npm run build && npm run start -- -p ${PORT}`,
+    url: `${ORIGIN}/login`,
     reuseExistingServer: !process.env.CI,
     // Turns on /diagnostics/error, which throws on purpose (E9-T5).
-    env: { ENABLE_DIAGNOSTICS: "1" },
-    timeout: 180_000,
+    env: { ENABLE_DIAGNOSTICS: "1", NEXT_PUBLIC_SITE_URL: ORIGIN },
+    timeout: 300_000,
   },
 });

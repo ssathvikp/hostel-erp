@@ -4,7 +4,18 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Alert, Badge, buttonClass, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  buttonClass,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  PhoneLink,
+} from "@/components/ui";
 import { AllocateDialog } from "@/features/allocations/components/AllocateDialog";
 import { AllocationHistory } from "@/features/allocations/components/AllocationHistory";
 import { StayActions } from "@/features/allocations/components/StayActions";
@@ -12,6 +23,8 @@ import { VACATE_REASON_LABELS } from "@/features/allocations/options";
 import { getAllocationEvents, getVacantBeds } from "@/features/allocations/queries";
 import { ComplaintTable } from "@/features/complaints/components/ComplaintTable";
 import { getOpenComplaints } from "@/features/complaints/queries";
+import { ConsentPanel } from "@/features/consent/components/ConsentForms";
+import { getConsents } from "@/features/consent/queries";
 import { EraseResidentDialog } from "@/features/data-protection/components/DataForms";
 import { FeeExemptionToggle } from "@/features/fees/components/FeeHeadForms";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
@@ -75,7 +88,7 @@ function Card({ title, children, id }: { title: string; children: ReactNode; id:
 
 function Details({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[minmax(0,10rem)_1fr]">
+    <dl className="grid grid-cols-[minmax(0,7rem)_1fr] gap-x-4 gap-y-3 text-sm sm:grid-cols-[minmax(0,10rem)_1fr] sm:gap-x-6">
       {items.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-slate-500">{label}</dt>
@@ -114,6 +127,7 @@ export default async function ResidentPage({
     money,
     complaints,
     linkToken,
+    consents,
   ] = await Promise.all([
     supabase.from("residents").select("*").eq("id", id).eq("hostel_id", hostel.id).maybeSingle(),
     supabase
@@ -135,6 +149,7 @@ export default async function ResidentPage({
     getResidentMoney(supabase, hostel.id, id),
     getOpenComplaints(supabase, hostel.id, { residentId: id }),
     getResidentLinkToken(supabase, hostel.id, id),
+    getConsents(supabase, hostel.id, id),
   ]);
   const monthlyHeads = heads.filter((head) => head.billing === "monthly" && head.active);
   if (error) throw error;
@@ -170,7 +185,10 @@ export default async function ResidentPage({
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <Link href="/residents" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/residents"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All residents
         </Link>
         <div className="mt-2">
@@ -277,14 +295,14 @@ export default async function ResidentPage({
           <Card title="Personal and contact" id="personal-heading">
             <Details
               items={[
-                ["Mobile", resident.phone],
-                ["Alternate", resident.alt_phone],
+                ["Mobile", <PhoneLink key="phone" phone={resident.phone} />],
+                ["Alternate", <PhoneLink key="alt" phone={resident.alt_phone} />],
                 ["Email", resident.email],
                 ["Gender", GENDER_LABELS[resident.gender as Gender]],
                 ["Date of birth", formatDay(resident.dob)],
                 ["Permanent address", resident.permanent_address],
                 ["Guardian", resident.guardian_name],
-                ["Guardian mobile", resident.guardian_phone],
+                ["Guardian mobile", <PhoneLink key="guardian" phone={resident.guardian_phone} />],
                 ["Joined", formatDay(resident.joining_date)],
                 ["Notes", resident.notes],
               ]}
@@ -349,10 +367,12 @@ export default async function ResidentPage({
             <TBody>
               {history.map((allocation) => (
                 <Tr key={allocation.id}>
-                  <Td>{allocation.beds?.bed_label}</Td>
-                  <Td>{formatDay(allocation.start_date)}</Td>
-                  <Td>{allocation.end_date ? formatDay(allocation.end_date) : "Present"}</Td>
-                  <Td>
+                  <Td phone="title">{allocation.beds?.bed_label}</Td>
+                  <Td label="From">{formatDay(allocation.start_date)}</Td>
+                  <Td label="To">
+                    {allocation.end_date ? formatDay(allocation.end_date) : "Present"}
+                  </Td>
+                  <Td label="Reason">
                     {allocation.vacate_reason
                       ? VACATE_REASON_LABELS[allocation.vacate_reason as VacateReason]
                       : "—"}
@@ -384,6 +404,16 @@ export default async function ResidentPage({
               {homeUrl && " Their earlier link is not working now."}
             </p>
           )}
+        </Card>
+      )}
+
+      {!isErased && (
+        <Card title="Privacy consent" id="consent-heading">
+          <ConsentPanel
+            residentId={resident.id}
+            residentName={resident.full_name}
+            consents={consents}
+          />
         </Card>
       )}
 
@@ -444,12 +474,14 @@ export default async function ResidentPage({
             compact
           />
         )}
-        <Link
-          href={`/complaints/new?resident=${resident.id}`}
-          className={buttonClass({ variant: "secondary", size: "sm", className: "mt-4" })}
-        >
-          Raise a complaint for {resident.full_name}
-        </Link>
+        {allocatable && (
+          <Link
+            href={`/complaints/new?resident=${resident.id}`}
+            className={buttonClass({ variant: "secondary", size: "sm", className: "mt-4" })}
+          >
+            Raise a complaint for {resident.full_name}
+          </Link>
+        )}
       </Card>
 
       {user.role === "owner" && status === "vacated" && !current && !isErased && (

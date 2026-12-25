@@ -2,12 +2,14 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
 import { formatMonth, formatPaise, shiftMonth } from "@/lib/money";
 import { unexpectedFailure } from "@/lib/request-context";
+import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { createClient } from "@/lib/supabase/server";
 import {
   chargeSchema,
@@ -22,6 +24,7 @@ import {
   feeHeadRateSchema,
   feeHeadSchema,
   feeHeadToggleSchema,
+  gstRateSchema,
   feeStructureSchema,
   formFailure,
   formSuccess,
@@ -131,6 +134,8 @@ function revalidateFees() {
   revalidatePath("/fees", "layout");
   revalidatePath("/residents", "layout");
   revalidatePath("/dashboard");
+  // Money received may have queued a receipt (EP-11): send it now.
+  after(deliverOutboxQuietly);
 }
 
 // ---------------------------------------------------------------------------
@@ -257,6 +262,41 @@ export async function toggleFeeHead(_previous: FormState, formData: FormData): P
       ? `${data[0].name} is billed again.`
       : `${data[0].name} is no longer billed.`,
   );
+}
+
+/** Sets the GST rate and SAC of rent or of one charge, for invoices from now on. */
+export async function setGstRate(_previous: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData, ["target", "gst_rate", "sac_code"]);
+  try {
+    await requireRole(["owner"]);
+  } catch (error) {
+    return authorizationFailure(error, values);
+  }
+  const parsed = validateFormData(gstRateSchema, formData);
+  if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
+  const hostelId = await activeHostelId();
+  if (!hostelId) return formFailure(NO_HOSTEL, values);
+
+  const { target, gst_rate, sac_code } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } =
+    target === "rent"
+      ? await supabase
+          .from("hostels")
+          .update({ rent_gst_rate_bps: gst_rate, rent_sac_code: sac_code })
+          .eq("id", hostelId)
+          .select("id")
+      : await supabase
+          .from("fee_heads")
+          .update({ gst_rate_bps: gst_rate, sac_code })
+          .eq("id", target)
+          .eq("hostel_id", hostelId)
+          .select("id");
+  if (error) return failure("setGstRate", error, values);
+  if (!data?.length) return formFailure(RULE_MESSAGES.fee_head_not_found, values);
+
+  revalidatePath("/settings/fees");
+  return formSuccess("GST rate saved. It applies to invoices made from now on.");
 }
 
 /** Excuses a resident from a monthly charge, or bills them for it again. */
@@ -422,12 +462,13 @@ export async function recordPayment(_previous: FormState, formData: FormData): P
 
   const supabase = await createClient();
   // The invoice must belong to the hostel being worked in.
-  const { data: invoice } = await supabase
+  const { data: invoice, error: readError } = await supabase
     .from("invoice_balances")
     .select("balance, pending_cheques")
     .eq("id", parsed.data.invoice_id)
     .eq("hostel_id", hostelId)
     .maybeSingle();
+  if (readError) return unexpectedFailure("recordPayment", readError, values);
   if (!invoice) return formFailure(RULE_MESSAGES.invoice_not_found, values);
 
   // What no pending cheque already covers.
@@ -504,13 +545,18 @@ export async function voidPayment(_previous: FormState, formData: FormData): Pro
     .update({ void_reason: parsed.data.void_reason })
     .eq("id", parsed.data.id)
     .eq("hostel_id", hostelId)
-    .select("id");
+    .select("mode");
   if (error) return failure("voidPayment", error, values);
   if (!data?.length)
     return formFailure("This payment could not be found. Refresh the page.", values);
 
   revalidateFees();
-  return formSuccess("Payment voided. It no longer counts towards any total.");
+  const { mode } = data[0];
+  return formSuccess(
+    mode === "credit" || mode === "deposit"
+      ? `Payment voided. The money is back in the resident's ${mode}.`
+      : "Payment voided. It no longer counts towards any total.",
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -586,12 +632,13 @@ export async function recordMeterReading(
   if (!hostelId) return formFailure(NO_HOSTEL, values);
 
   const supabase = await createClient();
-  const { data: room } = await supabase
+  const { data: room, error: readError } = await supabase
     .from("rooms")
     .select("id")
     .eq("id", parsed.data.room_id)
     .eq("hostel_id", hostelId)
     .maybeSingle();
+  if (readError) return unexpectedFailure("recordMeterReading", readError, values);
   if (!room) return formFailure(RULE_MESSAGES.room_not_found, values);
 
   const { data, error } = await supabase.rpc("record_meter_reading", {
@@ -630,12 +677,13 @@ export async function voidMeterReading(
   if (!hostelId) return formFailure(NO_HOSTEL, values);
 
   const supabase = await createClient();
-  const { data: reading } = await supabase
+  const { data: reading, error: readError } = await supabase
     .from("meter_readings")
     .select("id")
     .eq("id", parsed.data.id)
     .eq("hostel_id", hostelId)
     .maybeSingle();
+  if (readError) return unexpectedFailure("voidMeterReading", readError, values);
   if (!reading) return formFailure("This reading could not be found. Refresh the page.", values);
 
   const { error } = await supabase.rpc("void_meter_reading", {
@@ -698,13 +746,14 @@ export async function bounceCheque(_previous: FormState, formData: FormData): Pr
   if (!hostelId) return formFailure(NO_HOSTEL, values);
 
   const supabase = await createClient();
-  const { data: cheque } = await supabase
+  const { data: cheque, error: readError } = await supabase
     .from("payments")
     .select("id")
     .eq("id", parsed.data.id)
     .eq("hostel_id", hostelId)
     .eq("mode", "cheque")
     .maybeSingle();
+  if (readError) return unexpectedFailure("bounceCheque", readError, values);
   if (!cheque) return formFailure("This cheque could not be found. Refresh the page.", values);
 
   const { error } = await supabase.rpc("bounce_cheque", {
@@ -751,12 +800,13 @@ export async function addCharge(_previous: FormState, formData: FormData): Promi
   const supabase = await createClient();
   let description = parsed.data.description;
   if (!description && parsed.data.fee_head_id) {
-    const { data: head } = await supabase
+    const { data: head, error: readError } = await supabase
       .from("fee_heads")
       .select("name")
       .eq("id", parsed.data.fee_head_id)
       .eq("hostel_id", hostelId)
       .maybeSingle();
+    if (readError) return unexpectedFailure("addCharge", readError, values);
     if (!head) return formFailure(RULE_MESSAGES.fee_head_not_found, values);
     description = head.name;
   }

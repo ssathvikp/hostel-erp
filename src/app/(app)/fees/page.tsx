@@ -3,7 +3,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, buttonClass, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  EmptyState,
+  PhoneCollapse,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  PhoneLink,
+} from "@/components/ui";
 import { ApplyLateFeesButton } from "@/features/fees/components/ChargeForms";
 import { FeeFilters } from "@/features/fees/components/FeeFilters";
 import { GenerateInvoicesForm } from "@/features/fees/components/GenerateInvoicesForm";
@@ -26,6 +38,7 @@ import {
   type FeeSort,
 } from "@/features/fees/queries";
 import { cn } from "@/lib/cn";
+import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatMonth, formatPaise } from "@/lib/money";
 import { fetchAllPages } from "@/lib/pagination";
@@ -49,7 +62,7 @@ function parseFilters(params: SearchParams): FeeListFilters {
   return {
     status: isDueStatus(status) ? status : null,
     roomId: room && uuid("Room").safeParse(room).success ? room : null,
-    month: month && /^\d{4}-(0[1-9]|1[0-2])-01$/.test(month) ? month : null,
+    month: isCalendarDate(month) && month.endsWith("-01") ? month : null,
     sort: (FEE_SORTS as readonly string[]).includes(sort ?? "") ? (sort as FeeSort) : "outstanding",
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
@@ -131,27 +144,29 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       />
 
       {isOwner && (
-        <section
-          aria-labelledby="generate-heading"
-          className="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-        >
-          <h2 id="generate-heading" className="mb-4 text-base font-semibold text-slate-900">
-            Generate monthly invoices
-          </h2>
-          <GenerateInvoicesForm
-            currentMonth={todayIst().slice(0, 7)}
-            meteredElectricity={unitRate !== null}
-          />
-          {lateFees?.active && (
-            <div className="mt-5 border-t border-slate-200 pt-5">
-              <p className="mb-3 text-sm text-slate-600">
-                Late fees are applied every night. Apply them now to see today&apos;s on the
-                residents who owe them.
-              </p>
-              <ApplyLateFeesButton />
-            </div>
-          )}
-        </section>
+        <PhoneCollapse title="Bill the month" defaultOpen={!anyInvoices}>
+          <section
+            aria-labelledby="generate-heading"
+            className="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+          >
+            <h2 id="generate-heading" className="mb-4 text-base font-semibold text-slate-900">
+              Generate monthly invoices
+            </h2>
+            <GenerateInvoicesForm
+              currentMonth={todayIst().slice(0, 7)}
+              meteredElectricity={unitRate !== null}
+            />
+            {lateFees?.active && (
+              <div className="mt-5 border-t border-slate-200 pt-5">
+                <p className="mb-3 text-sm text-slate-600">
+                  Late fees are applied every night. Apply them now to see today&apos;s on the
+                  residents who owe them.
+                </p>
+                <ApplyLateFeesButton />
+              </div>
+            )}
+          </section>
+        </PhoneCollapse>
       )}
 
       {!anyInvoices ? (
@@ -167,7 +182,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <>
           <section
             aria-label="Totals by status"
-            className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            className="mb-4 grid grid-cols-2 gap-3 md:mb-6 lg:grid-cols-4"
           >
             {DUE_STATUS_ORDER.map((status) => {
               const bucket = totals[status];
@@ -178,17 +193,17 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   href={href({ status: active ? null : status, page: null })}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "rounded-lg border bg-white p-4 shadow-xs hover:border-brand-300",
+                    "rounded-lg border bg-white p-3 shadow-xs hover:border-brand-300 md:p-4",
                     active ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200",
                   )}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
                     <Badge tone={DUE_STATUS_TONES[status]}>{DUE_STATUS_LABELS[status]}</Badge>
                     <span className="text-xs text-slate-500">
                       {bucket.invoices} {bucket.invoices === 1 ? "invoice" : "invoices"}
                     </span>
                   </div>
-                  <p className="mt-3 text-xl font-semibold text-slate-900">
+                  <p className="mt-2 text-lg font-semibold text-slate-900 md:mt-3 md:text-xl">
                     {formatPaise(status === "paid" ? bucket.paid : bucket.balance)}
                   </p>
                   <p className="text-xs text-slate-500">
@@ -199,13 +214,15 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             })}
           </section>
 
-          <FeeFilters
-            rooms={rooms.map((room) => ({
-              value: room.id ?? "",
-              label: `Room ${room.room_number}`,
-            }))}
-            months={months.map((month) => ({ value: month, label: formatMonth(month) }))}
-          />
+          <PhoneCollapse title="Filters" defaultOpen={filtered}>
+            <FeeFilters
+              rooms={rooms.map((room) => ({
+                value: room.id ?? "",
+                label: `Room ${room.room_number}`,
+              }))}
+              months={months.map((month) => ({ value: month, label: formatMonth(month) }))}
+            />
+          </PhoneCollapse>
 
           {rows.length === 0 ? (
             <EmptyState
@@ -240,44 +257,54 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 <TBody>
                   {rows.map((row) => (
                     <Tr key={row.id}>
-                      <Td>
+                      <Td phone="title">
                         <Link
                           href={`/residents/${row.residentId}`}
                           className="font-medium text-brand-700 hover:underline"
                         >
                           {row.residentName}
                         </Link>
-                        <a
-                          href={`tel:+91${row.residentPhone}`}
-                          className="block text-xs text-slate-600 hover:underline"
-                        >
-                          {row.residentPhone}
-                        </a>
+                        {row.residentPhone && (
+                          <PhoneLink
+                            phone={row.residentPhone}
+                            className="block w-fit py-1 text-sm text-slate-600 md:py-0 md:text-xs"
+                          />
+                        )}
                         {row.residentEmail && (
                           <a
                             href={`mailto:${row.residentEmail}`}
-                            className="block text-xs text-slate-500 hover:underline"
+                            className="block text-xs text-slate-500 hover:underline max-md:hidden"
                           >
                             {row.residentEmail}
                           </a>
                         )}
                       </Td>
-                      <Td>{row.bedLabel ?? row.roomNumber ?? "—"}</Td>
-                      <Td>{formatMonth(row.periodMonth, { short: true })}</Td>
-                      <Td className="text-right tabular-nums">{formatPaise(row.amount)}</Td>
-                      <Td className="text-right tabular-nums">{formatPaise(row.paid)}</Td>
-                      <Td className="text-right font-medium tabular-nums">
-                        {formatPaise(row.balance)}
+                      <Td label="Bed">{row.bedLabel ?? row.roomNumber ?? "—"}</Td>
+                      <Td label="Month">{formatMonth(row.periodMonth, { short: true })}</Td>
+                      <Td label="Amount" phone="hide" className="text-right tabular-nums">
+                        {formatPaise(row.amount)}
                       </Td>
-                      <Td>{formatDay(row.dueDate)}</Td>
-                      <Td>
+                      <Td label="Paid" phone="hide" className="text-right tabular-nums">
+                        {formatPaise(row.paid)}
+                      </Td>
+                      <Td label="Balance" className="text-right font-medium tabular-nums">
+                        {formatPaise(row.balance)}
+                        {row.amount !== row.balance && (
+                          <span className="font-normal text-slate-500 md:hidden">
+                            {" "}
+                            of {formatPaise(row.amount)}
+                          </span>
+                        )}
+                      </Td>
+                      <Td label="Due">{formatDay(row.dueDate)}</Td>
+                      <Td phone="badge">
                         {row.dueStatus && (
                           <Badge tone={DUE_STATUS_TONES[row.dueStatus]}>
                             {DUE_STATUS_LABELS[row.dueStatus]}
                           </Badge>
                         )}
                       </Td>
-                      <Td>
+                      <Td phone="actions">
                         <div className="flex justify-end gap-2">
                           {row.balance - row.pendingCheques > 0 && (
                             <PaymentDialog

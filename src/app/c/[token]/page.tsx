@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Alert } from "@/components/ui";
 import { ResidentComplaintList } from "@/features/resident-complaints/components/ResidentComplaintList";
 import { getResidentStatus } from "@/features/resident-complaints/queries";
 
@@ -20,10 +21,10 @@ export default async function ResidentStatusPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ raised?: string }>;
+  searchParams: Promise<{ raised?: string; photos?: string }>;
 }) {
   const { token } = await params;
-  const { raised } = await searchParams;
+  const { raised, photos } = await searchParams;
   const status = await getResidentStatus(token);
 
   return (
@@ -51,6 +52,12 @@ export default async function ResidentStatusPage({
               Complaint #{raised} is reported. We have sent this link to your phone so you can
               follow it.
             </p>
+          )}
+          {photos === "lost" && (
+            <Alert tone="warning">
+              A photo could not be saved, but your complaint was. Show the photo to the person who
+              comes to fix it.
+            </Alert>
           )}
           <ResidentComplaintList complaints={status.complaints} token={token} via="status" />
         </div>

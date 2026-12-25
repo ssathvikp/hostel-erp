@@ -252,7 +252,11 @@ export async function createPaymentLink(
       keySecret: openGatewaySecret(key_secret_encrypted),
     });
     if (prepared.live) {
-      await client.cancelPaymentLink(prepared.live.gateway_link_id).catch(() => undefined);
+      // If both links end up paid, the second payment becomes the resident's
+      // credit, so carry on; but leave a trace of why there were two.
+      await client
+        .cancelPaymentLink(prepared.live.gateway_link_id)
+        .catch((error) => logUnexpected("createPaymentLink:cancelOld", error));
     }
     const expiresAt = new Date(Date.now() + LINK_DAYS * 86_400_000);
     const created = await client.createPaymentLink({

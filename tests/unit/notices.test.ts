@@ -28,7 +28,7 @@ describe("notice files", () => {
     expect(checkNoticeFile(new Uint8Array()).ok).toBe(false);
   });
 
-  it("refuses a file over 5 MB", () => {
+  it("refuses a file over 4 MB", () => {
     expect(checkNoticeFile(starting(PDF, NOTICE_FILE_MAX_BYTES)).ok).toBe(true);
     expect(checkNoticeFile(starting(PDF, NOTICE_FILE_MAX_BYTES + 1)).ok).toBe(false);
   });

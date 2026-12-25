@@ -9,6 +9,7 @@ import {
 } from "@/features/fees/components/ElectricityForms";
 import { VoidDialog } from "@/features/fees/components/VoidDialog";
 import { getElectricityRate, getMeterSheet } from "@/features/fees/queries";
+import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatMonth, formatPaise, shiftMonth } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ const units = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
 function parseMonth(value: string | string[] | undefined): string {
   const thisMonth = shiftMonth(todayIst(), 0);
   const text = Array.isArray(value) ? value[0] : value;
-  if (text && /^\d{4}-(0[1-9]|1[0-2])$/.test(text) && `${text}-01` <= thisMonth) {
+  if (text && isCalendarDate(`${text}-01`) && `${text}-01` <= thisMonth) {
     return `${text}-01`;
   }
   return shiftMonth(todayIst(), -1);
@@ -54,7 +55,10 @@ export default async function ElectricityPage({
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <Link href="/fees" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/fees"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All fees
         </Link>
         <div className="mt-2">
@@ -140,7 +144,7 @@ export default async function ElectricityPage({
               <TBody>
                 {sheet.map((room) => (
                   <Tr key={room.roomId}>
-                    <Td className="font-medium">
+                    <Td phone="title" className="font-medium">
                       {room.roomNumber}
                       {room.missing && (
                         <span className="ml-2">
@@ -150,19 +154,19 @@ export default async function ElectricityPage({
                     </Td>
                     {room.reading ? (
                       <>
-                        <Td className="text-right tabular-nums">
+                        <Td label="Opening" className="text-right tabular-nums">
                           {units.format(room.reading.opening)}
                         </Td>
-                        <Td className="text-right tabular-nums">
+                        <Td label="Closing" className="text-right tabular-nums">
                           {units.format(room.reading.closing)}
                         </Td>
-                        <Td className="text-right tabular-nums">
+                        <Td label="Units" className="text-right tabular-nums">
                           {units.format(room.reading.closing - room.reading.opening)}
                         </Td>
-                        <Td className="text-right tabular-nums">
+                        <Td label="Amount" className="text-right tabular-nums">
                           {formatPaise(room.reading.amount)}
                         </Td>
-                        <Td>
+                        <Td label="Split" phone="wide">
                           {room.reading.shares.length === 0 ? (
                             <span className="text-slate-500">Nobody to charge</span>
                           ) : (
@@ -177,7 +181,7 @@ export default async function ElectricityPage({
                             </ul>
                           )}
                         </Td>
-                        <Td>
+                        <Td phone="actions">
                           {isOwner && (
                             <div className="flex justify-end">
                               <VoidDialog
@@ -196,7 +200,7 @@ export default async function ElectricityPage({
                             ? `Last closing ${units.format(room.previousClosing)}`
                             : "No readings yet"}
                         </Td>
-                        <Td>
+                        <Td phone="actions">
                           <div className="flex justify-end">
                             <MeterReadingDialog
                               roomId={room.roomId}

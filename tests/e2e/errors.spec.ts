@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { createUserFactory, TEST_PASSWORD } from "../support/supabase";
-import { inMain, openNavigation, signIn } from "./helpers";
+import { inMain, signIn } from "./helpers";
 
 /** The error boundary and request correlation (E9-T5). */
 const factory = createUserFactory();
@@ -25,8 +25,10 @@ test("an unhandled server error shows a friendly page with a reference, never in
   await expect(page.getByText(/9876543210|priya\.menon|sb_secret/)).toHaveCount(0);
 
   // The shell still works around the failed page.
-  await openNavigation(page);
-  await page.getByRole("link", { name: "Dashboard" }).first().click();
+  await page
+    .getByRole("link", { name: /^(Dashboard|Home)$/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 

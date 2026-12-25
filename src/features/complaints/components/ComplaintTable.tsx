@@ -61,8 +61,10 @@ export function ComplaintTable({
       <TBody>
         {rows.map((row) => (
           <Tr key={row.id}>
-            <Td className="text-slate-500 tabular-nums">{row.number}</Td>
-            <Td className="whitespace-normal">
+            <Td label="Number" className="text-slate-500 tabular-nums">
+              {row.number}
+            </Td>
+            <Td phone="title" className="whitespace-normal">
               <Link
                 href={`/complaints/${row.id}`}
                 className="font-medium text-brand-700 hover:underline"
@@ -75,17 +77,17 @@ export function ComplaintTable({
                 {row.residentName && ` · ${row.residentName}`}
               </span>
             </Td>
-            {!compact && <Td>{row.where}</Td>}
-            <Td>
+            {!compact && <Td label="Where">{row.where}</Td>}
+            <Td label="Priority">
               <PriorityBadge priority={row.priority} />
             </Td>
-            <Td>
+            <Td phone="badge">
               <ComplaintStatusBadge status={row.status} />
             </Td>
-            <Td>
+            <Td label="Target">
               <TargetBadge state={row.targetState} />
             </Td>
-            <Td>
+            <Td label="Worker">
               {row.workerName ?? (
                 <span className={row.needsWorker ? "font-medium text-red-700" : "text-slate-500"}>
                   {row.needsWorker ? "Needs a worker" : "—"}
@@ -93,7 +95,9 @@ export function ComplaintTable({
               )}
             </Td>
             {!compact && (
-              <Td className="text-slate-600">{raised.format(new Date(row.createdAt))}</Td>
+              <Td label="Raised" phone="hide" className="text-slate-600">
+                {raised.format(new Date(row.createdAt))}
+              </Td>
             )}
           </Tr>
         ))}

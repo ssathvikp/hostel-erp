@@ -6,6 +6,7 @@ import { Button, EmptyState, Input, Table, TBody, Td, Th, THead, Tr } from "@/co
 import { Pager, pageFrom, queryFrom } from "@/features/admin/components/SearchBar";
 import { AUDIT_ACTION_LABELS, type AuditRow, type Paged } from "@/features/admin/queries";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
+import { isCalendarDate } from "@/lib/days";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/validation";
 
@@ -16,7 +17,6 @@ const at = new Intl.DateTimeFormat("en-IN", {
   timeStyle: "medium",
   timeZone: "Asia/Kolkata",
 });
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PAGE_SIZE = 50;
 
 /** Every admin look and change, searchable by hostel, admin and date (E10-T3). */
@@ -36,8 +36,8 @@ export default async function AuditPage({
   const hostel =
     params.hostel && uuid("Hostel").safeParse(params.hostel).success ? params.hostel : null;
   const actor = queryFrom(params.admin);
-  const from = params.from && ISO_DATE.test(params.from) ? params.from : null;
-  const to = params.to && ISO_DATE.test(params.to) ? params.to : null;
+  const from = isCalendarDate(params.from) ? params.from : null;
+  const to = isCalendarDate(params.to) ? params.to : null;
   const page = pageFrom(params.page);
 
   const supabase = await createClient();
@@ -106,10 +106,10 @@ export default async function AuditPage({
             <TBody>
               {rows.map((row) => (
                 <Tr key={row.id}>
-                  <Td>{at.format(new Date(row.created_at))}</Td>
-                  <Td>{row.actor_email}</Td>
-                  <Td>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Td>
-                  <Td className="whitespace-normal">
+                  <Td label="When">{at.format(new Date(row.created_at))}</Td>
+                  <Td label="Admin">{row.actor_email}</Td>
+                  <Td phone="title">{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Td>
+                  <Td label="About" className="whitespace-normal">
                     {row.hostel_id ? (
                       <Link
                         href={`/admin/audit?hostel=${row.hostel_id}`}
@@ -122,8 +122,10 @@ export default async function AuditPage({
                       (typeof row.details.message === "string" ? row.details.message : "—"))
                     )}
                   </Td>
-                  <Td className="whitespace-normal text-slate-600">{row.reason ?? "—"}</Td>
-                  <Td className="font-mono text-xs text-slate-500">
+                  <Td label="Reason" className="whitespace-normal text-slate-600">
+                    {row.reason ?? "—"}
+                  </Td>
+                  <Td label="Request" className="font-mono text-xs text-slate-500">
                     {row.request_id?.slice(0, 8) ?? "—"}
                   </Td>
                 </Tr>

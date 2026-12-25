@@ -22,12 +22,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   }
 
   const supabase = await createClient();
-  const { data: resident } = await supabase
+  const { data: resident, error: readError } = await supabase
     .from("residents")
     .select("id_proof_path")
     .eq("id", id)
     .eq("hostel_id", hostelId)
     .maybeSingle();
+  if (readError) throw readError;
   if (!resident?.id_proof_path) return new NextResponse("Not found", { status: 404 });
 
   const { data, error } = await supabase.storage

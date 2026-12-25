@@ -104,6 +104,8 @@ export interface FeeHead {
   billing: FeeHeadBilling;
   pricing: FeeHeadPricing;
   active: boolean;
+  gstRateBps: number;
+  sacCode: string | null;
   /** Rates in force today: one for a flat head, one per priced sharing type otherwise. */
   current: FeeHeadRate[];
   /** Every rate, newest first. */
@@ -115,7 +117,7 @@ export async function getFeeHeads(supabase: Supabase, hostelId: string): Promise
   const { data, error } = await supabase
     .from("fee_heads")
     .select(
-      "id, name, billing, pricing, active, fee_head_rates(id, sharing_type, amount, effective_from, effective_to)",
+      "id, name, billing, pricing, active, gst_rate_bps, sac_code, fee_head_rates(id, sharing_type, amount, effective_from, effective_to)",
     )
     .eq("hostel_id", hostelId)
     .order("name")
@@ -137,6 +139,8 @@ export async function getFeeHeads(supabase: Supabase, hostelId: string): Promise
       billing: head.billing as FeeHeadBilling,
       pricing: head.pricing as FeeHeadPricing,
       active: head.active,
+      gstRateBps: head.gst_rate_bps,
+      sacCode: head.sac_code,
       history,
       current: history
         .filter(
@@ -429,7 +433,7 @@ export async function getInvoice(supabase: Supabase, hostelId: string, invoiceId
       supabase
         .from("invoices")
         .select(
-          "breakdown, created_at, voided_at, invoice_lines(position, kind, description, amount, detail)",
+          "breakdown, created_at, voided_at, invoice_lines(position, kind, description, amount, detail, gst_rate_bps, sac_code, cgst, sgst)",
         )
         .order("position", { referencedTable: "invoice_lines" })
         .eq("hostel_id", hostelId)

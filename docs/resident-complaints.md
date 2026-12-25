@@ -65,6 +65,9 @@ from a registered sender. For MSG91:
 4. Check the Flow API payload against MSG91's current documentation before
    going live (`src/lib/sms/provider.ts`).
 
+The other SMS kinds, and what owners can turn on, are in
+[messages.md](messages.md).
+
 Changing a template's wording means registering it again on DLT first.
 
 ## Delivery

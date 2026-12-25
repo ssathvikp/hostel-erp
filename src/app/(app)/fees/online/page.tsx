@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import { getGatewayAccount, getReconciliation } from "@/features/online-payments/queries";
+import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatPaise } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -17,8 +18,6 @@ const at = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 const MIRRORED: Record<string, string> = {
   voided: "Payment voided",
   credit: "Taken from credit",
@@ -28,9 +27,9 @@ const MIRRORED: Record<string, string> = {
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
     </div>
   );
@@ -49,11 +48,9 @@ export default async function OnlinePaymentsReportPage({
   const { hostel } = await requireActiveHostel();
   const params = await searchParams;
   const today = todayIst();
-  const to = params.to && ISO_DATE.test(params.to) ? params.to : today;
+  const to = isCalendarDate(params.to) ? params.to : today;
   const from =
-    params.from && ISO_DATE.test(params.from) && params.from <= to
-      ? params.from
-      : `${to.slice(0, 8)}01`;
+    isCalendarDate(params.from) && params.from <= to ? params.from : `${to.slice(0, 8)}01`;
 
   const supabase = await createClient();
   const [account, report] = await Promise.all([
@@ -66,7 +63,10 @@ export default async function OnlinePaymentsReportPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/fees" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/fees"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All fees
         </Link>
         <div className="mt-2">
@@ -108,7 +108,7 @@ export default async function OnlinePaymentsReportPage({
         </button>
       </form>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Collected online" value={formatPaise(totals.captured)} />
         <Tile
           label="Gateway fees"
@@ -160,8 +160,8 @@ export default async function OnlinePaymentsReportPage({
             <TBody>
               {report.payments.map((payment) => (
                 <Tr key={payment.gateway_payment_id}>
-                  <Td>{at.format(new Date(payment.received_at))}</Td>
-                  <Td className="whitespace-normal">
+                  <Td label="When">{at.format(new Date(payment.received_at))}</Td>
+                  <Td phone="title" className="whitespace-normal">
                     {payment.resident_name ?? "—"}
                     {payment.invoice_id && payment.invoice_number && (
                       <Link
@@ -172,7 +172,7 @@ export default async function OnlinePaymentsReportPage({
                       </Link>
                     )}
                   </Td>
-                  <Td className="text-right tabular-nums">
+                  <Td label="Amount" className="text-right tabular-nums">
                     {formatPaise(payment.amount)}
                     {payment.refunded_amount > 0 && (
                       <span className="block text-xs text-slate-500">
@@ -180,10 +180,10 @@ export default async function OnlinePaymentsReportPage({
                       </span>
                     )}
                   </Td>
-                  <Td className="text-right tabular-nums">
+                  <Td label="Fee + GST" className="text-right tabular-nums">
                     {payment.fee === null ? "—" : formatPaise(payment.fee + (payment.tax ?? 0))}
                   </Td>
-                  <Td className="whitespace-normal">
+                  <Td label="Recorded as" className="whitespace-normal">
                     {payment.status === "failed" ? (
                       <Badge tone="neutral">Failed{payment.note ? `: ${payment.note}` : ""}</Badge>
                     ) : payment.receipt_number || payment.credit_number ? (
@@ -204,7 +204,9 @@ export default async function OnlinePaymentsReportPage({
                       </span>
                     )}
                   </Td>
-                  <Td className="font-mono text-xs">{payment.gateway_payment_id}</Td>
+                  <Td label="Gateway id" className="font-mono text-xs">
+                    {payment.gateway_payment_id}
+                  </Td>
                 </Tr>
               ))}
             </TBody>
@@ -229,9 +231,11 @@ export default async function OnlinePaymentsReportPage({
             <TBody>
               {report.refunds.map((refund) => (
                 <Tr key={refund.gateway_refund_id}>
-                  <Td>{at.format(new Date(refund.created_at))}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(refund.amount)}</Td>
-                  <Td className="whitespace-normal">
+                  <Td phone="title">{at.format(new Date(refund.created_at))}</Td>
+                  <Td label="Amount" className="text-right tabular-nums">
+                    {formatPaise(refund.amount)}
+                  </Td>
+                  <Td label="In Hostel ERP" className="whitespace-normal">
                     <Badge
                       tone={
                         refund.mirrored === "partly" || refund.mirrored === "not_found"
@@ -245,7 +249,7 @@ export default async function OnlinePaymentsReportPage({
                       <span className="block text-xs text-slate-600">{refund.note}</span>
                     )}
                   </Td>
-                  <Td className="font-mono text-xs">
+                  <Td label="Gateway ids" className="font-mono text-xs">
                     {refund.gateway_refund_id}
                     <span className="block">{refund.gateway_payment_id}</span>
                   </Td>
@@ -275,12 +279,16 @@ export default async function OnlinePaymentsReportPage({
             <TBody>
               {report.settlements.map((settlement) => (
                 <Tr key={settlement.gateway_settlement_id}>
-                  <Td>{at.format(new Date(settlement.settled_at))}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(settlement.amount)}</Td>
-                  <Td className="text-right tabular-nums">
+                  <Td phone="title">{at.format(new Date(settlement.settled_at))}</Td>
+                  <Td label="Amount" className="text-right tabular-nums">
+                    {formatPaise(settlement.amount)}
+                  </Td>
+                  <Td label="Fees + GST" className="text-right tabular-nums">
                     {formatPaise(settlement.fees + settlement.tax)}
                   </Td>
-                  <Td className="font-mono text-xs">{settlement.utr ?? "—"}</Td>
+                  <Td label="UTR" className="font-mono text-xs">
+                    {settlement.utr ?? "—"}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

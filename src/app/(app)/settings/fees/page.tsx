@@ -5,6 +5,7 @@ import { Alert, Badge, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import {
   FeeHeadRateForm,
   FeeHeadToggle,
+  GstRateForm,
   NewFeeHeadForm,
 } from "@/features/fees/components/FeeHeadForms";
 import { RateForm } from "@/features/fees/components/RateForm";
@@ -49,12 +50,18 @@ function currentPrice(head: FeeHead): string {
 export default async function FeeSettingsPage() {
   const { user, hostel } = await requireActiveHostel();
   const supabase = await createClient();
-  const [{ history, summaries }, heads, lateFees, deposits] = await Promise.all([
+  const [{ history, summaries }, heads, lateFees, deposits, tax] = await Promise.all([
     getRates(supabase, hostel.id),
     getFeeHeads(supabase, hostel.id),
     getLateFeeRule(supabase, hostel.id),
     getDepositAmounts(supabase, hostel.id),
+    supabase
+      .from("hostels")
+      .select("gstin, rent_gst_rate_bps, rent_sac_code")
+      .eq("id", hostel.id)
+      .single(),
   ]);
+  if (tax.error) throw tax.error;
   const isOwner = user.role === "owner";
 
   // Sharing types with rooms but no rate today would go unbilled.
@@ -106,17 +113,21 @@ export default async function FeeSettingsPage() {
             <TBody>
               {inUse.map((summary) => (
                 <Tr key={summary.sharingType}>
-                  <Td className="font-medium">{SHARING_TYPE_LABELS[summary.sharingType]}</Td>
-                  <Td>{summary.rooms}</Td>
-                  <Td>
+                  <Td phone="title" className="font-medium">
+                    {SHARING_TYPE_LABELS[summary.sharingType]}
+                  </Td>
+                  <Td label="Rooms">{summary.rooms}</Td>
+                  <Td label="Monthly rent">
                     {summary.current ? (
                       formatPaise(summary.current.monthlyAmount)
                     ) : (
                       <Badge tone="warning">No rate</Badge>
                     )}
                   </Td>
-                  <Td>{summary.current ? formatDay(summary.current.effectiveFrom) : "—"}</Td>
-                  <Td>
+                  <Td label="Since">
+                    {summary.current ? formatDay(summary.current.effectiveFrom) : "—"}
+                  </Td>
+                  <Td label="Next change">
                     {summary.upcoming
                       ? `${formatPaise(summary.upcoming.monthlyAmount)} from ${formatDay(summary.upcoming.effectiveFrom)}`
                       : "—"}
@@ -177,22 +188,24 @@ export default async function FeeSettingsPage() {
             <TBody>
               {heads.map((head) => (
                 <Tr key={head.id}>
-                  <Td className="font-medium">{head.name}</Td>
-                  <Td>{FEE_HEAD_BILLING_LABELS[head.billing]}</Td>
-                  <Td className="whitespace-normal">
+                  <Td phone="title" className="font-medium">
+                    {head.name}
+                  </Td>
+                  <Td label="Billed">{FEE_HEAD_BILLING_LABELS[head.billing]}</Td>
+                  <Td label="Today" className="whitespace-normal">
                     {head.current.length === 0 ? (
                       <Badge tone="warning">No rate set</Badge>
                     ) : (
                       currentPrice(head)
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Status">
                     <Badge tone={head.active ? "success" : "neutral"}>
                       {head.active ? "Billed" : "Stopped"}
                     </Badge>
                   </Td>
                   {isOwner && (
-                    <Td className="text-right">
+                    <Td phone="actions" className="text-right">
                       <FeeHeadToggle head={head} />
                     </Td>
                   )}
@@ -267,6 +280,44 @@ export default async function FeeSettingsPage() {
         )}
       </section>
 
+      <section
+        aria-labelledby="gst"
+        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+      >
+        <h2 id="gst" className="text-base font-semibold text-slate-900">
+          GST
+        </h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">
+          {tax.data.gstin
+            ? "Your prices already include GST, so a rate never changes what a resident owes: the invoice shows how much of it is tax. Ask your accountant which rates and SAC codes apply."
+            : "Only for GST-registered hostels. Add your GSTIN under Settings → Hostel first."}
+        </p>
+        {tax.data.gstin && (
+          <>
+            <ul className="mb-4 space-y-1 text-sm">
+              {[
+                {
+                  id: "rent",
+                  name: "Rent",
+                  gstRateBps: tax.data.rent_gst_rate_bps,
+                  sacCode: tax.data.rent_sac_code,
+                },
+                ...heads,
+              ].map((item) => (
+                <li key={item.id}>
+                  {item.name}:{" "}
+                  <span className="font-medium tabular-nums">
+                    {item.gstRateBps ? `${item.gstRateBps / 100}%` : "no GST"}
+                  </span>
+                  {item.sacCode && ` · SAC ${item.sacCode}`}
+                </li>
+              ))}
+            </ul>
+            {isOwner && <GstRateForm heads={heads.map(({ id, name }) => ({ id, name }))} />}
+          </>
+        )}
+      </section>
+
       {history.length > 0 && (
         <section aria-labelledby="rate-history">
           <h2 id="rate-history" className="mb-3 text-base font-semibold text-slate-900">
@@ -284,10 +335,12 @@ export default async function FeeSettingsPage() {
             <TBody>
               {history.map((rate) => (
                 <Tr key={rate.id}>
-                  <Td>{SHARING_TYPE_LABELS[rate.sharingType]}</Td>
-                  <Td>{formatPaise(rate.monthlyAmount)}</Td>
-                  <Td>{formatDay(rate.effectiveFrom)}</Td>
-                  <Td>{rate.effectiveTo ? formatDay(rate.effectiveTo) : "Until changed"}</Td>
+                  <Td phone="title">{SHARING_TYPE_LABELS[rate.sharingType]}</Td>
+                  <Td label="Monthly rent">{formatPaise(rate.monthlyAmount)}</Td>
+                  <Td label="From">{formatDay(rate.effectiveFrom)}</Td>
+                  <Td label="To">
+                    {rate.effectiveTo ? formatDay(rate.effectiveTo) : "Until changed"}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

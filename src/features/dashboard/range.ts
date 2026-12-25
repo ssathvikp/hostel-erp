@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@/lib/days";
 import { shiftMonth } from "@/lib/money";
 
 /**
@@ -29,14 +30,6 @@ export interface DashboardRange {
 /** Longest range the dashboard accepts, matching the database's limit. */
 export const MAX_RANGE_DAYS = 731;
 const DAY_GRANULARITY_MAX_DAYS = 62;
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-function isRealDate(value: string): boolean {
-  if (!ISO_DATE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 function lastDayOf(monthStart: string): string {
   const next = new Date(`${shiftMonth(monthStart, 1)}T00:00:00Z`);
@@ -81,7 +74,7 @@ export function parseRange(params: Params, today: string): DashboardRange {
 
   const from = single(params.from) ?? "";
   const to = single(params.to) ?? "";
-  if (!isRealDate(from) || !isRealDate(to)) {
+  if (!isCalendarDate(from) || !isCalendarDate(to)) {
     return fallback("Enter both a start and an end date for a custom range.");
   }
   if (from > to) {

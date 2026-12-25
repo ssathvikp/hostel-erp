@@ -14,6 +14,7 @@ import {
   Th,
   THead,
   Tr,
+  PhoneLink,
 } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import { parseRange } from "@/features/dashboard/range";
@@ -36,9 +37,9 @@ const formatDay = (value: string) => day.format(new Date(value));
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
     </div>
   );
@@ -53,7 +54,7 @@ export default async function ReportsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { hostel } = await requireActiveHostel();
+  const { user, hostel, context } = await requireActiveHostel();
   const today = todayIst();
   const range = parseRange(await searchParams, today);
   const supabase = await createClient();
@@ -69,9 +70,16 @@ export default async function ReportsPage({
         title="Reports"
         description="What came in, how, and what is still owed."
         actions={
-          <Link href="/reports/complaints" className={buttonClass({ variant: "secondary" })}>
-            Complaint reports
-          </Link>
+          <>
+            {user.role === "owner" && context.hostels.length > 1 && (
+              <Link href="/reports/branches" className={buttonClass({ variant: "secondary" })}>
+                All hostels
+              </Link>
+            )}
+            <Link href="/reports/complaints" className={buttonClass({ variant: "secondary" })}>
+              Complaint reports
+            </Link>
+          </>
         }
       />
 
@@ -91,7 +99,7 @@ export default async function ReportsPage({
         <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
         {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <Tile
             label="Collected"
             value={formatPaise(collections.total)}
@@ -110,7 +118,7 @@ export default async function ReportsPage({
         ) : (
           <>
             <div className="grid gap-4 lg:grid-cols-2">
-              <Table caption="By mode">
+              <Table stack={false} caption="By mode">
                 <THead>
                   <tr>
                     <Th>Mode</Th>
@@ -128,7 +136,7 @@ export default async function ReportsPage({
                   ))}
                 </TBody>
               </Table>
-              <Table caption="By collector">
+              <Table stack={false} caption="By collector">
                 <THead>
                   <tr>
                     <Th>Collected by</Th>
@@ -161,11 +169,15 @@ export default async function ReportsPage({
               <TBody>
                 {collections.days.map((row) => (
                   <Tr key={`${row.day}-${row.mode}-${row.collector}`}>
-                    <Td>{formatDay(row.day)}</Td>
-                    <Td>{PAYMENT_MODE_LABELS[row.mode]}</Td>
-                    <Td>{row.collector ?? "Unknown"}</Td>
-                    <Td className="text-right tabular-nums">{row.count}</Td>
-                    <Td className="text-right tabular-nums">{formatPaise(row.amount)}</Td>
+                    <Td phone="title">{formatDay(row.day)}</Td>
+                    <Td label="Mode">{PAYMENT_MODE_LABELS[row.mode]}</Td>
+                    <Td label="Collected by">{row.collector ?? "Unknown"}</Td>
+                    <Td label="Receipts" className="text-right tabular-nums">
+                      {row.count}
+                    </Td>
+                    <Td label="Amount" className="text-right tabular-nums">
+                      {formatPaise(row.amount)}
+                    </Td>
                   </Tr>
                 ))}
               </TBody>
@@ -179,7 +191,7 @@ export default async function ReportsPage({
           Dues by age{" "}
           <span className="font-normal text-slate-500">{formatPaise(ageing.total)} owed today</span>
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           {AGEING_BUCKETS.map((bucket) => (
             <Tile
               key={bucket}
@@ -206,21 +218,30 @@ export default async function ReportsPage({
             <TBody>
               {ageing.residents.map((row) => (
                 <Tr key={row.residentId}>
-                  <Td>
+                  <Td phone="title">
                     <Link
                       href={`/residents/${row.residentId}`}
                       className="font-medium text-brand-700 hover:underline"
                     >
                       {row.name}
                     </Link>
-                    <span className="block text-xs text-slate-500">{row.phone}</span>
+                    <PhoneLink
+                      phone={row.phone}
+                      className="block w-fit text-sm text-slate-600 md:text-xs"
+                    />
                   </Td>
                   {AGEING_BUCKETS.map((bucket) => (
-                    <Td key={bucket} className="text-right tabular-nums">
+                    <Td
+                      key={bucket}
+                      label={AGEING_LABELS[bucket]}
+                      className="text-right tabular-nums"
+                    >
                       {row[bucket] ? formatPaise(row[bucket]) : "—"}
                     </Td>
                   ))}
-                  <Td className="text-right font-medium tabular-nums">{formatPaise(row.total)}</Td>
+                  <Td label="Total" className="text-right font-medium tabular-nums">
+                    {formatPaise(row.total)}
+                  </Td>
                 </Tr>
               ))}
             </TBody>
@@ -240,7 +261,6 @@ export default async function ReportsPage({
           and deposit movement dated in it, as one CSV file.
         </p>
         <form action="/reports/export" method="get" className="flex flex-wrap items-end gap-4">
-          <input type="hidden" name="kind" value="register" />
           <Input
             id="register-month"
             name="month"
@@ -251,8 +271,11 @@ export default async function ReportsPage({
             required
             className="w-44"
           />
-          <Button type="submit" variant="secondary">
+          <Button type="submit" name="kind" value="register" variant="secondary">
             Download register (CSV)
+          </Button>
+          <Button type="submit" name="kind" value="gst" variant="secondary">
+            Download GST summary (CSV)
           </Button>
         </form>
       </section>

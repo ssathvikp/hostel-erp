@@ -68,8 +68,10 @@ export default async function AnnouncementsPage() {
               const upcoming = new Date(row.starts_at) > now;
               return (
                 <Tr key={row.id}>
-                  <Td className="whitespace-normal">{row.message}</Td>
-                  <Td>
+                  <Td phone="title" className="whitespace-normal">
+                    {row.message}
+                  </Td>
+                  <Td label="Severity">
                     <Badge
                       tone={
                         row.severity === "critical"
@@ -82,13 +84,13 @@ export default async function AnnouncementsPage() {
                       {row.severity}
                     </Badge>
                   </Td>
-                  <Td className="whitespace-normal">
+                  <Td label="Shown" className="whitespace-normal">
                     {at.format(new Date(row.starts_at))} to {at.format(new Date(row.ends_at))}
                     <span className="block text-xs text-slate-500">
                       {live ? "Showing now" : upcoming ? "Scheduled" : "Ended"}
                     </span>
                   </Td>
-                  <Td className="text-right">
+                  <Td phone="actions" className="text-right">
                     {(live || upcoming) && <EndAnnouncementButton id={row.id} />}
                   </Td>
                 </Tr>

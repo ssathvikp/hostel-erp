@@ -100,6 +100,8 @@ export interface ComplaintFilters {
   priority: ComplaintPriority | null;
   roomId: string | null;
   workerId: string | null;
+  /** Only complaints nobody has been given yet. */
+  needsWorker: boolean;
   /** Only complaints raised at least this many days ago. */
   olderThanDays: number | null;
   overdue: boolean;
@@ -121,6 +123,7 @@ export async function getComplaints(
   if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
   if (filters.priority) query = query.eq("priority", filters.priority);
   if (filters.roomId) query = query.eq("room_id", filters.roomId);
+  if (filters.needsWorker) query = query.eq("needs_worker", true).is("worker_id", null);
   if (filters.workerId) query = query.eq("worker_id", filters.workerId);
   if (filters.overdue) query = query.eq("target_state", "overdue");
   if (filters.olderThanDays) {

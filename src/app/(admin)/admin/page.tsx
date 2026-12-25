@@ -14,7 +14,7 @@ const week = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
       <p className="text-sm text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
@@ -44,7 +44,7 @@ export default async function AdminOverviewPage() {
         <h2 id="revenue-heading" className="text-base font-semibold text-slate-900">
           Subscription revenue
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile
             label="MRR"
             value={formatPaise(revenue.mrr)}
@@ -78,7 +78,7 @@ export default async function AdminOverviewPage() {
         </div>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Owners" value={String(metrics.owners)} />
         <Tile
           label="Hostels"
@@ -108,7 +108,7 @@ export default async function AdminOverviewPage() {
           {metrics.signups_by_week.length === 0 ? (
             <p className="text-sm text-slate-600">No sign-ups in the last 12 weeks.</p>
           ) : (
-            <Table caption="Owner sign-ups by week">
+            <Table stack={false} caption="Owner sign-ups by week">
               <THead>
                 <tr>
                   <Th>Week of</Th>
@@ -144,11 +144,19 @@ export default async function AdminOverviewPage() {
             <TBody>
               {metrics.money_by_month.map((row) => (
                 <Tr key={row.month}>
-                  <Td>{formatMonth(row.month, { short: true })}</Td>
-                  <Td className="text-right tabular-nums">{row.invoices}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(row.invoiced)}</Td>
-                  <Td className="text-right tabular-nums">{row.payments}</Td>
-                  <Td className="text-right tabular-nums">{formatPaise(row.collected)}</Td>
+                  <Td phone="title">{formatMonth(row.month, { short: true })}</Td>
+                  <Td label="Invoices" className="text-right tabular-nums">
+                    {row.invoices}
+                  </Td>
+                  <Td label="Invoiced" className="text-right tabular-nums">
+                    {formatPaise(row.invoiced)}
+                  </Td>
+                  <Td label="Payments" className="text-right tabular-nums">
+                    {row.payments}
+                  </Td>
+                  <Td label="Collected" className="text-right tabular-nums">
+                    {formatPaise(row.collected)}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

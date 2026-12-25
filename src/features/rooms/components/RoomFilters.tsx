@@ -48,7 +48,7 @@ export function RoomFilters({ floors }: { floors: readonly number[] }) {
         const query = new FormData(event.currentTarget).get("q");
         update("q", typeof query === "string" ? query.trim() : "");
       }}
-      className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+      className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 *:first:col-span-2 md:p-4 lg:*:first:col-span-1 lg:grid-cols-5"
     >
       <Input
         // Remount when the URL changes elsewhere (e.g. back button) so the box matches it.

@@ -62,7 +62,7 @@ export function ResidentMoneyPanel({
   const { credit, deposit, entries } = money;
   return (
     <div className="space-y-5">
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
         <Figure label="Credit" value={credit} note="Used on the next invoices." />
         <Figure
           label="Deposit held"
@@ -123,8 +123,8 @@ export function ResidentMoneyPanel({
           <TBody>
             {entries.map((entry) => (
               <Tr key={`${entry.ledger}-${entry.id}`}>
-                <Td>{day.format(new Date(entry.date))}</Td>
-                <Td>
+                <Td label="Date">{day.format(new Date(entry.date))}</Td>
+                <Td phone="title">
                   {entry.invoiceId ? (
                     <Link
                       href={`/fees/${entry.invoiceId}`}
@@ -136,8 +136,12 @@ export function ResidentMoneyPanel({
                     ENTRY_LABELS[`${entry.ledger}:${entry.kind}`]
                   )}
                 </Td>
-                <Td className="text-right tabular-nums">{formatPaise(entry.amount)}</Td>
-                <Td className="whitespace-normal text-slate-600">{entryDetail(entry)}</Td>
+                <Td label="Amount" className="text-right tabular-nums">
+                  {formatPaise(entry.amount)}
+                </Td>
+                <Td label="Details" className="whitespace-normal text-slate-600">
+                  {entryDetail(entry)}
+                </Td>
               </Tr>
             ))}
           </TBody>

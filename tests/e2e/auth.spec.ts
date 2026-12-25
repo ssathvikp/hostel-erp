@@ -38,7 +38,7 @@ test("an owner signs up, confirms by email, signs out and signs back in", async 
   await expect(page.getByRole("main").getByRole("status")).toContainText(email);
 
   const link = confirmLink((await waitForEmail(email, "Confirm your Hostel ERP account")).html);
-  await page.goto(link.url.toString());
+  await page.goto(`${link.url.pathname}${link.url.search}`);
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: "Set up your hostel" })).toBeVisible();
@@ -95,7 +95,7 @@ test("an owner resets a forgotten password from the emailed link", async ({ page
   await expect(page.getByRole("main").getByRole("status")).toContainText("If an account exists");
 
   const link = confirmLink((await waitForEmail(user.email, "Reset your Hostel ERP password")).html);
-  await page.goto(link.url.toString());
+  await page.goto(`${link.url.pathname}${link.url.search}`);
   await expect(page).toHaveURL(/\/reset-password$/);
 
   await page.getByLabel(/^New password/).fill("Fresh-start-2026");
@@ -109,7 +109,7 @@ test("an owner resets a forgotten password from the emailed link", async ({ page
 
   // The same link cannot be used twice.
   await signOut(page);
-  await page.goto(link.url.toString());
+  await page.goto(`${link.url.pathname}${link.url.search}`);
   await expect(page).toHaveURL(/\/forgot-password\?error=link_invalid$/);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "expired or was already used",

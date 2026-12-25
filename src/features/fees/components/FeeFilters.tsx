@@ -43,7 +43,7 @@ export function FeeFilters({
       role="search"
       aria-label="Filter fees"
       aria-busy={pending}
-      className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:mb-4 md:p-4 lg:grid-cols-4"
     >
       <Select
         id="fee-status"

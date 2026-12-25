@@ -54,7 +54,7 @@ export default async function PlatformInvoicePage({ params }: { params: Promise<
       <div className="flex items-center justify-between print:hidden">
         <Link
           href="/settings/billing"
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
         >
           ← Back to billing
         </Link>

@@ -6,7 +6,9 @@ import { Alert, Button, Checkbox, Input, Modal, Select, Textarea } from "@/compo
 import { paiseToInput } from "@/lib/money";
 import { todayIst } from "@/lib/validation";
 import { shrinkInputFiles } from "@/lib/images/shrink";
-import { initialFormState, type FormState } from "@/lib/validation/result";
+import { COMPLAINT_VIDEO_MAX_BYTES } from "@/lib/complaints/file-type";
+import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
+import { formFailure, initialFormState, type FormState } from "@/lib/validation/result";
 import { COMPLAINT_NEXT_STATUSES, type ComplaintPriority, type ComplaintStatus } from "@/types";
 
 import {
@@ -14,9 +16,11 @@ import {
   changeComplaintStatus,
   commentOnComplaint,
   createJobLink,
+  finishComplaintUpload,
   recordVendorPayout,
   routeComplaint,
   saveComplaintCosts,
+  startComplaintUpload,
   updateComplaint,
   uploadComplaintFile,
 } from "../actions";
@@ -248,8 +252,33 @@ export function PriorityForm({
   );
 }
 
+/** Photos go with the form; anything larger goes straight to Storage. */
+async function sendComplaintFile(previous: FormState, formData: FormData): Promise<FormState> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size <= FORM_FILE_MAX_BYTES) {
+    return uploadComplaintFile(previous, formData);
+  }
+  const problem = (message: string) => formFailure(undefined, undefined, { file: [message] });
+  if (file.size > COMPLAINT_VIDEO_MAX_BYTES) return problem("A video must be 20 MB or smaller");
+
+  const id = String(formData.get("id"));
+  const target = await startComplaintUpload(id, file.type);
+  if ("error" in target) return problem(target.error);
+  try {
+    const response = await fetch(target.url, {
+      method: "PUT",
+      headers: { "content-type": file.type },
+      body: file,
+    });
+    if (!response.ok) return problem("The file could not be uploaded. Try again.");
+  } catch {
+    return problem("The upload was interrupted. Check your connection and try again.");
+  }
+  return finishComplaintUpload(id, target.path);
+}
+
 export function UploadForm({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(uploadComplaintFile, initialFormState);
+  const [state, action, pending] = useActionState(sendComplaintFile, initialFormState);
   return (
     <form key={state.id} action={action} className="space-y-2">
       <input type="hidden" name="id" value={id} />
@@ -259,8 +288,10 @@ export function UploadForm({ id }: { id: string }) {
         type="file"
         label="Add a photo or video"
         accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
-        onChange={(event) => void shrinkInputFiles(event.currentTarget)}
-        hint="Up to 5 photos (5 MB each) and 1 video (20 MB)."
+        onChange={(event) =>
+          void shrinkInputFiles(event.currentTarget, { limit: COMPLAINT_VIDEO_MAX_BYTES })
+        }
+        hint="Up to 5 photos, and 1 video of up to 20 MB."
         error={state.fieldErrors.file?.[0]}
       />
       <div className="flex items-center justify-between gap-3">

@@ -22,6 +22,97 @@ body {
   @apply bg-slate-50 font-sans text-slate-900;
 }
 
+/*
+ * Phones first: below 48rem a data table (components/ui/Table) shows each row
+ * as a card with labelled values, two to a line. Unlayered, so it wins over
+ * the utilities each cell carries for the desktop table.
+ */
+@media screen and (max-width: 47.99rem) {
+  .table-cards {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .table-cards :is(table, tbody, td) {
+    display: block;
+  }
+  .table-cards :is(table, tbody) {
+    border: 0;
+  }
+  /* Still read out, never seen: the labels say the same thing. */
+  .table-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-cards tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 1rem;
+    margin-bottom: 0.625rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 0.75rem;
+    background: white;
+    padding: 0.875rem 1rem;
+  }
+  .table-cards td {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-cards td[data-label]::before {
+    display: block;
+    color: var(--color-slate-500);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.25rem;
+    content: attr(data-label);
+    /* Not repeated to screen readers, which have the column heading. */
+    content: attr(data-label) / "";
+  }
+  .table-cards td:is([data-phone], [colspan]) {
+    grid-column: 1 / -1;
+  }
+  .table-cards td[data-phone="title"] {
+    order: -1;
+    font-size: 1rem;
+  }
+  .table-cards td[data-phone="badge"] {
+    position: absolute;
+    top: 0.875rem;
+    right: 0;
+  }
+  .table-cards tr:has(> td[data-phone="badge"]) > td[data-phone="title"] {
+    padding-right: 6.5rem;
+  }
+  /* The title's link covers its card, so a thumb can land anywhere on it. */
+  .table-cards td[data-phone="title"] > a:first-child::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  .table-cards td[data-phone="title"] > a:not(:first-child),
+  .table-cards td:not([data-phone="title"]) :is(a, button) {
+    position: relative;
+    z-index: 1;
+  }
+  .table-cards td[data-phone="hide"],
+  .table-cards td[data-phone="actions"]:empty {
+    display: none;
+  }
+  .table-cards td[data-phone="actions"] > div {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
 /* Printed invoices and receipts (E7-T7): A4, white, no browser-added colour loss. */
 @page {
   size: A4;

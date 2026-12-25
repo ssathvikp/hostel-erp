@@ -1,3 +1,4 @@
+import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
 import type { BadgeTone, SelectOption } from "@/components/ui";
 
 /** What an owner can post on the notice board. */
@@ -24,6 +25,6 @@ export const NOTICE_KIND_OPTIONS: readonly SelectOption[] = NOTICE_KINDS.map((ki
 }));
 
 export const NOTICE_BUCKET = "hostel-notices";
-export const NOTICE_FILE_MAX_BYTES = 5 * 1024 * 1024;
+export const NOTICE_FILE_MAX_BYTES = FORM_FILE_MAX_BYTES;
 
 export const isPdf = (path: string) => path.endsWith(".pdf");

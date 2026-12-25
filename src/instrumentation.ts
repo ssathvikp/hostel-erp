@@ -8,8 +8,11 @@ import { describeError, logger, pathOnly, REQUEST_ID_HEADER, scrub } from "@/lib
  * the same scrubber as our own logs so no personal data or secret leaves
  * the process that way either.
  */
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  // Fail at start-up, not on the first request that needs a missing setting.
+  await import("@/lib/env.server");
 
   for (const method of ["error", "warn", "log", "info"] as const) {
     const original = console[method].bind(console);

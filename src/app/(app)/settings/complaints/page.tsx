@@ -85,18 +85,18 @@ export default async function ComplaintSettingsPage() {
           <TBody>
             {categories.map((category) => (
               <Tr key={category.id} className={category.active ? undefined : "text-slate-400"}>
-                <Td className="font-medium">
+                <Td phone="title" className="font-medium">
                   {category.name}
                   {!category.active && <span className="ml-2 text-xs">(hidden)</span>}
                 </Td>
-                <Td>{TRADE_LABELS[category.trade]}</Td>
-                <Td>
+                <Td label="Goes to">{TRADE_LABELS[category.trade]}</Td>
+                <Td label="Routing">
                   <Badge tone={category.autoRoute ? "success" : "neutral"}>
                     {category.autoRoute ? "Automatic" : "By hand"}
                   </Badge>
                 </Td>
                 {isOwner && (
-                  <Td className="space-x-1 text-right">
+                  <Td phone="actions" className="space-x-1 text-right">
                     {category.active && (
                       <CategoryToggle
                         id={category.id}

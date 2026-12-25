@@ -74,7 +74,7 @@ export default async function AdminBillingPage() {
           <TBody>
             {plans.map((plan) => (
               <Tr key={plan.id}>
-                <Td className="whitespace-normal">
+                <Td phone="title" className="whitespace-normal">
                   <span className="font-medium">{plan.name}</span>{" "}
                   <span className="font-mono text-xs text-slate-500">{plan.code}</span>
                   <span className="mt-1 flex gap-1">
@@ -82,7 +82,7 @@ export default async function AdminBillingPage() {
                     {plan.is_active && !plan.is_public && <Badge tone="info">Hidden</Badge>}
                   </span>
                 </Td>
-                <Td className="whitespace-normal text-sm">
+                <Td label="Price" className="whitespace-normal text-sm">
                   {pricingNote({ ...plan, month_amount: null, year_amount: null })}
                   {plan.pricing_basis !== "tiered" && (
                     <span className="block text-xs text-slate-500">
@@ -91,9 +91,13 @@ export default async function AdminBillingPage() {
                     </span>
                   )}
                 </Td>
-                <Td className="text-sm whitespace-normal">{planLimits(plan).join(" · ")}</Td>
-                <Td className="text-right tabular-nums">{plan.subscribers}</Td>
-                <Td className="text-right">
+                <Td label="Limits" className="text-sm whitespace-normal">
+                  {planLimits(plan).join(" · ")}
+                </Td>
+                <Td label="Accounts" className="text-right tabular-nums">
+                  {plan.subscribers}
+                </Td>
+                <Td phone="actions" className="text-right">
                   <PlanDialog plan={plan} />
                 </Td>
               </Tr>
@@ -128,7 +132,7 @@ export default async function AdminBillingPage() {
             <TBody>
               {coupons.map((coupon) => (
                 <Tr key={coupon.id} className={coupon.active ? undefined : "text-slate-400"}>
-                  <Td className="font-mono">
+                  <Td phone="title" className="font-mono">
                     {coupon.code}
                     {coupon.description && (
                       <span className="block font-sans text-xs text-slate-500">
@@ -136,7 +140,7 @@ export default async function AdminBillingPage() {
                       </span>
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Discount">
                     {coupon.percent_off !== null
                       ? `${coupon.percent_off}%`
                       : formatPaise(coupon.amount_off ?? 0)}{" "}
@@ -148,15 +152,17 @@ export default async function AdminBillingPage() {
                           : `${coupon.duration_cycles} payments`}
                     </span>
                   </Td>
-                  <Td className="tabular-nums">
+                  <Td label="Redeemed" className="tabular-nums">
                     {coupon.redemptions}
                     {coupon.max_redemptions !== null && ` of ${coupon.max_redemptions}`}
                   </Td>
-                  <Td>{coupon.redeem_by ? day.format(new Date(coupon.redeem_by)) : "—"}</Td>
-                  <Td className="font-mono text-xs">
+                  <Td label="Valid until">
+                    {coupon.redeem_by ? day.format(new Date(coupon.redeem_by)) : "—"}
+                  </Td>
+                  <Td label="Gateway offer" className="font-mono text-xs">
                     {coupon.gateway_offer_id ?? <Badge tone="warning">Missing</Badge>}
                   </Td>
-                  <Td className="text-right">
+                  <Td phone="actions" className="text-right">
                     <CouponToggle coupon={coupon} />
                   </Td>
                 </Tr>

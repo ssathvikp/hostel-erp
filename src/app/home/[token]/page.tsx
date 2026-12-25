@@ -3,10 +3,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Alert, Badge, focusRing } from "@/components/ui";
+import { MEAL_LABELS } from "@/features/mess/options";
 import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
 import { ResidentComplaintList } from "@/features/resident-complaints/components/ResidentComplaintList";
-import { AskForm, HomeComplaintForm } from "@/features/resident-home/components/HomeForms";
+import {
+  AskForm,
+  ConsentForm,
+  HomeComplaintForm,
+  SkipMealForm,
+} from "@/features/resident-home/components/HomeForms";
 import {
   getResidentHome,
   type HomeNotice,
@@ -14,6 +20,9 @@ import {
   type ResidentHome,
 } from "@/features/resident-home/queries";
 import { cn } from "@/lib/cn";
+import { addDays, dayLabel, isoWeekday } from "@/lib/days";
+import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
+import { todayIst } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "Your hostel",
@@ -39,7 +48,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function Notices({ notices, empty }: { notices: readonly HomeNotice[]; empty: string }) {
-  if (notices.length === 0) return <p className="text-sm text-slate-600">{empty}</p>;
+  if (notices.length === 0) return empty && <p className="text-sm text-slate-600">{empty}</p>;
   return (
     <ul className="space-y-3">
       {notices.map((notice) => (
@@ -101,14 +110,68 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 const REPORTING_OFF = "Reporting is turned off right now. Please tell the warden or the office.";
 
-function MainMenu({ home, base }: { home: ResidentHome; base: string }) {
+/** What is for food today, or the latest menu posted on the notice board. */
+function menuDetail(home: ResidentHome, posted: string | undefined): string {
+  const served = home.meals.filter((item) => item.weekday === isoWeekday(todayIst()));
+  if (served.length > 0) {
+    return `Today: ${served.map((item) => MEAL_LABELS[item.meal].toLowerCase()).join(", ")}`;
+  }
+  return posted ?? (home.meals.length > 0 ? "See this week's food" : "Nothing posted yet");
+}
+
+const DAYS_SHOWN = 7;
+
+/** The next seven days' food, with a way to skip any meal from tomorrow on. */
+function WeekMenu({ home, token }: { home: ResidentHome; token: string }) {
+  const today = todayIst();
+  const skipping = new Set(home.skipping.map((item) => `${item.day}:${item.meal}`));
+  const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today, i))
+    .map((date) => ({
+      date,
+      meals: home.meals.filter((item) => item.weekday === isoWeekday(date)),
+    }))
+    .filter((entry) => entry.meals.length > 0);
+  if (days.length === 0) return null;
+  return (
+    <>
+      <p className="text-sm text-slate-600">
+        Not eating? Tell the kitchen by the day before, so food is not wasted.
+      </p>
+      {days.map(({ date, meals }) => (
+        <Panel key={date} title={date === today ? `Today, ${dayLabel(date)}` : dayLabel(date)}>
+          <ul className="space-y-3">
+            {meals.map((item) => (
+              <li key={item.meal} className="flex items-start justify-between gap-3">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium text-slate-900">{MEAL_LABELS[item.meal]}</p>
+                  <p className="break-words whitespace-pre-line text-slate-600">{item.items}</p>
+                </div>
+                {date > today && (
+                  <SkipMealForm
+                    token={token}
+                    day={date}
+                    meal={item.meal}
+                    label={`${MEAL_LABELS[item.meal]}, ${dayLabel(date)}`}
+                    skipping={skipping.has(`${date}:${item.meal}`)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ))}
+    </>
+  );
+}
+
+function MainMenu({ home, base, token }: { home: ResidentHome; base: string; token: string }) {
   const menus = home.notices.filter((notice) => notice.kind === "menu");
   const others = home.notices.filter((notice) => notice.kind !== "menu");
   const open = home.complaints.filter((c) => c.status !== "closed").length;
   const toConfirm = home.complaints.filter((c) => c.status === "resolved").length;
   const waiting = home.queries.filter((q) => !q.answer).length;
   const items: { view: View; label: string; detail: string }[] = [
-    { view: "menu", label: "Food menu", detail: menus[0]?.title ?? "Nothing posted yet" },
+    { view: "menu", label: "Food menu", detail: menuDetail(home, menus[0]?.title) },
     {
       view: "notices",
       label: "Notices",
@@ -162,6 +225,18 @@ function MainMenu({ home, base }: { home: ResidentHome; base: string }) {
           ))}
         </ul>
       </nav>
+      {home.consent_version !== RESIDENT_NOTICE_VERSION && (
+        <Panel title="Your personal data">
+          <p className="text-sm text-slate-600">
+            {home.hostel_name} keeps your details to run your stay. Read the{" "}
+            <Link href="/legal/residents" className="text-brand-700 underline">
+              privacy notice for residents
+            </Link>
+            , then say if you agree.
+          </p>
+          <ConsentForm token={token} />
+        </Panel>
+      )}
       {pinned.length > 0 && <Notices notices={pinned} empty="" />}
     </>
   );
@@ -222,12 +297,15 @@ export default async function ResidentHomePage({
         <h1 className="text-xl font-semibold text-slate-900">{heading}</h1>
       </header>
 
-      {view === "home" && <MainMenu home={home} base={base} />}
+      {view === "home" && <MainMenu home={home} base={base} token={token} />}
       {view === "menu" && (
-        <Notices
-          notices={home.notices.filter((notice) => notice.kind === "menu")}
-          empty="No food menu has been posted yet."
-        />
+        <>
+          <WeekMenu home={home} token={token} />
+          <Notices
+            notices={home.notices.filter((notice) => notice.kind === "menu")}
+            empty={home.meals.length > 0 ? "" : "No food menu has been posted yet."}
+          />
+        </>
       )}
       {view === "notices" && (
         <Notices

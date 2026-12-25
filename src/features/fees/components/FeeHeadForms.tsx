@@ -6,7 +6,13 @@ import { Alert, Button, Checkbox, Input, Select } from "@/components/ui";
 import { SHARING_TYPE_OPTIONS } from "@/features/rooms/options";
 import { initialFormState } from "@/lib/validation/result";
 
-import { createFeeHead, setFeeExemption, setFeeHeadRate, toggleFeeHead } from "../actions";
+import {
+  createFeeHead,
+  setFeeExemption,
+  setFeeHeadRate,
+  setGstRate,
+  toggleFeeHead,
+} from "../actions";
 import { FEE_HEAD_BILLING_OPTIONS, FEE_HEAD_PRICING_OPTIONS } from "../options";
 
 /** Adds a charge such as mess or maintenance (E13-T1). Its rate is set separately. */
@@ -116,6 +122,54 @@ export function FeeHeadRateForm({
       </div>
       <Button type="submit" loading={pending}>
         Save charge rate
+      </Button>
+    </form>
+  );
+}
+
+/** The GST rate and SAC of rent or one charge. */
+export function GstRateForm({ heads }: { heads: readonly { id: string; name: string }[] }) {
+  const [state, action, pending] = useActionState(setGstRate, initialFormState);
+  return (
+    <form key={state.id} action={action} noValidate className="space-y-4">
+      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Select
+          id="gst-target"
+          name="target"
+          label="Tax on"
+          options={[
+            { value: "rent", label: "Rent" },
+            ...heads.map((head) => ({ value: head.id, label: head.name })),
+          ]}
+          defaultValue={state.values?.target || "rent"}
+          required
+          error={state.fieldErrors.target?.[0]}
+        />
+        <Input
+          id="gst-rate"
+          name="gst_rate"
+          label="GST rate (%)"
+          inputMode="decimal"
+          defaultValue={state.values?.gst_rate ?? ""}
+          hint="0 for no GST."
+          required
+          error={state.fieldErrors.gst_rate?.[0]}
+        />
+        <Input
+          id="gst-sac"
+          name="sac_code"
+          label="SAC"
+          inputMode="numeric"
+          maxLength={6}
+          defaultValue={state.values?.sac_code ?? ""}
+          hint="Optional. 6 digits, from your accountant."
+          error={state.fieldErrors.sac_code?.[0]}
+        />
+      </div>
+      <Button type="submit" variant="secondary" loading={pending}>
+        Save GST rate
       </Button>
     </form>
   );

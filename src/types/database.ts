@@ -830,6 +830,7 @@ export type Database = {
           material_cost: number;
           needs_worker: boolean;
           number: number;
+          owner_alerted_at: string | null;
           payer: string;
           priority: string;
           raised_by: string | null;
@@ -873,6 +874,7 @@ export type Database = {
           material_cost?: number;
           needs_worker?: boolean;
           number: number;
+          owner_alerted_at?: string | null;
           payer?: string;
           priority?: string;
           raised_by?: string | null;
@@ -915,6 +917,7 @@ export type Database = {
           material_cost?: number;
           needs_worker?: boolean;
           number?: number;
+          owner_alerted_at?: string | null;
           payer?: string;
           priority?: string;
           raised_by?: string | null;
@@ -1470,6 +1473,83 @@ export type Database = {
         };
         Relationships: [];
       };
+      expenses: {
+        Row: {
+          amount: number;
+          category: string;
+          created_at: string;
+          hostel_id: string;
+          id: string;
+          mode: string;
+          note: string | null;
+          paid_to: string | null;
+          recorded_by: string | null;
+          recorded_by_name: string | null;
+          reference: string | null;
+          spent_on: string;
+          staff_record_id: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          category: string;
+          created_at?: string;
+          hostel_id: string;
+          id?: string;
+          mode: string;
+          note?: string | null;
+          paid_to?: string | null;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          reference?: string | null;
+          spent_on: string;
+          staff_record_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Update: {
+          amount?: number;
+          category?: string;
+          created_at?: string;
+          hostel_id?: string;
+          id?: string;
+          mode?: string;
+          note?: string | null;
+          paid_to?: string | null;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          reference?: string | null;
+          spent_on?: string;
+          staff_record_id?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expenses_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "expenses_staff_record_fkey";
+            columns: ["hostel_id", "staff_record_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_records";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
       fee_head_rates: {
         Row: {
           amount: number;
@@ -1532,10 +1612,12 @@ export type Database = {
           charge_on_first_stay: boolean;
           created_at: string;
           created_by: string | null;
+          gst_rate_bps: number;
           hostel_id: string;
           id: string;
           name: string;
           pricing: string;
+          sac_code: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1545,10 +1627,12 @@ export type Database = {
           charge_on_first_stay?: boolean;
           created_at?: string;
           created_by?: string | null;
+          gst_rate_bps?: number;
           hostel_id: string;
           id?: string;
           name: string;
           pricing: string;
+          sac_code?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -1557,10 +1641,12 @@ export type Database = {
           charge_on_first_stay?: boolean;
           created_at?: string;
           created_by?: string | null;
+          gst_rate_bps?: number;
           hostel_id?: string;
           id?: string;
           name?: string;
           pricing?: string;
+          sac_code?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1924,6 +2010,8 @@ export type Database = {
           owner_id: string;
           phone: string;
           pincode: string | null;
+          rent_gst_rate_bps: number;
+          rent_sac_code: string | null;
           resident_complaints_enabled: boolean;
           resident_confirm_days: number;
           slug: string;
@@ -1946,6 +2034,8 @@ export type Database = {
           owner_id?: string;
           phone: string;
           pincode?: string | null;
+          rent_gst_rate_bps?: number;
+          rent_sac_code?: string | null;
           resident_complaints_enabled?: boolean;
           resident_confirm_days?: number;
           slug?: string;
@@ -1967,6 +2057,8 @@ export type Database = {
           owner_id?: string;
           phone?: string;
           pincode?: string | null;
+          rent_gst_rate_bps?: number;
+          rent_sac_code?: string | null;
           resident_complaints_enabled?: boolean;
           resident_confirm_days?: number;
           slug?: string;
@@ -1988,46 +2080,58 @@ export type Database = {
       invoice_lines: {
         Row: {
           amount: number;
+          cgst: number;
           charge_id: string | null;
           created_at: string;
           description: string;
           detail: NonNullable<Json>;
           discount_id: string | null;
           fee_head_id: string | null;
+          gst_rate_bps: number;
           hostel_id: string;
           id: string;
           invoice_id: string;
           kind: string;
           position: number;
+          sac_code: string | null;
+          sgst: number;
         };
         ComputedFields: never;
         Insert: {
           amount: number;
+          cgst?: number;
           charge_id?: string | null;
           created_at?: string;
           description: string;
           detail?: NonNullable<Json>;
           discount_id?: string | null;
           fee_head_id?: string | null;
+          gst_rate_bps?: number;
           hostel_id: string;
           id?: string;
           invoice_id: string;
           kind: string;
           position: number;
+          sac_code?: string | null;
+          sgst?: number;
         };
         Update: {
           amount?: number;
+          cgst?: number;
           charge_id?: string | null;
           created_at?: string;
           description?: string;
           detail?: NonNullable<Json>;
           discount_id?: string | null;
           fee_head_id?: string | null;
+          gst_rate_bps?: number;
           hostel_id?: string;
           id?: string;
           invoice_id?: string;
           kind?: string;
           position?: number;
+          sac_code?: string | null;
+          sgst?: number;
         };
         Relationships: [
           {
@@ -2301,6 +2405,137 @@ export type Database = {
           },
         ];
       };
+      meal_attendance: {
+        Row: {
+          hostel_id: string;
+          marked_at: string;
+          meal: string;
+          meal_date: string;
+          resident_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hostel_id: string;
+          marked_at?: string;
+          meal: string;
+          meal_date: string;
+          resident_id: string;
+          status: string;
+        };
+        Update: {
+          hostel_id?: string;
+          marked_at?: string;
+          meal?: string;
+          meal_date?: string;
+          resident_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meal_attendance_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "meal_attendance_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "meal_attendance_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
+      meal_menus: {
+        Row: {
+          hostel_id: string;
+          items: string;
+          meal: string;
+          updated_at: string;
+          weekday: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          hostel_id: string;
+          items: string;
+          meal: string;
+          updated_at?: string;
+          weekday: number;
+        };
+        Update: {
+          hostel_id?: string;
+          items?: string;
+          meal?: string;
+          updated_at?: string;
+          weekday?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "meal_menus_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      message_settings: {
+        Row: {
+          escalation_alerts: boolean;
+          fee_reminders: boolean;
+          hostel_id: string;
+          overdue_every_days: number;
+          overdue_max: number;
+          owner_stay_emails: boolean;
+          receipts: boolean;
+          remind_days_before: number;
+          stay_messages: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          escalation_alerts?: boolean;
+          fee_reminders?: boolean;
+          hostel_id: string;
+          overdue_every_days?: number;
+          overdue_max?: number;
+          owner_stay_emails?: boolean;
+          receipts?: boolean;
+          remind_days_before?: number;
+          stay_messages?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          escalation_alerts?: boolean;
+          fee_reminders?: boolean;
+          hostel_id?: string;
+          overdue_every_days?: number;
+          overdue_max?: number;
+          owner_stay_emails?: boolean;
+          receipts?: boolean;
+          remind_days_before?: number;
+          stay_messages?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "message_settings_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: true;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       meter_readings: {
         Row: {
           amount: number;
@@ -2383,6 +2618,56 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      night_attendance: {
+        Row: {
+          hostel_id: string;
+          marked_at: string;
+          marked_by_name: string | null;
+          night: string;
+          resident_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hostel_id: string;
+          marked_at?: string;
+          marked_by_name?: string | null;
+          night: string;
+          resident_id: string;
+          status: string;
+        };
+        Update: {
+          hostel_id?: string;
+          marked_at?: string;
+          marked_by_name?: string | null;
+          night?: string;
+          resident_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "night_attendance_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "night_attendance_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "night_attendance_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
           },
         ];
       };
@@ -2803,6 +3088,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string;
+          disabled_at: string | null;
           full_name: string;
           hostel_id: string | null;
           id: string;
@@ -2813,6 +3099,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          disabled_at?: string | null;
           full_name: string;
           hostel_id?: string | null;
           id: string;
@@ -2822,6 +3109,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          disabled_at?: string | null;
           full_name?: string;
           hostel_id?: string | null;
           id?: string;
@@ -3026,6 +3314,62 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "hostels";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      resident_consents: {
+        Row: {
+          given_at: string;
+          hostel_id: string;
+          id: string;
+          method: string;
+          notice_version: string;
+          recorded_by_name: string | null;
+          resident_id: string;
+          withdrawn_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          given_at?: string;
+          hostel_id: string;
+          id?: string;
+          method: string;
+          notice_version: string;
+          recorded_by_name?: string | null;
+          resident_id: string;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          given_at?: string;
+          hostel_id?: string;
+          id?: string;
+          method?: string;
+          notice_version?: string;
+          recorded_by_name?: string | null;
+          resident_id?: string;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_consents_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_consents_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_consents_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
           },
         ];
       };
@@ -3592,14 +3936,18 @@ export type Database = {
       sms_outbox: {
         Row: {
           attempts: number;
+          cancelled_at: string | null;
           created_at: string;
           dedupe_key: string | null;
+          expires_at: string;
           hostel_id: string | null;
           id: string;
+          invoice_id: string | null;
           kind: string;
           last_error: string | null;
           preview: string;
           provider_id: string | null;
+          resident_id: string | null;
           sent_at: string | null;
           to_phone: string;
           variables: string[];
@@ -3607,28 +3955,36 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           attempts?: number;
+          cancelled_at?: string | null;
           created_at?: string;
           dedupe_key?: string | null;
+          expires_at?: string;
           hostel_id?: string | null;
           id?: string;
+          invoice_id?: string | null;
           kind: string;
           last_error?: string | null;
           preview: string;
           provider_id?: string | null;
+          resident_id?: string | null;
           sent_at?: string | null;
           to_phone: string;
           variables: string[];
         };
         Update: {
           attempts?: number;
+          cancelled_at?: string | null;
           created_at?: string;
           dedupe_key?: string | null;
+          expires_at?: string;
           hostel_id?: string | null;
           id?: string;
+          invoice_id?: string | null;
           kind?: string;
           last_error?: string | null;
           preview?: string;
           provider_id?: string | null;
+          resident_id?: string | null;
           sent_at?: string | null;
           to_phone?: string;
           variables?: string[];
@@ -3636,6 +3992,153 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "sms_outbox_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sms_outbox_invoice_fkey";
+            columns: ["hostel_id", "invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoice_balances";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "sms_outbox_invoice_fkey";
+            columns: ["hostel_id", "invoice_id"];
+            isOneToOne: false;
+            referencedRelation: "invoices";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "sms_outbox_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "sms_outbox_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
+      staff_invitations: {
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          full_name: string;
+          hostel_id: string;
+          id: string;
+          invited_by: string | null;
+          phone: string | null;
+          revoked_at: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          email: string;
+          expires_at?: string;
+          full_name: string;
+          hostel_id: string;
+          id?: string;
+          invited_by?: string | null;
+          phone?: string | null;
+          revoked_at?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          full_name?: string;
+          hostel_id?: string;
+          id?: string;
+          invited_by?: string | null;
+          phone?: string | null;
+          revoked_at?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_invitations_accepted_by_fkey";
+            columns: ["accepted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_invitations_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_invitations_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      staff_records: {
+        Row: {
+          created_at: string;
+          full_name: string;
+          hostel_id: string;
+          id: string;
+          job: string;
+          joined_on: string;
+          left_on: string | null;
+          monthly_salary: number | null;
+          notes: string | null;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name: string;
+          hostel_id: string;
+          id?: string;
+          job: string;
+          joined_on?: string;
+          left_on?: string | null;
+          monthly_salary?: number | null;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string;
+          hostel_id?: string;
+          id?: string;
+          job?: string;
+          joined_on?: string;
+          left_on?: string | null;
+          monthly_salary?: number | null;
+          notes?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_records_hostel_id_fkey";
             columns: ["hostel_id"];
             isOneToOne: false;
             referencedRelation: "hostels";
@@ -3919,6 +4422,81 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "workers";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      visitors: {
+        Row: {
+          came_at: string;
+          full_name: string;
+          hostel_id: string;
+          id: string;
+          left_at: string | null;
+          note: string | null;
+          phone: string;
+          purpose: string;
+          recorded_by: string | null;
+          recorded_by_name: string | null;
+          resident_id: string | null;
+          vehicle_number: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          came_at?: string;
+          full_name: string;
+          hostel_id: string;
+          id?: string;
+          left_at?: string | null;
+          note?: string | null;
+          phone: string;
+          purpose: string;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          resident_id?: string | null;
+          vehicle_number?: string | null;
+        };
+        Update: {
+          came_at?: string;
+          full_name?: string;
+          hostel_id?: string;
+          id?: string;
+          left_at?: string | null;
+          note?: string | null;
+          phone?: string;
+          purpose?: string;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          resident_id?: string | null;
+          vehicle_number?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "visitors_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visitors_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "visitors_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "visitors_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
           },
         ];
       };
@@ -4519,6 +5097,7 @@ export type Database = {
       };
     };
     Functions: {
+      accept_staff_invitation: { Args: { p_token: string; p_user_id: string }; Returns: undefined };
       add_complaint_attachment: {
         Args: { p_complaint_id: string; p_kind: string; p_path: string };
         Returns: string;
@@ -4642,6 +5221,23 @@ export type Database = {
         Args: { p_charge?: number; p_payment_id: string; p_reason: string };
         Returns: string;
       };
+      branch_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          billed: number;
+          collected: number;
+          hostel_id: string;
+          hostel_name: string;
+          occupied_beds: number;
+          open_complaints: number;
+          outstanding: number;
+          overdue: number;
+          overdue_complaints: number;
+          spent: number;
+          total_beds: number;
+          vacant_beds: number;
+        }[];
+      };
       cancel_account_closure: { Args: Record<PropertyKey, never>; Returns: undefined };
       collect_gateway_event: {
         Args: {
@@ -4705,6 +5301,18 @@ export type Database = {
       };
       dues_ageing: { Args: { p_hostel_id: string }; Returns: Json };
       erase_resident: { Args: { p_reason: string; p_resident_id: string }; Returns: string };
+      expense_report: {
+        Args: { p_from: string; p_hostel_id: string; p_to: string };
+        Returns: {
+          amount: number;
+          category: string;
+          entries: number;
+        }[];
+      };
+      expenses_csv: {
+        Args: { p_from: string; p_hostel_id: string; p_to: string };
+        Returns: string;
+      };
       export_hostel_data: { Args: { p_hostel_id: string }; Returns: Json };
       fee_register_csv: { Args: { p_hostel_id: string; p_month: string }; Returns: string };
       fee_status_totals: {
@@ -4727,18 +5335,64 @@ export type Database = {
         Args: { p_due_day?: number; p_hostel_id: string; p_period_month: string };
         Returns: Json;
       };
+      gst_register_csv: { Args: { p_hostel_id: string; p_month: string }; Returns: string };
       hostel_account_state: { Args: { p_hostel_id: string }; Returns: Json };
+      import_residents: { Args: { p_hostel_id: string; p_rows: Json }; Returns: Json };
+      import_rooms: { Args: { p_hostel_id: string; p_rows: Json }; Returns: number };
+      invite_staff: {
+        Args: { p_email: string; p_full_name: string; p_hostel_id: string; p_phone?: string };
+        Returns: string;
+      };
       job_act: {
         Args: { p_action: string; p_charge?: number; p_note?: string; p_token: string };
         Returns: string;
       };
       job_add_attachment: { Args: { p_path: string; p_token: string }; Returns: string };
       job_view: { Args: { p_token: string }; Returns: Json };
+      mark_meal: {
+        Args: { p_ate: string[]; p_day: string; p_hostel_id: string; p_meal: string };
+        Returns: number;
+      };
+      mark_night: {
+        Args: { p_hostel_id: string; p_marks: Json; p_night: string };
+        Returns: number;
+      };
+      meal_counts: {
+        Args: { p_day: string; p_hostel_id: string };
+        Returns: {
+          ate: number;
+          expected: number;
+          items: string;
+          meal: string;
+          missed: number;
+          skipping: number;
+        }[];
+      };
+      meal_sheet: {
+        Args: { p_day: string; p_hostel_id: string; p_meal: string };
+        Returns: {
+          bed_label: string;
+          full_name: string;
+          resident_id: string;
+          room_number: string;
+          status: string;
+        }[];
+      };
       missing_meter_readings: {
         Args: { p_hostel_id: string; p_period_month: string };
         Returns: {
           room_id: string;
           room_number: string;
+        }[];
+      };
+      night_sheet: {
+        Args: { p_hostel_id: string; p_night: string };
+        Returns: {
+          bed_label: string;
+          full_name: string;
+          resident_id: string;
+          room_number: string;
+          status: string;
         }[];
       };
       occupancy_trend: {
@@ -4786,6 +5440,10 @@ export type Database = {
           p_paid_at: string;
         };
         Returns: string;
+      };
+      record_consent: {
+        Args: { p_given: boolean; p_resident_id: string; p_version: string };
+        Returns: undefined;
       };
       record_deposit: {
         Args: {
@@ -4855,6 +5513,11 @@ export type Database = {
         Args: { p_category_id: string; p_description: string; p_token: string };
         Returns: Json;
       };
+      resident_home_consent: { Args: { p_token: string; p_version: string }; Returns: undefined };
+      resident_home_meal: {
+        Args: { p_day: string; p_meal: string; p_skip: boolean; p_token: string };
+        Returns: undefined;
+      };
       resident_home_respond: {
         Args: {
           p_comment: string;
@@ -4887,8 +5550,11 @@ export type Database = {
         Args: { p_code: string; p_phone: string; p_token: string };
         Returns: string;
       };
+      retry_message: { Args: { p_id: string }; Returns: undefined };
+      revoke_staff_invitation: { Args: { p_id: string }; Returns: undefined };
       room_report_token: { Args: { p_regenerate?: boolean; p_room_id: string }; Returns: string };
       route_complaint: { Args: { p_complaint_id: string }; Returns: string };
+      save_meal_menu: { Args: { p_hostel_id: string; p_items: Json }; Returns: undefined };
       set_complaint_costs: {
         Args: {
           p_complaint_id: string;
@@ -4922,6 +5588,10 @@ export type Database = {
         };
         Returns: string;
       };
+      set_staff_access: {
+        Args: { p_active: boolean; p_hostel_id?: string; p_profile_id: string };
+        Returns: undefined;
+      };
       settle_resident: {
         Args: {
           p_deductions?: Json;
@@ -4933,6 +5603,7 @@ export type Database = {
         Returns: Json;
       };
       settlement_preview: { Args: { p_resident_id: string }; Returns: Json };
+      staff_invitation: { Args: { p_token: string }; Returns: Json };
       transfer_allocation: {
         Args: {
           p_allocation_id: string;

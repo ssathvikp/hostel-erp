@@ -39,7 +39,11 @@ export default async function OnboardingPage({
               ? `${suspended[0].name} is not active right now`
               : "Your account is not linked to an active hostel"
           }
-          description="Ask the hostel owner to contact Hostel ERP support. You can sign in again once the hostel is active."
+          description={
+            suspended.length > 0
+              ? "Ask the hostel owner to contact Hostel ERP support. You can sign in again once the hostel is active."
+              : "The owner may have turned your access off. Ask them if you think this is a mistake."
+          }
         />
       </div>
     );

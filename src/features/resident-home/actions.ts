@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { MEALS } from "@/features/mess/options";
 import { checkPhotos, savePhotos } from "@/features/resident-complaints/photos";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
+import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 import { unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +18,7 @@ import {
   formFailure,
   formSuccess,
   formValues,
+  isoDate,
   uuid,
   validateFormData,
   type FormState,
@@ -37,6 +40,7 @@ const RULE_MESSAGES: Record<string, string> = {
   resident_complaint_limit:
     "You have reported several problems today. For anything else, please tell the hostel office.",
   query_question: "Write your question in a few words.",
+  meal_closed: "It is too late to change this meal. Refresh the page.",
   resident_query_limit:
     "You have asked several questions today. For anything else, please ask the hostel office.",
 };
@@ -112,6 +116,48 @@ export async function askQuestion(_previous: FormState, formData: FormData): Pro
   }
   revalidatePath(`/home/${parsed.data.token}`);
   return formSuccess("Sent. The answer will appear on this page.");
+}
+
+const mealSchema = z.object({
+  token: z.string(),
+  day: isoDate("Day"),
+  meal: z.enum(MEALS),
+  skip: z.enum(["true", "false"]),
+});
+
+/** Tells the kitchen the resident will not eat a coming meal, or will after all. */
+export async function skipMeal(_previous: FormState, formData: FormData): Promise<FormState> {
+  const parsed = validateFormData(mealSchema, formData);
+  if (!parsed.ok || !isResidentToken(parsed.data.token)) return formFailure(LINK_DEAD);
+  const { token, day, meal, skip } = parsed.data;
+  const { error } = await createAdminClient().rpc("resident_home_meal", {
+    p_token: token,
+    p_day: day,
+    p_meal: meal,
+    p_skip: skip === "true",
+  });
+  if (error) {
+    const message = error.hint ? RULE_MESSAGES[error.hint] : undefined;
+    return message ? formFailure(message) : unexpectedFailure("skipMeal", error);
+  }
+  revalidatePath(`/home/${token}`);
+  return formSuccess("Saved.");
+}
+
+/** The resident agrees to the privacy notice, on their own page. */
+export async function giveConsent(_previous: FormState, formData: FormData): Promise<FormState> {
+  const token = formData.get("token");
+  if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  const { error } = await createAdminClient().rpc("resident_home_consent", {
+    p_token: token,
+    p_version: RESIDENT_NOTICE_VERSION,
+  });
+  if (error) {
+    const message = error.hint ? RULE_MESSAGES[error.hint] : undefined;
+    return message ? formFailure(message) : unexpectedFailure("giveConsent", error);
+  }
+  revalidatePath(`/home/${token}`);
+  return formSuccess("Thank you.");
 }
 
 // ---------------------------------------------------------------------------

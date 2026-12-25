@@ -117,7 +117,10 @@ export default async function RoomPage({
   return (
     <div className="max-w-4xl space-y-8">
       <div>
-        <Link href="/rooms" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/rooms"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All rooms
         </Link>
         <div className="mt-2">
@@ -173,13 +176,15 @@ export default async function RoomPage({
                 const occupant = occupantByBed.get(bed.bed_label);
                 return (
                   <Tr key={bed.id}>
-                    <Td className="font-medium">{bed.bed_label}</Td>
-                    <Td>
+                    <Td phone="title" className="font-medium">
+                      {bed.bed_label}
+                    </Td>
+                    <Td label="Status">
                       <Badge tone={BED_STATUS_TONES[bed.status as BedStatus]}>
                         {BED_STATUS_LABELS[bed.status as BedStatus]}
                       </Badge>
                     </Td>
-                    <Td>
+                    <Td label="Resident">
                       {occupant ? (
                         <Link
                           href={`/residents/${occupant.id}`}
@@ -191,13 +196,15 @@ export default async function RoomPage({
                         <span className="text-slate-500">—</span>
                       )}
                     </Td>
-                    <Td className="whitespace-normal text-slate-600">{bed.status_reason ?? "—"}</Td>
-                    <Td className="text-slate-600">
+                    <Td label="Reason" className="whitespace-normal text-slate-600">
+                      {bed.status_reason ?? "—"}
+                    </Td>
+                    <Td label="Last changed" className="text-slate-600">
                       {bed.status_changed_at
                         ? changedAt.format(new Date(bed.status_changed_at))
                         : "—"}
                     </Td>
-                    <Td className="space-x-2 text-right">
+                    <Td phone="actions" className="space-x-2 text-right">
                       {bed.status === "available" && (
                         <AllocateDialog
                           title={`Allocate bed ${bed.bed_label}`}

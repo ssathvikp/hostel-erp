@@ -64,14 +64,16 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
       <div className="print:hidden">
         <Link
           href={`/residents/${id}`}
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
         >
           ← {resident.full_name}
         </Link>
       </div>
       <PageHeader
         title={`Settlement for ${resident.full_name}`}
-        description={`${hostel.name} · ${resident.phone} · ${day.format(new Date(todayIst()))}`}
+        description={[hostel.name, resident.phone, day.format(new Date(todayIst()))]
+          .filter(Boolean)
+          .join(" · ")}
         actions={<PrintButton label="Print statement" />}
       />
 

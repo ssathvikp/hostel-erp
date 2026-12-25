@@ -1,3 +1,5 @@
+import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
+
 /**
  * Identifies a complaint photo or video from its first bytes (E15-T5). The
  * declared type and name are under the uploader's control, so neither is
@@ -9,7 +11,7 @@ export type ComplaintFileType = {
   kind: "photo" | "video";
 };
 
-export const COMPLAINT_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const COMPLAINT_PHOTO_MAX_BYTES = FORM_FILE_MAX_BYTES;
 export const COMPLAINT_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
 
 const ascii = (head: Uint8Array, from: number, to: number) =>
@@ -42,7 +44,16 @@ export function checkComplaintFile(
   bytes: Uint8Array,
   { photosOnly = false }: { photosOnly?: boolean } = {},
 ): { ok: true; type: ComplaintFileType } | { ok: false; error: string } {
-  const type = detectComplaintFileType(bytes.subarray(0, 12));
+  return checkComplaintHead(bytes.subarray(0, 12), bytes.length, { photosOnly });
+}
+
+/** The same check from a file's first 12 bytes and its size. */
+export function checkComplaintHead(
+  head: Uint8Array,
+  size: number,
+  { photosOnly = false }: { photosOnly?: boolean } = {},
+): { ok: true; type: ComplaintFileType } | { ok: false; error: string } {
+  const type = detectComplaintFileType(head);
   if (!type || (photosOnly && type.kind !== "photo")) {
     return {
       ok: false,
@@ -52,12 +63,12 @@ export function checkComplaintFile(
     };
   }
   const max = type.kind === "photo" ? COMPLAINT_PHOTO_MAX_BYTES : COMPLAINT_VIDEO_MAX_BYTES;
-  if (bytes.length > max) {
+  if (size > max) {
     return {
       ok: false,
       error:
         type.kind === "photo"
-          ? "A photo must be 5 MB or smaller"
+          ? "A photo must be 4 MB or smaller"
           : "A video must be 20 MB or smaller",
     };
   }

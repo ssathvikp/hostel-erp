@@ -17,9 +17,9 @@ export const metadata: Metadata = { title: "Complaint reports" };
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
       {note && <p className="text-xs text-slate-500">{note}</p>}
     </div>
   );
@@ -50,7 +50,10 @@ export default async function ComplaintReportsPage({
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/reports" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/reports"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← Collection reports
         </Link>
         <div className="mt-2">
@@ -73,7 +76,7 @@ export default async function ComplaintReportsPage({
       <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
       {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile
           label="Complaints raised"
           value={String(report.total)}
@@ -105,11 +108,17 @@ export default async function ComplaintReportsPage({
               <TBody>
                 {report.byCategory.map((row) => (
                   <Tr key={row.category}>
-                    <Td>{row.category}</Td>
-                    <Td className="text-right tabular-nums">{row.count}</Td>
-                    <Td className="text-right tabular-nums">{row.open}</Td>
-                    <Td className="text-right tabular-nums">{duration(row.avg_response_hours)}</Td>
-                    <Td className="text-right tabular-nums">
+                    <Td phone="title">{row.category}</Td>
+                    <Td label="Complaints" className="text-right tabular-nums">
+                      {row.count}
+                    </Td>
+                    <Td label="Open" className="text-right tabular-nums">
+                      {row.open}
+                    </Td>
+                    <Td label="Average response" className="text-right tabular-nums">
+                      {duration(row.avg_response_hours)}
+                    </Td>
+                    <Td label="Average fix" className="text-right tabular-nums">
                       {duration(row.avg_resolution_hours)}
                     </Td>
                   </Tr>
@@ -130,7 +139,7 @@ export default async function ComplaintReportsPage({
                   Rooms with more than one complaint of the same kind. Worth replacing rather than
                   repairing again.
                 </p>
-                <Table caption="Rooms with repeat complaints">
+                <Table stack={false} caption="Rooms with repeat complaints">
                   <THead>
                     <tr>
                       <Th>Room</Th>
@@ -164,7 +173,7 @@ export default async function ComplaintReportsPage({
               <h2 id="rooms-heading" className="text-base font-semibold text-slate-900">
                 Rooms with the most complaints
               </h2>
-              <Table caption="Complaints by room">
+              <Table stack={false} caption="Complaints by room">
                 <THead>
                   <tr>
                     <Th>Room</Th>
@@ -185,7 +194,7 @@ export default async function ComplaintReportsPage({
               <h2 id="floors-heading" className="text-base font-semibold text-slate-900">
                 By floor
               </h2>
-              <Table caption="Complaints by floor">
+              <Table stack={false} caption="Complaints by floor">
                 <THead>
                   <tr>
                     <Th>Floor</Th>
@@ -224,18 +233,24 @@ export default async function ComplaintReportsPage({
                 <TBody>
                   {report.workers.map((row) => (
                     <Tr key={row.name}>
-                      <Td>
+                      <Td phone="title">
                         {row.name}
                         <span className="block text-xs text-slate-500">
                           {WORKER_KIND_LABELS[row.kind]}
                         </span>
                       </Td>
-                      <Td className="text-right tabular-nums">{row.jobs_done}</Td>
-                      <Td className="text-right tabular-nums">{row.open}</Td>
-                      <Td className="text-right tabular-nums">
+                      <Td label="Jobs done" className="text-right tabular-nums">
+                        {row.jobs_done}
+                      </Td>
+                      <Td label="Open" className="text-right tabular-nums">
+                        {row.open}
+                      </Td>
+                      <Td label="Average fix" className="text-right tabular-nums">
                         {duration(row.avg_resolution_hours)}
                       </Td>
-                      <Td className="text-right tabular-nums">{row.declines}</Td>
+                      <Td label="Declined" className="text-right tabular-nums">
+                        {row.declines}
+                      </Td>
                     </Tr>
                   ))}
                 </TBody>
@@ -247,7 +262,7 @@ export default async function ComplaintReportsPage({
             <h2 id="spend-heading" className="text-base font-semibold text-slate-900">
               Maintenance spend
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               <Tile label="Repair costs" value={formatPaise(report.spend.total)} />
               <Tile
                 label="Charged to residents"
@@ -257,7 +272,7 @@ export default async function ComplaintReportsPage({
             </div>
             {report.spend.byCategory.length > 0 && (
               <div className="grid gap-4 lg:grid-cols-2">
-                <Table caption="Spend by category">
+                <Table stack={false} caption="Spend by category">
                   <THead>
                     <tr>
                       <Th>Category</Th>
@@ -273,7 +288,7 @@ export default async function ComplaintReportsPage({
                     ))}
                   </TBody>
                 </Table>
-                <Table caption="Spend by month">
+                <Table stack={false} caption="Spend by month">
                   <THead>
                     <tr>
                       <Th>Month</Th>
@@ -297,7 +312,7 @@ export default async function ComplaintReportsPage({
             <h2 id="scheduled-heading" className="text-base font-semibold text-slate-900">
               Preventive maintenance
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               <Tile label="Scheduled jobs" value={String(report.scheduled.total)} />
               <Tile label="Done" value={String(report.scheduled.done)} />
               <Tile label="Overdue" value={String(report.scheduled.overdue)} />

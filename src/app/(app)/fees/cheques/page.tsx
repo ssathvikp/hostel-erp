@@ -25,7 +25,10 @@ export default async function ChequesPage() {
   return (
     <div className="max-w-5xl space-y-6">
       <div>
-        <Link href="/fees" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/fees"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All fees
         </Link>
         <div className="mt-2">
@@ -65,8 +68,8 @@ export default async function ChequesPage() {
           <TBody>
             {cheques.map((cheque) => (
               <Tr key={cheque.id}>
-                <Td>{formatDay(cheque.receivedOn)}</Td>
-                <Td>
+                <Td label="Received">{formatDay(cheque.receivedOn)}</Td>
+                <Td phone="title">
                   <Link
                     href={`/residents/${cheque.residentId}`}
                     className="font-medium text-brand-700 hover:underline"
@@ -74,11 +77,11 @@ export default async function ChequesPage() {
                     {cheque.residentName}
                   </Link>
                 </Td>
-                <Td>
+                <Td label="Cheque">
                   <span className="font-mono">{cheque.chequeNumber}</span>
                   <span className="block text-xs text-slate-500">{cheque.bank}</span>
                 </Td>
-                <Td>
+                <Td label="Invoice">
                   <Link
                     href={`/fees/${cheque.invoiceId}`}
                     className="font-mono text-brand-700 hover:underline"
@@ -86,10 +89,12 @@ export default async function ChequesPage() {
                     {cheque.invoiceNumber}
                   </Link>
                 </Td>
-                <Td className="text-right tabular-nums">{formatPaise(cheque.amount)}</Td>
-                <Td>{cheque.recordedBy ?? "—"}</Td>
+                <Td label="Amount" className="text-right tabular-nums">
+                  {formatPaise(cheque.amount)}
+                </Td>
+                <Td label="Recorded by">{cheque.recordedBy ?? "—"}</Td>
                 {isOwner && (
-                  <Td>
+                  <Td phone="actions">
                     <ChequeActions
                       id={cheque.id}
                       subject={`cheque ${cheque.chequeNumber} for ${formatPaise(cheque.amount)}`}

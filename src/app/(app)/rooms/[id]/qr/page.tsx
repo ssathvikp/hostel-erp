@@ -42,7 +42,7 @@ export default async function RoomQrPage({ params }: { params: Promise<{ id: str
       <div className="flex items-center justify-between print:hidden">
         <Link
           href={`/rooms/${room.id}`}
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
         >
           ← Back to room {room.room_number}
         </Link>

@@ -2,14 +2,15 @@ import "server-only";
 
 import { logger } from "@/lib/logger";
 
-import { fillTemplate, type SmsKind } from "./messages";
+import { fillTemplate, SMS_TEMPLATES, type SmsKind } from "./messages";
 
 /**
- * Sends SMS to residents (E15-T3, T4) through the provider in SMS_PROVIDER:
+ * Sends SMS (E15-T3, T4, EP-11) through the provider in SMS_PROVIDER:
  *
  * - `msg91`: MSG91's Flow API with DLT-registered templates. Needs
- *   MSG91_AUTH_KEY and one template id per message kind
- *   (MSG91_TEMPLATE_RESIDENT_CODE, MSG91_TEMPLATE_COMPLAINT_UPDATE).
+ *   MSG91_AUTH_KEY and one template id per message kind, named
+ *   MSG91_TEMPLATE_<KIND>. The code and complaint update templates are
+ *   required; any other kind without a template waits, then expires.
  * - `log`: writes the message to the server log instead of sending it. For
  *   local development and tests only; never in production.
  *
@@ -17,8 +18,12 @@ import { fillTemplate, type SmsKind } from "./messages";
  */
 export interface SmsProvider {
   name: "msg91" | "log";
+  /** The kinds this provider can send now. */
+  kinds: SmsKind[];
   send(input: { to: string; kind: SmsKind; variables: string[] }): Promise<{ id: string | null }>;
 }
+
+const ALL_KINDS = Object.keys(SMS_TEMPLATES) as SmsKind[];
 
 class SmsError extends Error {
   constructor(message: string) {
@@ -32,10 +37,17 @@ function msg91(): SmsProvider | null {
   const templates: Record<SmsKind, string | undefined> = {
     resident_code: process.env.MSG91_TEMPLATE_RESIDENT_CODE,
     complaint_update: process.env.MSG91_TEMPLATE_COMPLAINT_UPDATE,
+    fee_due: process.env.MSG91_TEMPLATE_FEE_DUE,
+    fee_overdue: process.env.MSG91_TEMPLATE_FEE_OVERDUE,
+    payment_receipt: process.env.MSG91_TEMPLATE_PAYMENT_RECEIPT,
+    stay_started: process.env.MSG91_TEMPLATE_STAY_STARTED,
+    stay_ended: process.env.MSG91_TEMPLATE_STAY_ENDED,
+    complaint_overdue: process.env.MSG91_TEMPLATE_COMPLAINT_OVERDUE,
   };
   if (!authKey || !templates.resident_code || !templates.complaint_update) return null;
   return {
     name: "msg91",
+    kinds: ALL_KINDS.filter((kind) => templates[kind]),
     async send({ to, kind, variables }) {
       // Flow API: the template is registered with MSG91 and DLT; variables
       // are named var1, var2... in template order.
@@ -73,6 +85,7 @@ function msg91(): SmsProvider | null {
 
 const logProvider: SmsProvider = {
   name: "log",
+  kinds: ALL_KINDS,
   async send({ to, kind, variables }) {
     // The logger scrubs phone numbers; the test suite reads codes from the
     // database instead (resident_codes keeps only a hash, so tests use the

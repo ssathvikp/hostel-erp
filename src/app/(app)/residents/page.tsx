@@ -3,7 +3,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, buttonClass, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  EmptyState,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  PhoneLink,
+} from "@/components/ui";
 import { ResidentFilters } from "@/features/residents/components/ResidentFilters";
 import { RESIDENT_STATUS_LABELS, RESIDENT_STATUS_TONES } from "@/features/residents/options";
 import { requireActiveHostel } from "@/lib/hostels/active";
@@ -181,7 +192,7 @@ export default async function ResidentsPage({
                 <TBody>
                   {rows.map((resident) => (
                     <Tr key={resident.id}>
-                      <Td>
+                      <Td phone="title">
                         <Link
                           href={`/residents/${resident.id}`}
                           className="font-medium text-brand-700 hover:underline"
@@ -189,16 +200,21 @@ export default async function ResidentsPage({
                           {resident.full_name}
                         </Link>
                       </Td>
-                      <Td>{resident.phone}</Td>
-                      <Td className={resident.bed_label ? undefined : "text-slate-500"}>
+                      <Td label="Phone">
+                        <PhoneLink phone={resident.phone} />
+                      </Td>
+                      <Td
+                        label="Room and bed"
+                        className={resident.bed_label ? undefined : "text-slate-500"}
+                      >
                         {resident.bed_label ?? "Not allocated"}
                       </Td>
-                      <Td>
+                      <Td phone="badge">
                         <Badge tone={RESIDENT_STATUS_TONES[resident.status as ResidentStatus]}>
                           {RESIDENT_STATUS_LABELS[resident.status as ResidentStatus]}
                         </Badge>
                       </Td>
-                      <Td className="text-slate-600">
+                      <Td label="Joined" phone="hide" className="text-slate-600">
                         {resident.joining_date
                           ? joined.format(new Date(resident.joining_date))
                           : "—"}

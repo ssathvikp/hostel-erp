@@ -12,7 +12,7 @@ function TileRow() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+        <div key={i} className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
           <Block className="h-4 w-20" />
           <Block className="mt-2 h-8 w-24" />
           <Block className="mt-1.5 h-3 w-28" />

@@ -42,6 +42,8 @@ test("signed-out screens", async ({ page }) => {
     "/legal/privacy",
     "/legal/refunds",
     "/legal/contact",
+    "/legal/residents",
+    `/invite/${"0".repeat(48)}`,
   ]) {
     await expectNoViolations(page, path);
   }
@@ -54,7 +56,7 @@ test("a new owner's onboarding screen", async ({ page }) => {
 });
 
 test("every signed-in screen with data on it", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const owner = await factory.createUser({ fullName: "Kiran Das" });
   const hostel = await factory.createHostel(owner.id, { name: "Access PG" });
   const { data: room } = await admin
@@ -165,6 +167,49 @@ test("every signed-in screen with data on it", async ({ page }) => {
     p_complaint_id: complaint!,
   });
 
+  // The newer screens: a second hostel, staff, spending, visitors, food and messages.
+  await factory.createHostel(owner.id, { name: "Second PG" });
+  await admin.from("hostels").update({ gstin: "29ABCDE1234F1Z5" }).eq("id", hostel.id);
+  await factory.createUser({
+    fullName: "Sita Warden",
+    profile: { role: "staff", hostel_id: hostel.id },
+  });
+  await owner.client.rpc("invite_staff", {
+    p_hostel_id: hostel.id,
+    p_email: "waiting@example.com",
+    p_full_name: "Waiting Warden",
+  });
+  await owner.client
+    .from("staff_records")
+    .insert({ hostel_id: hostel.id, full_name: "Cook", job: "cook", monthly_salary: 1500000 });
+  await owner.client.from("expenses").insert({
+    hostel_id: hostel.id,
+    category: "groceries",
+    amount: 50000,
+    spent_on: todayIst(),
+    mode: "cash",
+  });
+  await owner.client.from("visitors").insert({
+    hostel_id: hostel.id,
+    full_name: "Uncle",
+    phone: "9876543210",
+    purpose: "family",
+    resident_id: resident!.id,
+  });
+  await owner.client.rpc("save_meal_menu", {
+    p_hostel_id: hostel.id,
+    p_items: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, meal: "lunch", items: "Rice" })),
+  });
+  await admin.from("sms_outbox").insert({
+    hostel_id: hostel.id,
+    to_phone: "9876543210",
+    kind: "fee_due",
+    variables: ["Rs 1", "Access PG", "today"],
+    preview: "Rs 1 due",
+    attempts: 5,
+    last_error: "Refused",
+  });
+
   await signIn(page, owner.email, TEST_PASSWORD);
   for (const path of [
     "/dashboard",
@@ -197,6 +242,16 @@ test("every signed-in screen with data on it", async ({ page }) => {
     "/notices",
     "/questions",
     "/reports/complaints",
+    "/reports/branches",
+    "/expenses",
+    "/visitors",
+    "/visitors?show=all",
+    "/mess",
+    `/mess?day=${todayIst()}&meal=lunch`,
+    "/attendance",
+    "/settings/messages",
+    "/settings/staff",
+    "/settings/import",
     `/job/${jobToken}`,
     `/job/${"0".repeat(48)}`,
   ]) {

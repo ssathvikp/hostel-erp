@@ -52,7 +52,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       <div>
         <Link
           href="/admin/customers"
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
         >
           ← All owners
         </Link>
@@ -230,7 +230,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
             <TBody>
               {account.hostels.map((hostel) => (
                 <Tr key={hostel.id}>
-                  <Td>
+                  <Td phone="title">
                     <Link
                       href={`/admin/hostels/${hostel.id}`}
                       className="font-medium text-brand-700 hover:underline"
@@ -238,11 +238,11 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
                       {hostel.name}
                     </Link>
                   </Td>
-                  <Td>
+                  <Td label="Status">
                     <HostelStatusBadge status={hostel.status} />
                   </Td>
-                  <Td>{hostel.city ?? "—"}</Td>
-                  <Td>{at.format(new Date(hostel.created_at))}</Td>
+                  <Td label="City">{hostel.city ?? "—"}</Td>
+                  <Td label="Created">{at.format(new Date(hostel.created_at))}</Td>
                 </Tr>
               ))}
             </TBody>

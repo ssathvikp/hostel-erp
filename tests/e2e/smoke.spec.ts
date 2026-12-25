@@ -64,7 +64,7 @@ test("signup → hostel → room → resident → bed → invoice → payment", 
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(inMain(page).getByRole("status")).toContainText("Check your email");
     const link = confirmLink((await waitForEmail(email, "Confirm your Hostel ERP account")).html);
-    await page.goto(link.url.toString());
+    await page.goto(`${link.url.pathname}${link.url.search}`);
   }
 
   // 2. Create the hostel.

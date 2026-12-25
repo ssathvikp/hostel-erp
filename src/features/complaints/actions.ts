@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
-import { checkComplaintFile } from "@/lib/complaints/file-type";
+import { checkComplaintFile, checkComplaintHead } from "@/lib/complaints/file-type";
 import { getHostelContext } from "@/lib/hostels/active";
 import { formatPaise } from "@/lib/money";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
@@ -321,6 +321,105 @@ export async function uploadComplaintFile(
 
   revalidateComplaints(id.data);
   return formSuccess(checked.type.kind === "photo" ? "Photo added." : "Video added.");
+}
+
+/**
+ * Lets the browser send one large file, in practice a video, straight to
+ * Storage: a request through the app is limited to 4.5 MB. The address works
+ * once, for this path only, and Storage's own policies decide whether the
+ * user may write there.
+ */
+export async function startComplaintUpload(
+  complaintId: string,
+  mime: string,
+): Promise<{ url: string; path: string } | { error: string }> {
+  try {
+    await requireRole(["owner", "staff"]);
+  } catch (error) {
+    if (error instanceof AuthorizationError) return { error: error.message };
+    throw error;
+  }
+  const id = uuid("Complaint").safeParse(complaintId);
+  const hostelId = await activeHostelId();
+  if (!id.success || !hostelId) return { error: NOT_FOUND };
+  const ext = mime === "video/quicktime" ? "mov" : mime === "video/mp4" ? "mp4" : null;
+  if (!ext) return { error: "Upload a photo (JPG, PNG, WebP) or a video (MP4, MOV)" };
+
+  const path = `${hostelId}/${id.data}/${crypto.randomUUID()}.${ext}`;
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error) {
+    await logUnexpected("startComplaintUpload", error);
+    return { error: "The file could not be uploaded. Try again." };
+  }
+  return { url: data.signedUrl, path };
+}
+
+const UPLOADED_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp4|mov)$/;
+
+/**
+ * Adds a file the browser has sent to Storage. Its size and real type are
+ * read back from Storage, not taken from the browser; a file that fails is
+ * deleted.
+ */
+export async function finishComplaintUpload(complaintId: string, path: string): Promise<FormState> {
+  try {
+    await requireRole(["owner", "staff"]);
+  } catch (error) {
+    return authorizationFailure(error);
+  }
+  const id = uuid("Complaint").safeParse(complaintId);
+  const hostelId = await activeHostelId();
+  if (
+    !id.success ||
+    !hostelId ||
+    !UPLOADED_PATH.test(path) ||
+    !path.startsWith(`${hostelId}/${id.data}/`)
+  ) {
+    return formFailure(NOT_FOUND);
+  }
+
+  const supabase = await createClient();
+  const files = supabase.storage.from(BUCKET);
+  const { data: signed, error: signError } = await files.createSignedUrl(path, 60);
+  if (signError) {
+    await logUnexpected("finishComplaintUpload", signError);
+    return formFailure("The file could not be uploaded. Try again.");
+  }
+  let checked: ReturnType<typeof checkComplaintHead>;
+  try {
+    const response = await fetch(signed.signedUrl, {
+      headers: { range: "bytes=0-11" },
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    // "bytes 0-11/8388608"
+    const size = Number(response.headers.get("content-range")?.split("/")[1]);
+    if (response.status !== 206 || !Number.isSafeInteger(size)) {
+      throw new Error(`Storage answered ${response.status} to a range request`);
+    }
+    checked = checkComplaintHead(new Uint8Array(await response.arrayBuffer()), size);
+  } catch (error) {
+    await files.remove([path]);
+    await logUnexpected("finishComplaintUpload", error);
+    return formFailure("The file could not be checked. Try again.");
+  }
+  if (!checked.ok) {
+    await files.remove([path]);
+    return formFailure(undefined, undefined, { file: [checked.error] });
+  }
+
+  const { error } = await supabase.rpc("add_complaint_attachment", {
+    p_complaint_id: id.data,
+    p_path: path,
+    p_kind: checked.type.kind,
+  });
+  if (error) {
+    await files.remove([path]);
+    return failure("finishComplaintUpload", error);
+  }
+  revalidateComplaints(id.data);
+  return formSuccess("Video added.");
 }
 
 // ---------------------------------------------------------------------------
@@ -771,14 +870,21 @@ export async function saveSchedule(_previous: FormState, formData: FormData): Pr
   };
   const existing = uuid("Schedule").safeParse(formData.get("schedule_id"));
   const supabase = await createClient();
-  const { error } = existing.success
+  const { data: saved, error } = existing.success
     ? await supabase
         .from("maintenance_schedules")
         .update(row)
         .eq("id", existing.data)
         .eq("hostel_id", hostelId)
-    : await supabase.from("maintenance_schedules").insert({ ...row, hostel_id: hostelId });
+        .select("id")
+    : await supabase
+        .from("maintenance_schedules")
+        .insert({ ...row, hostel_id: hostelId })
+        .select("id");
   if (error) return failure("saveSchedule", error, values);
+  if (saved.length === 0) {
+    return formFailure("This task could not be found. Refresh the page.", values);
+  }
 
   revalidatePath("/complaints/maintenance");
   return formSuccess(`${schedule.title} saved.`);

@@ -1,20 +1,22 @@
 import "server-only";
 
+import { MAX_SEND_ATTEMPTS } from "@/features/messages/options";
 import { emailProvider } from "@/lib/email/provider";
 import { describeError, logger } from "@/lib/logger";
 import { siteUrl } from "@/lib/payments/config";
-import { updateVariables, type SmsKind } from "@/lib/sms/messages";
+import { outgoingVariables, type SmsKind } from "@/lib/sms/messages";
 import { smsProvider } from "@/lib/sms/provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Sends what is waiting in sms_outbox and email_outbox (E15-T4, EP-14).
+ * Sends what is waiting in sms_outbox and email_outbox (E15-T4, EP-11, EP-14).
  * Each row is claimed by bumping its attempt count first, so two runs at
  * once do not send the same message twice; a row is retried up to 5 times.
- * Kinds whose provider is not configured are left waiting.
+ * Kinds whose provider or template is not configured are left waiting until
+ * they expire; a reminder that was paid in the meantime is cancelled.
  */
 const BATCH = 50;
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = MAX_SEND_ATTEMPTS;
 
 export interface DeliveryReport {
   sms: { sent: number; failed: number; skipped: boolean };
@@ -37,7 +39,12 @@ export async function deliverOutbox(): Promise<DeliveryReport> {
       .select("id, to_phone, kind, variables, attempts")
       .is("sent_at", null)
       .lt("attempts", MAX_ATTEMPTS)
-      .neq("kind", "resident_code")
+      .is("cancelled_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .in(
+        "kind",
+        sms.kinds.filter((kind) => kind !== "resident_code"),
+      )
       .order("created_at")
       .limit(BATCH);
     if (error) throw error;
@@ -48,11 +55,13 @@ export async function deliverOutbox(): Promise<DeliveryReport> {
         .eq("id", row.id)
         .eq("attempts", row.attempts)
         .is("sent_at", null)
+        .is("cancelled_at", null)
         .select("id");
       if (!claim.data?.length) continue;
       try {
-        const variables = updateVariables(row.variables, siteUrl());
-        const { id } = await sms.send({ to: row.to_phone, kind: row.kind as SmsKind, variables });
+        const kind = row.kind as SmsKind;
+        const variables = outgoingVariables(kind, row.variables, siteUrl());
+        const { id } = await sms.send({ to: row.to_phone, kind, variables });
         await admin
           .from("sms_outbox")
           .update({ sent_at: new Date().toISOString(), provider_id: id, last_error: null })

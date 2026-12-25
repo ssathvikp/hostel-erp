@@ -13,9 +13,10 @@ const variants = {
   ghost: "text-slate-700 hover:bg-slate-100 disabled:text-slate-400",
 } as const;
 
+/** Tall enough for a thumb on phones, denser from tablets up. */
 const sizes = {
-  sm: "h-8 px-3 text-sm gap-1.5",
-  md: "h-10 px-4 text-sm gap-2",
+  sm: "h-10 px-3.5 text-sm gap-1.5 md:h-8 md:px-3",
+  md: "h-11 px-4 text-sm gap-2 md:h-10",
 } as const;
 
 /** Button styling for elements that are not buttons, such as a navigation link. */

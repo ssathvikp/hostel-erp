@@ -562,6 +562,22 @@ export const feeHeadToggleSchema = z.object({
   active: z.enum(["true", "false"]).transform((value) => value === "true"),
 });
 
+/** GST for rent ("rent") or one charge. Prices include it, so totals never change. */
+export const gstRateSchema = z.object({
+  target: z.union([z.literal("rent"), uuid("Charge")], { error: "Choose what to tax" }),
+  gst_rate: z.coerce
+    .number({ error: "GST rate must be a number" })
+    .min(0, { error: "GST rate cannot be negative" })
+    .max(40, { error: "GST rate must be at most 40%" })
+    .transform((percent) => Math.round(percent * 100)),
+  sac_code: optional(
+    z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, { error: "SAC is 6 digits" }),
+  ),
+});
+
 /** Excusing a resident from a monthly charge, or billing them again. */
 export const feeExemptionSchema = z.object({
   resident_id: uuid("Resident"),

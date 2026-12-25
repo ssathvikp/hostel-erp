@@ -222,7 +222,7 @@ export default async function BillingPage() {
             <TBody>
               {overview.invoices.map((invoice) => (
                 <Tr key={invoice.id}>
-                  <Td className="font-mono">
+                  <Td label="Number" className="font-mono">
                     {invoice.number}
                     {invoice.kind === "credit_note" && (
                       <span className="ml-2">
@@ -230,13 +230,15 @@ export default async function BillingPage() {
                       </span>
                     )}
                   </Td>
-                  <Td>{day.format(new Date(invoice.issued_at))}</Td>
-                  <Td className="whitespace-normal">{invoice.description}</Td>
-                  <Td className="text-right tabular-nums">
+                  <Td label="Date">{day.format(new Date(invoice.issued_at))}</Td>
+                  <Td phone="title" className="whitespace-normal">
+                    {invoice.description}
+                  </Td>
+                  <Td label="Amount" className="text-right tabular-nums">
                     {invoice.kind === "credit_note" ? "−" : ""}
                     {formatPaise(invoice.total)}
                   </Td>
-                  <Td className="text-right">
+                  <Td phone="actions" className="text-right">
                     <Link
                       href={`/settings/billing/invoices/${invoice.id}`}
                       className="font-medium text-brand-700 hover:underline"

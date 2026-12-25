@@ -1,3 +1,4 @@
+import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
 import type { BadgeTone, SelectOption } from "@/components/ui";
 import {
   GENDERS,
@@ -71,5 +72,5 @@ export const STATUS_ACTION_LABELS: Record<ResidentStatus, string> = {
 };
 
 /** Accepted ID proof uploads (E5-T7). */
-export const ID_PROOF_MAX_BYTES = 5 * 1024 * 1024;
+export const ID_PROOF_MAX_BYTES = FORM_FILE_MAX_BYTES;
 export const ID_PROOF_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;

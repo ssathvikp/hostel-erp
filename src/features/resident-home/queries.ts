@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Meal, MenuItem } from "@/features/mess/options";
 import type { NoticeKind } from "@/features/notices/options";
 import { signNoticeFiles } from "@/features/notices/queries";
 import type { ResidentComplaint } from "@/features/resident-complaints/queries";
@@ -38,6 +39,12 @@ export interface ResidentHome {
   categories: { id: string; name: string }[];
   complaints: ResidentComplaint[];
   queries: HomeQuery[];
+  /** The privacy notice the resident agreed to last, if any. */
+  consent_version: string | null;
+  /** The weekly menu. */
+  meals: MenuItem[];
+  /** Meals from tomorrow on that the resident will not eat. */
+  skipping: { day: string; meal: Meal }[];
 }
 
 /**

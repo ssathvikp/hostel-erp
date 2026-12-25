@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui";
+import { Badge, PhoneLink } from "@/components/ui";
 import { JobControls, JobPhotoUpload } from "@/features/complaints/components/JobControls";
 import { getJob } from "@/features/complaints/job";
 import { PRIORITY_LABELS, PRIORITY_TONES } from "@/features/complaints/options";
@@ -70,17 +70,12 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             </Row>
             {job.hostelPhone && (
               <Row label="Hostel phone">
-                <a href={`tel:+91${job.hostelPhone}`} className="text-brand-700 hover:underline">
-                  {job.hostelPhone}
-                </a>
+                <PhoneLink phone={job.hostelPhone} />
               </Row>
             )}
             {job.residentPhone && (
               <Row label="Resident">
-                {job.residentName} ·{" "}
-                <a href={`tel:+91${job.residentPhone}`} className="text-brand-700 hover:underline">
-                  {job.residentPhone}
-                </a>
+                {job.residentName} · <PhoneLink phone={job.residentPhone} />
               </Row>
             )}
             {job.description && (

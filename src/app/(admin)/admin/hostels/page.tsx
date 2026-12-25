@@ -74,7 +74,7 @@ export default async function HostelsPage({
             <TBody>
               {rows.map((hostel) => (
                 <Tr key={hostel.id}>
-                  <Td className="whitespace-normal">
+                  <Td phone="title" className="whitespace-normal">
                     <Link
                       href={`/admin/hostels/${hostel.id}`}
                       className="font-medium text-brand-700 hover:underline"
@@ -88,14 +88,22 @@ export default async function HostelsPage({
                       {hostel.owner_email}
                     </Link>
                   </Td>
-                  <Td>
+                  <Td label="Status">
                     <HostelStatusBadge status={hostel.status} />
                   </Td>
-                  <Td>{hostel.city ?? "—"}</Td>
-                  <Td className="text-right tabular-nums">{hostel.beds}</Td>
-                  <Td className="text-right tabular-nums">{hostel.active_residents}</Td>
-                  <Td className="text-right tabular-nums">{hostel.invoices_this_month}</Td>
-                  <Td>{hostel.last_activity ? at.format(new Date(hostel.last_activity)) : "—"}</Td>
+                  <Td label="City">{hostel.city ?? "—"}</Td>
+                  <Td label="Beds" className="text-right tabular-nums">
+                    {hostel.beds}
+                  </Td>
+                  <Td label="Residents" className="text-right tabular-nums">
+                    {hostel.active_residents}
+                  </Td>
+                  <Td label="Invoices this month" className="text-right tabular-nums">
+                    {hostel.invoices_this_month}
+                  </Td>
+                  <Td label="Last activity">
+                    {hostel.last_activity ? at.format(new Date(hostel.last_activity)) : "—"}
+                  </Td>
                 </Tr>
               ))}
             </TBody>

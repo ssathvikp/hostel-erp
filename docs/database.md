@@ -142,7 +142,8 @@ avoid now and expensive to fix once real data exists.
 
 ## ID proof files (E5-T7)
 
-- Private bucket `id-proofs`, 5 MB, PDF, JPEG and PNG only (enforced by
+- Private bucket `id-proofs`, 5 MB (the app allows 4, see
+  `src/lib/uploads.ts`), PDF, JPEG and PNG only (enforced by
   Storage itself). Objects live at `<hostel_id>/<resident_id>/<file>`;
   `private.id_proof_path_allowed` lets members of that hostel read, upload,
   replace and delete, and nobody else. `residents.id_proof_path` is checked
@@ -302,9 +303,70 @@ security.
 - Erasing a resident deletes their links and questions
   (`residents_erase_home`). Notices and questions are in the hostel export.
 
+## Messages (EP-11)
+
+`supabase/migrations/20261224100000_messages.sql`; [messages.md](messages.md).
+
+- `message_settings` has one row per hostel; no row means the defaults.
+- `private.queue_sms` is the only way to queue one. It needs a dedupe key,
+  and does nothing during an import (`private.is_importing()`).
+- Receipts are queued by deferred constraint triggers, at commit, so the
+  balance includes everything the same transaction did.
+- Owners read `sms_outbox` through column grants that leave out `variables`,
+  because a complaint update's hold a private link.
+
+## Staff, expenses, visitors, food (EP-12)
+
+`20261224110000_staff_expenses.sql` and `20261224120000_visitors_mess.sql`;
+[operations.md](operations.md).
+
+- `profiles.disabled_at` ends membership in `private.user_hostel_ids()`, so
+  no other policy needs to know about it.
+- `staff_invitations` store a hash of the link. `staff_invitation` and
+  `accept_staff_invitation` are service-role only.
+- `expenses` are append-only: users may update only `void_reason`. Policies
+  hide the `salary` category from staff.
+- `visitors.left_at` is stamped by a trigger, once.
+- `meal_attendance` has a row only when something is known; everyone with a
+  bed is expected otherwise.
+
+## Import, consent and GST
+
+`20261224130000_import_consent.sql` and `20261224090000_gst_lines.sql`.
+
+- `import_rooms` and `import_residents` are all-or-nothing and name the line
+  that failed (hint `import_row`). They set the transaction-local setting
+  `hostel_erp.importing`, which first-stay charges, deposits and messages
+  check.
+- `resident_consents` keeps withdrawn rows. A consent names the version of
+  the notice (`RESIDENT_NOTICE_VERSION` in `src/lib/legal.ts`).
+- `invoice_lines` are stamped with the GST rate, SAC, CGST and SGST in force
+  when made, and only if the hostel has a GSTIN. `amount` includes the tax.
+
+## Rules added after reading every function
+
+`supabase/migrations/20261226090000_function_fixes.sql`.
+
+- Voiding a payment made from credit or deposit gives the money back:
+  `payments_return_balance` deletes its `applied` ledger row.
+- Voiding an invoice voids the late fee charged for it, unless that fee is
+  already on another invoice (`invoices_release_charges`).
+- A scheduled job may use a hidden complaint category; only new complaints
+  may not. One hidden category must never stop the daily job.
+- A resolved or closed job accepts nothing more from its job link
+  (`complaint_finished`), and setting a complaint to the status it already
+  has does nothing.
+- An imported stay cannot start in the future.
+- `export_hostel_data` lists its tables by hand. Add every new table that
+  belongs to a hostel to it.
+
 ## Erasure and history
 
 `supabase/migrations/20261222090000_resident_erasure_gaps.sql`.
+
+- `residents_erase_messages` deletes the resident's SMS and the "stay"
+  emails to the owner that name them. The cron job `purge-email-log`
+  deletes emails older than 180 days.
 
 - `residents_erase_complaints` calls `private.scrub_erased_resident`, which
   renames the resident on complaints they raised, their history and photos.

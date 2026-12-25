@@ -153,12 +153,15 @@ export async function supportAction(_previous: FormState, formData: FormData): P
 // Announcements (E10-T11)
 // ---------------------------------------------------------------------------
 
+/** What a `datetime-local` field sends. */
+const LOCAL_TIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
+
 const announcementSchema = z
   .object({
     message: requiredText("Message", 500),
     severity: z.enum(["info", "warning", "critical"]),
-    starts_at: z.string().min(1, { error: "Choose when it starts" }),
-    ends_at: z.string().min(1, { error: "Choose when it ends" }),
+    starts_at: z.string().regex(LOCAL_TIME, { error: "Choose when it starts" }),
+    ends_at: z.string().regex(LOCAL_TIME, { error: "Choose when it ends" }),
   })
   .refine((input) => input.ends_at > input.starts_at, {
     error: "It must end after it starts",

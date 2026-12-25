@@ -26,7 +26,9 @@ Admins see every request at `/admin/requests`.
 Removed: name (replaced by "Erased resident"), mobile and alternate
 numbers, email, gender, date of birth, permanent address, guardian name and
 number, notes, ID proof type, last 4 characters and keyed hash, the
-ID proof file, and the personal links and questions from their own page.
+ID proof file, the personal links and questions from their own page, the
+SMS sent to them, and the emails to the owner that named them (bed given,
+moved or left).
 On complaints they reported themselves (room QR code or their own page),
 their name is replaced by "Erased resident" wherever it was recorded (who
 raised it, the history and their photos), and their written feedback on a
@@ -49,6 +51,20 @@ Deleting a staff or owner account that once changed an erased resident's
 status works: the reference to the account is cleared, and nothing else on
 the erased record can change.
 
+Visitors, meal and roll-call records are kept while the hostel's account is
+open and are part of the export. They show an erased resident as "Erased
+resident". Visitors are themselves people whose data is held, so the lawyer
+should also confirm how long to keep their names and numbers.
+
+## Consent
+
+Residents are asked to agree to the notice at `/legal/residents`, on their
+own page or at the desk, where staff record it on the resident's page. Each
+consent keeps the notice version, date, method and who recorded it; a
+withdrawal is recorded with its date. Changing the notice's text means
+changing `RESIDENT_NOTICE_VERSION`, which asks everyone again. The app does
+not refuse a resident who has not agreed. The text is a draft for the lawyer.
+
 ## Retention (proposed)
 
 | Data                                       | Kept for                                                 | Basis to confirm                                |
@@ -56,6 +72,8 @@ the erased record can change.
 | Resident personal data                     | While they stay, then until erased or the account closes | DPDP Act 2023: no longer than the purpose needs |
 | ID proof files                             | While they stay; erased with the resident                | DPDP Act 2023                                   |
 | Invoices, payments and other money records | 8 years from the end of the financial year               | Income-tax and GST record-keeping rules         |
+| SMS log                                    | 180 days, or until the resident is erased                | For checking what was sent                      |
+| Email log                                  | 180 days, or until the resident it names is erased       | For checking what was sent                      |
 | Admin audit log                            | 8 years                                                  | Accountability for access to customer data      |
 | Closed accounts                            | Deleted 30 days after the request, except money records  | Notice period for a final export                |
 
@@ -75,5 +93,4 @@ retention rules above are confirmed:
 
 ## Not in this task
 
-- Consent capture and notices for residents (residents have no login yet).
 - Automatic deletion jobs; they wait for the retention rules to be signed off.

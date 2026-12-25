@@ -3,7 +3,8 @@
  * member, 40 beds over three floors, 25 residents, live allocations, rates,
  * three months of invoices and a realistic mix of payments, plus a mess
  * charge, metered electricity, deposits, late fees and a pending cheque,
- * and the hostel's workers, a few complaints and preventive maintenance.
+ * and the hostel's workers, a few complaints and preventive maintenance,
+ * a weekly menu, staff records, expenses and a visitor.
  *
  * Idempotent: every step looks for what it would create first, so running
  * it again adds nothing. Test suites never depend on it.
@@ -703,6 +704,61 @@ async function ensureComplaints(hostelId: string, ownerId: string, owner: Supaba
   }
 }
 
+/** EP-12: a menu, the payroll, a month's spending and a visitor. */
+async function ensureOperations(hostelId: string, owner: SupabaseClient) {
+  const records = check(
+    await admin.from("staff_records").select("id").eq("hostel_id", hostelId).limit(1),
+    "reading staff records",
+  );
+  if (records.length > 0) return;
+
+  const meals = { breakfast: "Idli, sambar", lunch: "Rice, dal, curry", dinner: "Chapati, sabzi" };
+  check(
+    await owner.rpc("save_meal_menu", {
+      p_hostel_id: hostelId,
+      p_items: [1, 2, 3, 4, 5, 6, 7].flatMap((weekday) =>
+        Object.entries(meals).map(([meal, items]) => ({ weekday, meal, items })),
+      ),
+    }),
+    "saving the menu",
+  );
+  const [cook] = check(
+    await owner
+      .from("staff_records")
+      .insert([
+        { hostel_id: hostelId, full_name: "Mallika", job: "cook", monthly_salary: 1800000 },
+        { hostel_id: hostelId, full_name: STAFF.fullName, job: "warden", monthly_salary: 2200000 },
+      ])
+      .select("id"),
+    "adding staff records",
+  );
+  const spent = { hostel_id: hostelId, spent_on: today };
+  check(
+    await owner
+      .from("expenses")
+      .insert([
+        { ...spent, category: "salary", amount: 1800000, mode: "upi", staff_record_id: cook.id },
+      ]),
+    "recording a salary",
+  );
+  check(
+    await owner.from("expenses").insert([
+      { ...spent, category: "groceries", amount: 1245000, mode: "cash", paid_to: "Local market" },
+      { ...spent, category: "electricity", amount: 860000, mode: "bank_transfer" },
+    ]),
+    "recording expenses",
+  );
+  check(
+    await owner.from("visitors").insert({
+      hostel_id: hostelId,
+      full_name: "Ramesh Babu",
+      phone: "9848012345",
+      purpose: "enquiry",
+    }),
+    "signing in a visitor",
+  );
+}
+
 // ---------------------------------------------------------------------------
 
 const ownerId = await ensureUser(OWNER.email, OWNER.fullName);
@@ -732,6 +788,7 @@ await ensureMeterReadings(hostelId, ownerClient);
 await ensureBilling(hostelId, ownerClient);
 await ensureMoneyExtras(hostelId, ownerClient);
 await ensureComplaints(hostelId, ownerId, ownerClient);
+await ensureOperations(hostelId, ownerClient);
 
 const [{ count: beds }, { count: residents }, { count: invoices }, { count: payments }] =
   await Promise.all(

@@ -66,7 +66,10 @@ export default async function MaintenancePage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/complaints" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/complaints"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All complaints
         </Link>
         <div className="mt-2">
@@ -105,16 +108,16 @@ export default async function MaintenancePage() {
             <TBody>
               {rows.map((row) => (
                 <Tr key={row.id} className={row.active ? undefined : "text-slate-400"}>
-                  <Td className="whitespace-normal">
+                  <Td phone="title" className="whitespace-normal">
                     <span className="font-medium">{row.title}</span>
                     <span className="block text-xs text-slate-500">
                       {row.complaint_categories?.name}
                     </span>
                     {!row.active && <Badge>Paused</Badge>}
                   </Td>
-                  <Td>{row.rooms ? `Room ${row.rooms.room_number}` : row.area}</Td>
-                  <Td>{everyLabel(row.every, row.unit as MaintenanceUnit)}</Td>
-                  <Td>
+                  <Td label="Where">{row.rooms ? `Room ${row.rooms.room_number}` : row.area}</Td>
+                  <Td label="How often">{everyLabel(row.every, row.unit as MaintenanceUnit)}</Td>
+                  <Td label="Next due">
                     {day.format(new Date(row.next_due))}
                     {row.active && row.next_due <= today && (
                       <span className="ml-2">
@@ -122,11 +125,11 @@ export default async function MaintenancePage() {
                       </span>
                     )}
                   </Td>
-                  <Td>
+                  <Td label="Priority">
                     <PriorityBadge priority={row.priority as ComplaintPriority} />
                   </Td>
                   {isOwner && (
-                    <Td className="space-x-1 text-right">
+                    <Td phone="actions" className="space-x-1 text-right">
                       <ScheduleDialog
                         schedule={{
                           id: row.id,

@@ -23,7 +23,7 @@ export function Checkbox({ id, label, hint, error, className, ...props }: Checkb
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         className={cn(
-          "mt-0.5 size-4 shrink-0 rounded border-slate-300 accent-brand-600",
+          "size-5 md:mt-0.5 md:size-4 shrink-0 rounded border-slate-300 accent-brand-600",
           focusRing,
           className,
         )}

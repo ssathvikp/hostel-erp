@@ -190,27 +190,33 @@ export async function raiseResidentComplaint(
   if (error) return failure("raiseResidentComplaint", error, values);
   const raised = data as { id: string; number: number; status_token: string };
 
+  // The complaint is already saved, so a problem with its photos is told, not
+  // thrown: an error page here would make the resident report it twice.
+  let saved = 0;
   if (checked.photos.length > 0) {
-    const { data: complaint } = await admin
+    const { data: complaint, error: readError } = await admin
       .from("complaints")
       .select("hostel_id")
       .eq("id", raised.id)
       .single();
-    await savePhotos(
-      admin,
-      { id: raised.id, hostelId: complaint!.hostel_id },
-      checked.photos,
-      (path) =>
-        admin.rpc("resident_add_attachment", {
-          p_session: session,
-          p_complaint_id: raised.id,
-          p_path: path,
-        }),
-    );
+    if (readError) await logUnexpected("raiseResidentComplaint:photos", readError);
+    else
+      saved = await savePhotos(
+        admin,
+        { id: raised.id, hostelId: complaint.hostel_id },
+        checked.photos,
+        (path) =>
+          admin.rpc("resident_add_attachment", {
+            p_session: session,
+            p_complaint_id: raised.id,
+            p_path: path,
+          }),
+      );
   }
 
   after(deliverOutboxQuietly);
-  redirect(`/c/${raised.status_token}?raised=${raised.number}`);
+  const lost = saved < checked.photos.length ? "&photos=lost" : "";
+  redirect(`/c/${raised.status_token}?raised=${raised.number}${lost}`);
 }
 
 export async function endResidentSession(): Promise<void> {

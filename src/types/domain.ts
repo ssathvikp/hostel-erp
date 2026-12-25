@@ -159,6 +159,11 @@ export interface InvoiceLine {
   /** Negative only for discounts. */
   amount: Paise;
   detail: { nights?: number; monthly_rate?: Paise; stays?: StayBreakdown[] };
+  /** GST included in the amount; zero without a GSTIN and a rate. */
+  gst_rate_bps: number;
+  sac_code: string | null;
+  cgst: Paise;
+  sgst: Paise;
 }
 
 /** Modes a person records money in. */

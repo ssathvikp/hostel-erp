@@ -20,6 +20,8 @@ async function freshCode(secret: string): Promise<string> {
 }
 
 async function expectAccessible(page: Page) {
+  // Next.js can stream the title in just after the page.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
@@ -156,6 +158,12 @@ test("an owner exports their data and erases a former resident", async ({ page }
     inMain(page).getByText("The resident's personal data has been erased."),
   ).toBeVisible();
   await expect(inMain(page).getByRole("heading", { name: "Erased resident" })).toBeVisible();
+
+  // The list shows no number, rather than a link that calls nobody.
+  await page.goto("/residents?status=vacated");
+  const erased = inMain(page).getByRole("row", { name: /Erased resident/ });
+  await expect(erased).toBeVisible();
+  await expect(erased.locator('a[href^="tel:"]')).toHaveCount(0);
   await expect(inMain(page).getByText("9845022233")).toHaveCount(0);
   await expect(inMain(page).getByRole("link", { name: "Edit details" })).toHaveCount(0);
 });

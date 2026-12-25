@@ -45,14 +45,15 @@ export async function ensureGatewayPlan(gateway: BillingGateway, need: GatewayPl
     p_gateway_plan_id: created.id,
   });
   if (error) throw error;
-  const { data } = await admin
+  const { data, error: readError } = await admin
     .from("gateway_plans")
     .select("gateway_plan_id")
     .eq("plan_id", need.plan_id)
     .eq("billing_interval", need.interval)
     .eq("amount", need.amount_with_gst)
     .single();
-  return data?.gateway_plan_id ?? created.id;
+  if (readError) throw readError;
+  return data.gateway_plan_id;
 }
 
 export interface CheckoutNeed extends GatewayPlanNeed {

@@ -53,7 +53,7 @@ export function NoticeForm({ today }: { today: string }) {
           type="file"
           accept="application/pdf,image/jpeg,image/png,image/webp"
           label="Photo or PDF"
-          hint="Optional. For example, a photo of the printed menu. Up to 5 MB."
+          hint="Optional. For example, a photo of the printed menu. Up to 4 MB."
           onChange={(event) => void shrinkInputFiles(event.currentTarget)}
           error={state.fieldErrors.file?.[0]}
         />

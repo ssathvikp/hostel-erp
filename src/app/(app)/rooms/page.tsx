@@ -82,6 +82,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
     query
       .order("floor")
       .order("room_sort")
+      .order("id")
       .range(from, from + PAGE_SIZE - 1),
     fetchAllPages((first, last) =>
       supabase
@@ -216,7 +217,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                 <TBody>
                   {rows.map((room) => (
                     <Tr key={room.id}>
-                      <Td>
+                      <Td phone="title">
                         <Link
                           href={`/rooms/${room.id}`}
                           className="font-medium text-brand-700 hover:underline"
@@ -224,9 +225,11 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                           {room.room_number}
                         </Link>
                       </Td>
-                      <Td>{floorLabel(room.floor)}</Td>
-                      <Td>{SHARING_TYPE_LABELS[room.sharing_type as SharingType]}</Td>
-                      <Td className="text-right">
+                      <Td label="Floor">{floorLabel(room.floor)}</Td>
+                      <Td label="Sharing">
+                        {SHARING_TYPE_LABELS[room.sharing_type as SharingType]}
+                      </Td>
+                      <Td label="Beds" className="text-right">
                         {filters.archived ? room.capacity : room.total_beds}
                         {room.out_of_service_beds > 0 && (
                           <Badge tone="warning" className="ml-2">
@@ -236,8 +239,12 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                       </Td>
                       {!filters.archived && (
                         <>
-                          <Td className="text-right">{room.occupied_beds}</Td>
-                          <Td className="text-right">{room.available_beds}</Td>
+                          <Td label="Occupied" phone="hide" className="text-right">
+                            {room.occupied_beds}
+                          </Td>
+                          <Td label="Vacant" className="text-right">
+                            {room.available_beds}
+                          </Td>
                         </>
                       )}
                     </Tr>

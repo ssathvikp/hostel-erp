@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, buttonClass, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { Badge, buttonClass, Table, TBody, Td, Th, THead, Tr, PhoneLink } from "@/components/ui";
 import { ChequeActions } from "@/features/fees/components/ChequeDialogs";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { VoidDialog } from "@/features/fees/components/VoidDialog";
@@ -56,7 +56,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <Link href="/fees" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link
+          href="/fees"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+        >
           ← All fees
         </Link>
         <div className="mt-2">
@@ -94,22 +97,27 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-4" aria-label="Amounts">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4" aria-label="Amounts">
         {[
           ["Amount", invoice.amount],
           ["Paid", invoice.status === "void" ? 0 : invoice.paid],
           ["Balance", invoice.balance],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+          <div
+            key={label}
+            className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4"
+          >
             <p className="text-sm text-slate-500">{label}</p>
-            <p className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
+            <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">
               {formatPaise(value as number)}
             </p>
           </div>
         ))}
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
           <p className="text-sm text-slate-500">Due by</p>
-          <p className="mt-1 text-xl font-semibold text-slate-900">{formatDay(invoice.dueDate)}</p>
+          <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900">
+            {formatDay(invoice.dueDate)}
+          </p>
         </div>
       </section>
 
@@ -147,7 +155,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         >
           {invoice.residentName}
         </Link>{" "}
-        · {invoice.residentPhone}
+        {invoice.residentPhone && (
+          <>
+            · <PhoneLink phone={invoice.residentPhone} />
+          </>
+        )}
         {invoice.residentEmail && ` · ${invoice.residentEmail}`}
         {invoice.bedLabel && ` · Bed ${invoice.bedLabel}`}
       </section>
@@ -189,8 +201,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <TBody>
               {invoice.payments.map((payment) => (
                 <Tr key={payment.id} className={payment.voidedAt ? "text-slate-400" : undefined}>
-                  <Td>{formatDay(payment.paidAt)}</Td>
-                  <Td>
+                  <Td phone="title">{formatDay(payment.paidAt)}</Td>
+                  <Td label="Mode">
                     {PAYMENT_MODE_LABELS[payment.mode]}
                     {payment.cheque && (
                       <span className="block text-xs text-slate-500">
@@ -205,16 +217,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                       </span>
                     )}
                   </Td>
-                  <Td>{payment.reference ?? "—"}</Td>
-                  <Td className="text-right tabular-nums">
+                  <Td label="Reference">{payment.reference ?? "—"}</Td>
+                  <Td label="Amount" className="text-right tabular-nums">
                     {payment.voidedAt ? (
                       <s>{formatPaise(payment.amount)}</s>
                     ) : (
                       formatPaise(payment.amount)
                     )}
                   </Td>
-                  <Td>{payment.recordedBy ?? "—"}</Td>
-                  <Td>
+                  <Td label="Recorded by">{payment.recordedBy ?? "—"}</Td>
+                  <Td phone="actions">
                     {payment.voidedAt ? (
                       <span className="text-xs whitespace-normal">
                         {payment.cheque?.bounced ? "Bounced" : "Void"}: {payment.voidReason}

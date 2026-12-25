@@ -41,7 +41,7 @@ export function ResidentFees({
 
   return (
     <div className="space-y-5">
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
         <div>
           <dt className="text-sm text-slate-500">Outstanding</dt>
           <dd className="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
@@ -96,11 +96,17 @@ export function ResidentFees({
                 key={invoice.id}
                 className={invoice.status === "void" ? "text-slate-400" : undefined}
               >
-                <Td>{formatMonth(invoice.periodMonth)}</Td>
-                <Td className="text-right tabular-nums">{formatPaise(invoice.amount)}</Td>
-                <Td className="text-right tabular-nums">{formatPaise(invoice.paid)}</Td>
-                <Td className="text-right tabular-nums">{formatPaise(invoice.balance)}</Td>
-                <Td>
+                <Td phone="title">{formatMonth(invoice.periodMonth)}</Td>
+                <Td label="Amount" className="text-right tabular-nums">
+                  {formatPaise(invoice.amount)}
+                </Td>
+                <Td label="Paid" className="text-right tabular-nums">
+                  {formatPaise(invoice.paid)}
+                </Td>
+                <Td label="Balance" className="text-right tabular-nums">
+                  {formatPaise(invoice.balance)}
+                </Td>
+                <Td phone="badge">
                   {invoice.dueStatus ? (
                     <Badge tone={DUE_STATUS_TONES[invoice.dueStatus]}>
                       {DUE_STATUS_LABELS[invoice.dueStatus]}
@@ -109,7 +115,7 @@ export function ResidentFees({
                     <Badge tone="neutral">Void</Badge>
                   )}
                 </Td>
-                <Td>
+                <Td phone="actions">
                   <Link
                     href={`/fees/${invoice.id}`}
                     className="font-medium text-brand-700 hover:underline"

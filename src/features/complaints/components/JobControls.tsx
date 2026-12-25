@@ -154,7 +154,7 @@ export function JobPhotoUpload({ token }: { token: string }) {
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => void shrinkInputFiles(event.currentTarget)}
         capture="environment"
-        hint="JPG, PNG or WebP, up to 5 MB."
+        hint="JPG, PNG or WebP. Large photos are made smaller for you."
         error={state.fieldErrors.file?.[0]}
       />
       {state.status === "success" && (

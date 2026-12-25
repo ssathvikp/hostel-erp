@@ -176,8 +176,9 @@ test("the occupancy view shows each floor and allocates from a vacant bed", asyn
   // The room list carries the same numbers.
   await page.goto("/rooms");
   const row = inMain(page).getByRole("row", { name: /^201/ });
-  await expect(row.getByRole("cell").nth(4)).toHaveText("1");
-  await expect(row.getByRole("cell").nth(5)).toHaveText("0");
+  // By column, not position: phones leave "Occupied" off the card.
+  await expect(row.locator('[data-label="Occupied"]')).toHaveText("1");
+  await expect(row.locator('[data-label="Vacant"]')).toHaveText("0");
   await expectNoSidewaysScroll(page);
 
   await page.goto(`/rooms/${rooms["101"].id}`);
