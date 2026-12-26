@@ -120,6 +120,17 @@ export interface StaffQuestion {
   roomNumber: string | null;
 }
 
+/** Questions nobody has answered yet. */
+export async function countWaitingQuestions(supabase: Supabase, hostelId: string) {
+  const { count, error } = await supabase
+    .from("resident_queries")
+    .select("id", { count: "exact", head: true })
+    .eq("hostel_id", hostelId)
+    .is("answer", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /** Residents' questions for staff; null when the page is past the end. */
 export async function getQuestions(
   supabase: Supabase,

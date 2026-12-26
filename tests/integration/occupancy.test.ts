@@ -259,3 +259,59 @@ describe("occupancy at scale", () => {
     expect(best).toBeLessThan(1500);
   });
 });
+
+it("keeps the dashboard, occupancy and room lists agreeing as people come and go", async () => {
+  const owner = await createUser();
+  const hostelId = (await createHostel(owner.id)).id;
+  const first = await insertRoom(hostelId, "A1", 1, 2);
+  const second = await insertRoom(hostelId, "B1", 2, 3);
+  const { data: resident } = await admin
+    .from("residents")
+    .insert(residentRow(hostelId))
+    .select("id")
+    .single();
+
+  // What each page reads: dashboard, occupancy (by floor), rooms.
+  const occupied = async () => {
+    const [hostel, floors, rooms] = await Promise.all([
+      owner.client.from("hostel_occupancy").select("occupied_beds").eq("hostel_id", hostelId),
+      owner.client.from("floor_occupancy").select("floor, occupied_beds").eq("hostel_id", hostelId),
+      owner.client
+        .from("room_inventory")
+        .select("room_number, occupied_beds")
+        .eq("hostel_id", hostelId),
+    ]);
+    const sum = (rows: { occupied_beds: number | null }[] | null) =>
+      rows!.reduce((total, row) => total + (row.occupied_beds ?? 0), 0);
+    expect(sum(floors.data)).toBe(sum(hostel.data));
+    expect(sum(rooms.data)).toBe(sum(hostel.data));
+    return Object.fromEntries(rooms.data!.map((row) => [row.room_number, row.occupied_beds]));
+  };
+  expect(await occupied()).toEqual({ A1: 0, B1: 0 });
+
+  const moveIn = await owner.client.rpc("allocate_bed", {
+    p_resident_id: resident!.id,
+    p_bed_id: first.beds[0],
+    p_start_date: daysFromToday(-5),
+    p_rent_override: 500000,
+  });
+  expect(moveIn.error).toBeNull();
+  expect(await occupied()).toEqual({ A1: 1, B1: 0 });
+
+  const change = await owner.client.rpc("transfer_allocation", {
+    p_allocation_id: moveIn.data!,
+    p_new_bed_id: second.beds[0],
+    p_move_date: daysFromToday(-3),
+    p_rent_override: 500000,
+  });
+  expect(change.error).toBeNull();
+  expect(await occupied()).toEqual({ A1: 0, B1: 1 });
+
+  const { error } = await owner.client.rpc("vacate_allocation", {
+    p_allocation_id: change.data!,
+    p_move_out_date: daysFromToday(-1),
+    p_reason: "moved_out",
+  });
+  expect(error).toBeNull();
+  expect(await occupied()).toEqual({ A1: 0, B1: 0 });
+});

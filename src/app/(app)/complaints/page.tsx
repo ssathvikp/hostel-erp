@@ -37,7 +37,7 @@ function parseFilters(params: SearchParams): Filters {
   const age = Number(single(params.age));
   const page = Number(single(params.page));
   return {
-    status: status === "all" || isComplaintStatus(status) ? status : "active",
+    status: status === "all" || status === "new" || isComplaintStatus(status) ? status : "active",
     categoryId: id(single(params.category)),
     priority: isPriority(priority) ? priority : null,
     roomId: id(single(params.room)),

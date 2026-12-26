@@ -6,11 +6,16 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert, buttonClass } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import {
+  AttentionSection,
   KpiSection,
   TrendSection,
   WorkQueueSection,
 } from "@/features/dashboard/components/Sections";
-import { KpiSkeleton, PanelSkeleton } from "@/features/dashboard/components/Skeletons";
+import {
+  AttentionSkeleton,
+  KpiSkeleton,
+  PanelSkeleton,
+} from "@/features/dashboard/components/Skeletons";
 import { parseRange } from "@/features/dashboard/range";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { todayIst } from "@/lib/validation";
@@ -46,13 +51,19 @@ export default async function DashboardPage({
         </Alert>
       )}
 
+      <div className="mb-6">
+        <Suspense fallback={<AttentionSkeleton />}>
+          <AttentionSection hostelId={hostel.id} today={today} />
+        </Suspense>
+      </div>
+
       {/* The day's jobs, one tap away on a phone; the sidebar covers larger screens. */}
       <nav aria-label="Quick actions" className="mb-4 md:hidden">
         <ul className="grid grid-cols-2 gap-2">
           {[
             { href: "/fees?status=overdue", label: "Collect dues" },
             { href: "/residents/new", label: "New resident" },
-            { href: "/complaints/new", label: "New complaint" },
+            { href: "/messages", label: "Message residents" },
             { href: "/visitors", label: "Visitor at the gate" },
           ].map((item) => (
             <li key={item.href}>

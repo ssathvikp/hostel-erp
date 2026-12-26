@@ -1,7 +1,14 @@
 import Link from "next/link";
 
-import { getComplaintCounts } from "@/features/complaints/queries";
+import {
+  countOverdueComplaints,
+  getComplaintCounts,
+  getNewComplaints,
+} from "@/features/complaints/queries";
 import { getHostelOccupancy, occupancyPercent } from "@/features/occupancy/queries";
+import { countWaitingQuestions } from "@/features/resident-home/queries";
+import { getAttendanceSheet } from "@/features/staff-attendance/queries";
+import { countWaitingClaims } from "@/features/upi/queries";
 import { formatPaise } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,7 +19,7 @@ import {
   getRecentActivity,
 } from "../queries";
 import type { DashboardRange } from "../range";
-import { ActivityPanel, ComplaintsPanel, OverduePanel, Panel } from "./Panels";
+import { ActivityPanel, ComplaintsPanel, OverduePanel, Panel, timeAgo } from "./Panels";
 import { TrendChart } from "./TrendChart";
 
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -47,6 +54,96 @@ function Tile({
         <dl className={box}>{body}</dl>
       )}
     </div>
+  );
+}
+
+const NEWEST_SHOWN = 3;
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * What is waiting for the owner or staff, and nothing else. Each line opens
+ * the list it counts.
+ */
+export async function AttentionSection({ hostelId, today }: { hostelId: string; today: string }) {
+  const supabase = await createClient();
+  const [claims, complaints, late, questions, attendance] = await Promise.all([
+    countWaitingClaims(supabase, hostelId),
+    getNewComplaints(supabase, hostelId, NEWEST_SHOWN),
+    countOverdueComplaints(supabase, hostelId),
+    countWaitingQuestions(supabase, hostelId),
+    getAttendanceSheet(supabase, hostelId, today),
+  ]);
+  const unmarked = attendance.length > 0 && attendance.every((row) => row.status === null);
+  const now = new Date();
+  const lines = [
+    claims > 0 && {
+      label: count(claims, "UPI payment to confirm", "UPI payments to confirm"),
+      href: "/fees/upi",
+    },
+    complaints.total > 0 && {
+      label: count(complaints.total, "new complaint", "new complaints"),
+      href: "/complaints?status=new",
+      newest: complaints.rows,
+    },
+    late > 0 && {
+      label: count(late, "complaint past its target", "complaints past their target"),
+      href: "/complaints?overdue=1",
+      alert: true,
+    },
+    questions > 0 && {
+      label: count(questions, "question from residents", "questions from residents"),
+      href: "/questions",
+    },
+    unmarked && { label: "Staff attendance not marked today", href: "/staff-attendance" },
+  ].filter((line) => line !== false);
+
+  return (
+    <section aria-labelledby="attention-heading">
+      <h2 id="attention-heading" className="mb-2 text-sm font-medium text-slate-600">
+        Needs you today
+      </h2>
+      {lines.length === 0 ? (
+        <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-xs">
+          Nothing is waiting.
+        </p>
+      ) : (
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-xs">
+          {lines.map((line) => (
+            <li key={line.href}>
+              <Link
+                href={line.href}
+                className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm font-medium hover:bg-slate-50 ${
+                  "alert" in line ? "text-red-700" : "text-slate-900"
+                }`}
+              >
+                {line.label}
+                <span aria-hidden="true" className="text-slate-400">
+                  →
+                </span>
+              </Link>
+              {"newest" in line && line.newest && (
+                <ul className="space-y-1 px-4 pb-3 text-xs text-slate-600">
+                  {line.newest.map((complaint) => (
+                    <li key={complaint.id}>
+                      <Link
+                        href={`/complaints/${complaint.id}`}
+                        className="flex justify-between gap-3 rounded py-1 hover:underline"
+                      >
+                        <span className="min-w-0 truncate">
+                          {[complaint.title, complaint.where].filter(Boolean).join(", ")}
+                        </span>
+                        <span className="shrink-0">{timeAgo(complaint.createdAt, now)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

@@ -94,8 +94,8 @@ function toRow(row: ListRow): ComplaintRow {
 }
 
 export interface ComplaintFilters {
-  /** "active" (not resolved or closed), "all", or one status. */
-  status: ComplaintStatus | "active" | "all";
+  /** "active" (not resolved or closed), "new" (open or reopened), "all", or one status. */
+  status: ComplaintStatus | "active" | "new" | "all";
   categoryId: string | null;
   priority: ComplaintPriority | null;
   roomId: string | null;
@@ -108,6 +108,9 @@ export interface ComplaintFilters {
   page: number;
 }
 
+/** Nobody has started on these: just raised, or not fixed after all. */
+const NEW_STATUSES = ["open", "reopened"];
+
 /** One page of complaints, most urgent first; null when past the last page. */
 export async function getComplaints(
   supabase: Supabase,
@@ -119,6 +122,7 @@ export async function getComplaints(
     .select(LIST_COLUMNS, { count: "exact" })
     .eq("hostel_id", hostelId);
   if (filters.status === "active") query = query.not("status", "in", "(resolved,closed)");
+  else if (filters.status === "new") query = query.in("status", NEW_STATUSES);
   else if (filters.status !== "all") query = query.eq("status", filters.status);
   if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
   if (filters.priority) query = query.eq("priority", filters.priority);
@@ -157,6 +161,31 @@ export async function getOpenComplaints(
   const { data, error } = await query.order("created_at", { ascending: false }).limit(20);
   if (error) throw error;
   return (data ?? []).map(toRow);
+}
+
+/** The newest complaints nobody has started on, and how many there are. */
+export async function getNewComplaints(supabase: Supabase, hostelId: string, limit: number) {
+  const { data, count, error } = await supabase
+    .from("complaint_list")
+    .select(LIST_COLUMNS, { count: "exact" })
+    .eq("hostel_id", hostelId)
+    .in("status", NEW_STATUSES)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(limit);
+  if (error) throw error;
+  return { rows: data.map(toRow), total: count ?? 0 };
+}
+
+/** Complaints past their target. */
+export async function countOverdueComplaints(supabase: Supabase, hostelId: string) {
+  const { count, error } = await supabase
+    .from("complaint_list")
+    .select("id", { count: "exact", head: true })
+    .eq("hostel_id", hostelId)
+    .eq("target_state", "overdue");
+  if (error) throw error;
+  return count ?? 0;
 }
 
 /** Counts for the dashboard's work queue. */

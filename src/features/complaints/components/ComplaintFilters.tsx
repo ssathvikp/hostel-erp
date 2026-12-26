@@ -9,6 +9,7 @@ import { COMPLAINT_STATUS_OPTIONS, PRIORITY_OPTIONS } from "../options";
 
 const STATUS_FILTER_OPTIONS: readonly SelectOption[] = [
   { value: "active", label: "Not yet fixed" },
+  { value: "new", label: "New or reopened" },
   ...COMPLAINT_STATUS_OPTIONS,
   { value: "all", label: "All complaints" },
 ];

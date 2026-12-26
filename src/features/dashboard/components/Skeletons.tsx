@@ -37,6 +37,15 @@ export function KpiSkeleton() {
   );
 }
 
+export function AttentionSkeleton() {
+  return (
+    <div role="status" aria-label="Loading what needs you today">
+      <Block className="mb-2 h-4 w-32" />
+      <Block className="h-14 w-full" />
+    </div>
+  );
+}
+
 export function PanelSkeleton({ height = "h-56" }: { height?: string }) {
   return (
     <div
