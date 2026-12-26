@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Alert, Button, Input, Modal } from "@/components/ui";
 import { formatPaise } from "@/lib/money";
 import { initialFormState } from "@/lib/validation/result";
+import { whatsappLink } from "@/lib/whatsapp";
 
 import {
   connectGateway,
@@ -192,7 +193,7 @@ export function PaymentLinkPanel({
               <CopyButton text={link.shortUrl} label="Copy link" />
               {residentPhone && (
                 <a
-                  href={`https://wa.me/91${residentPhone}?text=${encodeURIComponent(message)}`}
+                  href={whatsappLink(message, residentPhone)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex h-8 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"

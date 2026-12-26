@@ -9,6 +9,7 @@ import { shrinkInputFiles } from "@/lib/images/shrink";
 import { COMPLAINT_VIDEO_MAX_BYTES } from "@/lib/complaints/file-type";
 import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
 import { formFailure, initialFormState, type FormState } from "@/lib/validation/result";
+import { whatsappLink } from "@/lib/whatsapp";
 import { COMPLAINT_NEXT_STATUSES, type ComplaintPriority, type ComplaintStatus } from "@/types";
 
 import {
@@ -348,7 +349,7 @@ export function JobLinkPanel({
             </Button>
             {workerPhone && (
               <a
-                href={`https://wa.me/91${workerPhone}?text=${encodeURIComponent(message)}`}
+                href={whatsappLink(message, workerPhone)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"

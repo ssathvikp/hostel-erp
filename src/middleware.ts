@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/complaints",
   "/questions",
   "/notices",
+  "/messages",
   "/expenses",
   "/visitors",
   "/mess",

@@ -10,7 +10,14 @@ import { pinNotice, postNotice, removeNotice } from "../actions";
 import { NOTICE_KIND_OPTIONS } from "../options";
 
 /** Posts to the board: a message, a photo or PDF, or both. */
-export function NoticeForm({ today }: { today: string }) {
+export function NoticeForm({
+  today,
+  draft,
+}: {
+  today: string;
+  /** Text to start from, written on the messages page. */
+  draft?: { title: string; body: string } | null;
+}) {
   const [state, action, pending] = useActionState(postNotice, initialFormState);
   return (
     <form key={state.id} action={action} noValidate className="space-y-4">
@@ -23,7 +30,7 @@ export function NoticeForm({ today }: { today: string }) {
           label="What is it?"
           required
           options={NOTICE_KIND_OPTIONS}
-          defaultValue={state.values?.kind || "menu"}
+          defaultValue={state.values?.kind || (draft ? "notice" : "menu")}
           error={state.fieldErrors.kind?.[0]}
         />
         <Input
@@ -32,7 +39,7 @@ export function NoticeForm({ today }: { today: string }) {
           required
           maxLength={120}
           placeholder="This week's food menu"
-          defaultValue={state.values?.title ?? ""}
+          defaultValue={state.values?.title ?? draft?.title ?? ""}
           error={state.fieldErrors.title?.[0]}
         />
       </div>
@@ -42,7 +49,7 @@ export function NoticeForm({ today }: { today: string }) {
         label="Message"
         rows={5}
         maxLength={4000}
-        defaultValue={state.values?.body ?? ""}
+        defaultValue={state.values?.body ?? draft?.body ?? ""}
         hint="Line breaks are kept, so a menu can go one meal to a line."
         error={state.fieldErrors.body?.[0]}
       />

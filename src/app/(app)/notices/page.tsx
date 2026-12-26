@@ -6,9 +6,11 @@ import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NoticeControls, NoticeForm } from "@/features/notices/components/NoticeForms";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
 import { getNotices } from "@/features/notices/queries";
+import { getMessage } from "@/features/resident-messages/queries";
+import { canGoToEveryone, renderMessage } from "@/features/resident-messages/render";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { createClient } from "@/lib/supabase/server";
-import { todayIst } from "@/lib/validation";
+import { todayIst, uuid } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Notice board" };
 
@@ -16,10 +18,24 @@ const at = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "As
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
 /** What residents see on their page. Owners post; staff can read it. */
-export default async function NoticesPage() {
+export default async function NoticesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { user, hostel } = await requireActiveHostel();
-  const notices = await getNotices(await createClient(), hostel.id);
+  const supabase = await createClient();
   const isOwner = user.role === "owner";
+  // From the messages page: only its id is in the address, never the text.
+  const messageId = uuid("Message").safeParse((await searchParams).message);
+  const [notices, message] = await Promise.all([
+    getNotices(supabase, hostel.id),
+    isOwner && messageId.success ? getMessage(supabase, hostel.id, messageId.data) : null,
+  ]);
+  const draft =
+    message && canGoToEveryone(message)
+      ? { title: message.title, body: renderMessage(message.body, hostel.name) }
+      : null;
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -36,7 +52,7 @@ export default async function NoticesPage() {
           <h2 id="post-heading" className="mb-4 text-base font-semibold text-slate-900">
             Post something
           </h2>
-          <NoticeForm today={todayIst()} />
+          <NoticeForm today={todayIst()} draft={draft} />
         </section>
       )}
 

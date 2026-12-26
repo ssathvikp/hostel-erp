@@ -3610,6 +3610,105 @@ export type Database = {
           },
         ];
       };
+      resident_message_recipients: {
+        Row: {
+          hostel_id: string;
+          message_id: string;
+          opened_at: string | null;
+          opened_by_name: string | null;
+          resident_id: string;
+          skipped_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          hostel_id: string;
+          message_id: string;
+          opened_at?: string | null;
+          opened_by_name?: string | null;
+          resident_id: string;
+          skipped_at?: string | null;
+        };
+        Update: {
+          hostel_id?: string;
+          message_id?: string;
+          opened_at?: string | null;
+          opened_by_name?: string | null;
+          resident_id?: string;
+          skipped_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_message_recipients_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resident_message_recipients_message_fkey";
+            columns: ["hostel_id", "message_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_messages";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_message_recipients_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "resident_message_recipients_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
+      resident_messages: {
+        Row: {
+          audience: string;
+          audience_value: string | null;
+          body: string;
+          created_at: string;
+          created_by_name: string | null;
+          hostel_id: string;
+          id: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          audience_value?: string | null;
+          body: string;
+          created_at?: string;
+          created_by_name?: string | null;
+          hostel_id: string;
+          id?: string;
+          title: string;
+        };
+        Update: {
+          audience?: string;
+          audience_value?: string | null;
+          body?: string;
+          created_at?: string;
+          created_by_name?: string | null;
+          hostel_id?: string;
+          id?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resident_messages_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       resident_queries: {
         Row: {
           answer: string | null;
@@ -5476,6 +5575,16 @@ export type Database = {
       };
       create_due_maintenance: { Args: { p_hostel_id: string }; Returns: number };
       create_job_link: { Args: { p_complaint_id: string }; Returns: string };
+      create_resident_message: {
+        Args: {
+          p_audience: string;
+          p_body: string;
+          p_hostel_id: string;
+          p_title: string;
+          p_value?: string;
+        };
+        Returns: string;
+      };
       create_rooms_bulk: {
         Args: {
           p_capacity: number;
@@ -5561,6 +5670,10 @@ export type Database = {
         Args: { p_ate: string[]; p_day: string; p_hostel_id: string; p_meal: string };
         Returns: number;
       };
+      mark_message_recipient: {
+        Args: { p_message_id: string; p_resident_id: string; p_state: string };
+        Returns: undefined;
+      };
       mark_night: {
         Args: { p_hostel_id: string; p_marks: Json; p_night: string };
         Returns: number;
@@ -5584,6 +5697,19 @@ export type Database = {
           resident_id: string;
           room_number: string;
           status: string;
+        }[];
+      };
+      message_audience: {
+        Args: { p_audience?: string; p_hostel_id: string; p_value?: string };
+        Returns: {
+          floor: number;
+          full_name: string;
+          has_phone: boolean;
+          overdue: boolean;
+          owed: number;
+          resident_id: string;
+          room_id: string;
+          room_number: string;
         }[];
       };
       missing_meter_readings: {
@@ -5746,6 +5872,33 @@ export type Database = {
         Returns: undefined;
       };
       resident_link: { Args: { p_regenerate?: boolean; p_resident_id: string }; Returns: string };
+      resident_message_list: {
+        Args: { p_hostel_id: string };
+        Returns: {
+          audience: string;
+          created_at: string;
+          created_by_name: string;
+          id: string;
+          opened: number;
+          people: number;
+          title: string;
+        }[];
+      };
+      resident_message_sheet: {
+        Args: { p_message_id: string };
+        Returns: {
+          full_name: string;
+          here: boolean;
+          link_token: string;
+          opened_at: string;
+          opened_by_name: string;
+          owed: number;
+          phone: string;
+          resident_id: string;
+          room_number: string;
+          skipped_at: string;
+        }[];
+      };
       resident_raise_complaint: {
         Args: { p_category_id: string; p_description: string; p_session: string };
         Returns: Json;

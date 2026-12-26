@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { paiseToInput } from "@/lib/money";
 import { initialFormState } from "@/lib/validation/result";
+import { whatsappLink } from "@/lib/whatsapp";
 
 import { cancelInvitation, inviteStaff, saveStaffRecord, setStaffAccess } from "../actions";
 import { STAFF_JOB_OPTIONS } from "../options";
@@ -38,7 +39,7 @@ export function InviteStaffForm({ hostelName }: { hostelName: string }) {
           <div className="flex flex-wrap gap-2">
             <CopyButton text={link} />
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Join ${hostelName} on Hostel ERP: ${link}`)}`}
+              href={whatsappLink(`Join ${hostelName} on Hostel ERP: ${link}`)}
               target="_blank"
               rel="noopener noreferrer"
               className={buttonClass({ variant: "secondary", size: "sm" })}

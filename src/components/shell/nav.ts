@@ -42,6 +42,7 @@ export const NAV_ITEMS: readonly (NavItem | TabItem)[] = [
   },
   { label: "Questions", href: "/questions" },
   { label: "Notice board", href: "/notices" },
+  { label: "Message residents", href: "/messages" },
   { label: "Food", href: "/mess" },
   { label: "Night roll call", href: "/attendance" },
   { label: "Visitors", href: "/visitors" },
