@@ -584,6 +584,12 @@ export function BillingSettingsForm({
     <form key={state.id} action={formAction} noValidate className="space-y-4">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
+      <Checkbox
+        id="free_for_all"
+        label="Hostel ERP is free for everyone"
+        defaultChecked={state.values ? state.values.free_for_all === "on" : settings.free_for_all}
+        hint="While ticked: no trial ends, no plan limits, no billing emails, and owners see no prices. Plans already paid through Razorpay are not cancelled. When you untick it, every owner without a paid plan gets a new trial of the length below."
+      />
       <div className="grid gap-4 sm:grid-cols-3">
         <Input
           id="trial_days"

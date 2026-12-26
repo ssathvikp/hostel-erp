@@ -165,13 +165,23 @@ export default async function BillingPage() {
     <div className="space-y-8">
       <PageHeader
         title="Billing"
-        description="Your Hostel ERP plan, what it costs and your invoices. Prices exclude GST."
+        description={
+          overview.free
+            ? undefined
+            : "Your Hostel ERP plan, what it costs and your invoices. Prices exclude GST."
+        }
       />
-      <StatusSummary overview={overview} />
+      {overview.free && (
+        <Alert tone="info">
+          Hostel ERP is free at the moment. There is nothing to pay.
+          {paid && !s.cancel_at_period_end && " Cancel your plan below so that it is not renewed."}
+        </Alert>
+      )}
+      {(!overview.free || paid) && <StatusSummary overview={overview} />}
 
       {paid && !s.cancel_at_period_end ? (
         <>
-          <ChangePlan overview={overview} gatewayReady={gatewayReady} />
+          {!overview.free && <ChangePlan overview={overview} gatewayReady={gatewayReady} />}
           <div className="flex flex-wrap items-center gap-3">
             <CancelPlan periodEnd={s.current_period_end} />
             <p className="text-sm text-slate-600">
@@ -181,80 +191,85 @@ export default async function BillingPage() {
           </div>
         </>
       ) : (
+        !overview.free &&
         !(s.complimentary && s.can_write) && (
           <PlanPicker overview={overview} gatewayReady={gatewayReady} />
         )
       )}
 
-      <section aria-labelledby="details-heading" className="space-y-3">
-        <div>
-          <h2 id="details-heading" className="text-lg font-semibold text-slate-900">
-            Billing details
+      {!overview.free && (
+        <section aria-labelledby="details-heading" className="space-y-3">
+          <div>
+            <h2 id="details-heading" className="text-lg font-semibold text-slate-900">
+              Billing details
+            </h2>
+            <p className="text-sm text-slate-600">
+              Shown on your tax invoices. Add your GSTIN to claim input tax credit.
+            </p>
+          </div>
+          <BillingProfileForm profile={overview.profile} />
+        </section>
+      )}
+
+      {(!overview.free || overview.invoices.length > 0) && (
+        <section aria-labelledby="invoices-heading" className="space-y-3">
+          <h2 id="invoices-heading" className="text-lg font-semibold text-slate-900">
+            Invoices
           </h2>
-          <p className="text-sm text-slate-600">
-            Shown on your tax invoices. Add your GSTIN to claim input tax credit.
-          </p>
-        </div>
-        <BillingProfileForm profile={overview.profile} />
-      </section>
+          {overview.invoices.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              No invoices yet. One is issued for every payment.
+            </p>
+          ) : (
+            <Table caption="Invoices">
+              <THead>
+                <tr>
+                  <Th>Number</Th>
+                  <Th>Date</Th>
+                  <Th>Description</Th>
+                  <Th className="text-right">Amount</Th>
+                  <Th>
+                    <span className="sr-only">Download</span>
+                  </Th>
+                </tr>
+              </THead>
+              <TBody>
+                {overview.invoices.map((invoice) => (
+                  <Tr key={invoice.id}>
+                    <Td label="Number" className="font-mono">
+                      {invoice.number}
+                      {invoice.kind === "credit_note" && (
+                        <span className="ml-2">
+                          <Badge>Credit note</Badge>
+                        </span>
+                      )}
+                    </Td>
+                    <Td label="Date">{day.format(new Date(invoice.issued_at))}</Td>
+                    <Td phone="title" className="whitespace-normal">
+                      {invoice.description}
+                    </Td>
+                    <Td label="Amount" className="text-right tabular-nums">
+                      {invoice.kind === "credit_note" ? "−" : ""}
+                      {formatPaise(invoice.total)}
+                    </Td>
+                    <Td phone="actions" className="text-right">
+                      <Link
+                        href={`/settings/billing/invoices/${invoice.id}`}
+                        className="font-medium text-brand-700 hover:underline"
+                        aria-label={`View or download ${invoice.number}`}
+                      >
+                        View / PDF
+                      </Link>
+                    </Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </section>
+      )}
 
-      <section aria-labelledby="invoices-heading" className="space-y-3">
-        <h2 id="invoices-heading" className="text-lg font-semibold text-slate-900">
-          Invoices
-        </h2>
-        {overview.invoices.length === 0 ? (
-          <p className="text-sm text-slate-600">
-            No invoices yet. One is issued for every payment.
-          </p>
-        ) : (
-          <Table caption="Invoices">
-            <THead>
-              <tr>
-                <Th>Number</Th>
-                <Th>Date</Th>
-                <Th>Description</Th>
-                <Th className="text-right">Amount</Th>
-                <Th>
-                  <span className="sr-only">Download</span>
-                </Th>
-              </tr>
-            </THead>
-            <TBody>
-              {overview.invoices.map((invoice) => (
-                <Tr key={invoice.id}>
-                  <Td label="Number" className="font-mono">
-                    {invoice.number}
-                    {invoice.kind === "credit_note" && (
-                      <span className="ml-2">
-                        <Badge>Credit note</Badge>
-                      </span>
-                    )}
-                  </Td>
-                  <Td label="Date">{day.format(new Date(invoice.issued_at))}</Td>
-                  <Td phone="title" className="whitespace-normal">
-                    {invoice.description}
-                  </Td>
-                  <Td label="Amount" className="text-right tabular-nums">
-                    {invoice.kind === "credit_note" ? "−" : ""}
-                    {formatPaise(invoice.total)}
-                  </Td>
-                  <Td phone="actions" className="text-right">
-                    <Link
-                      href={`/settings/billing/invoices/${invoice.id}`}
-                      className="font-medium text-brand-700 hover:underline"
-                      aria-label={`View or download ${invoice.number}`}
-                    >
-                      View / PDF
-                    </Link>
-                  </Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-        )}
-      </section>
-
-      {overview.history.length > 0 && (
+      {!overview.free && overview.history.length > 0 && (
         <section aria-labelledby="history-heading" className="space-y-3">
           <h2 id="history-heading" className="text-lg font-semibold text-slate-900">
             History

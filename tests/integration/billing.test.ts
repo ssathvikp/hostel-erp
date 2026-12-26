@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { TERMS_VERSION } from "@/lib/legal";
 
+import { setFreeForAll } from "../support/billing";
 import { connectToDatabase } from "../support/db";
 import { residentRow } from "../support/residents";
 import { createUserFactory, type TestUser } from "../support/supabase";
@@ -21,7 +22,10 @@ const PERMISSION_DENIED = "42501";
 const { admin, createUser, createHostel, cleanup } = createUserFactory();
 const sql = connectToDatabase();
 
+let wasFree: boolean;
+
 afterAll(async () => {
+  await setFreeForAll(admin, wasFree);
   await cleanup();
   await sql.end();
 });
@@ -29,6 +33,8 @@ afterAll(async () => {
 let platformAdmin: TestUser;
 
 beforeAll(async () => {
+  // These rules apply only while Hostel ERP charges.
+  wasFree = await setFreeForAll(admin, false);
   platformAdmin = await createUser({ profile: { role: "platform_admin" } });
   await enrolTotp(platformAdmin.client);
 });

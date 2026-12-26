@@ -13,7 +13,8 @@ const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "A
  * The account's billing state, shown above every app page (E14-T3, T9):
  * days left in the trial, a failed payment, or why the account is
  * read-only and how to restore it. Owners get the link to billing; staff
- * are told to ask the owner. Nothing shows for a paid, healthy account.
+ * are told to ask the owner. Nothing shows for a paid, healthy account, or
+ * while Hostel ERP is free for everyone.
  */
 export function AccountBanner({
   state,
@@ -22,7 +23,7 @@ export function AccountBanner({
   state: AccountState | null;
   isOwner: boolean;
 }) {
-  if (!state) return null;
+  if (!state || state.free) return null;
 
   let tone: "info" | "warning" | "critical";
   let message: ReactNode;

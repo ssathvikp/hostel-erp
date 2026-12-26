@@ -402,6 +402,7 @@ export async function saveBillingSettings(
     "seller_state_code",
     "seller_email",
     "terms_version",
+    "free_for_all",
   ];
   const values = formValues(formData, names);
   const denied = await guard();
@@ -409,13 +410,19 @@ export async function saveBillingSettings(
   const parsed = validateFormData(settingsSchema, formData);
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
   const { gst_rate, ...rest } = parsed.data;
+  // An unticked box is not sent at all, so it must be read as "no".
+  const free = formData.get("free_for_all") === "on";
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_save_billing_settings", {
-    p_settings: { ...rest, gst_rate_bps: Math.round(gst_rate * 100) },
+    p_settings: { ...rest, gst_rate_bps: Math.round(gst_rate * 100), free_for_all: free },
   });
   if (error) return failure("saveBillingSettings", error, values);
 
   revalidatePath("/admin/billing");
-  return formSuccess("Billing settings saved.");
+  return formSuccess(
+    free
+      ? "Billing settings saved. Hostel ERP is free for everyone."
+      : "Billing settings saved. Owners are on trials and paid plans.",
+  );
 }

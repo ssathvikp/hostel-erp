@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { setFreeForAll } from "../support/billing";
 import { connectToDatabase } from "../support/db";
 import { daysFromToday, feeFixtures, monthStart } from "../support/fees";
 import { residentRow } from "../support/residents";
@@ -232,6 +233,7 @@ describe("erasing a resident who reported problems", () => {
       .select("trial_ends_at")
       .eq("owner_id", owner.id)
       .single();
+    const wasFree = await setFreeForAll(admin, false);
     await ended(new Date(Date.now() - 3_600_000));
     try {
       const write = await owner.client.from("hostels").update({ floors: 4 }).eq("id", hostelId);
@@ -242,6 +244,7 @@ describe("erasing a resident who reported problems", () => {
       });
       expect(error).toBeNull();
     } finally {
+      await setFreeForAll(admin, wasFree);
       await ended(before?.trial_ends_at ? new Date(before.trial_ends_at) : null);
     }
 

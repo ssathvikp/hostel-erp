@@ -35,6 +35,11 @@ export default function TermsPage() {
       </ul>
 
       <h2>3. Free trial, plans and payment</h2>
+      <p>
+        Hostel ERP can be offered free of charge to everyone for a time. While it is, you pay
+        nothing, we take no payment details, and the rest of this section and section 4 do not
+        apply. You get a new free trial before anything is charged again.
+      </p>
       <ul>
         <li>
           New accounts get a free trial with full features. No payment details are needed for the

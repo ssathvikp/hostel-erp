@@ -486,6 +486,7 @@ export type Database = {
       };
       billing_settings: {
         Row: {
+          free_for_all: boolean;
           grace_days: number;
           gst_rate_bps: number;
           id: boolean;
@@ -502,6 +503,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          free_for_all?: boolean;
           grace_days?: number;
           gst_rate_bps?: number;
           id?: boolean;
@@ -517,6 +519,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          free_for_all?: boolean;
           grace_days?: number;
           gst_rate_bps?: number;
           id?: boolean;

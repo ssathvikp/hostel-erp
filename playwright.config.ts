@@ -16,6 +16,8 @@ const ORIGIN = `http://localhost:${PORT}`;
  */
 export default defineConfig({
   testDir: "tests/e2e",
+  // Turns charging on for the run, because billing.spec.ts tests it.
+  globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: false,
   // Each worker drives a browser against one shared production server; past
   // about four, a laptop runs out of headroom and form submits time out.
@@ -31,8 +33,16 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", testIgnore: /free\.spec/, use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile", testIgnore: /free\.spec/, use: { ...devices["Pixel 7"] } },
+    // "Free for everyone" is one switch for the whole database, so these run
+    // alone, after everything that needs it off.
+    {
+      name: "free",
+      testMatch: /free\.spec/,
+      dependencies: ["desktop", "mobile"],
+      use: { ...devices["Pixel 7"] },
+    },
   ],
   webServer: {
     // CI builds in an earlier step; locally, build first so tests see current code.

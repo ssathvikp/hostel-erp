@@ -106,13 +106,14 @@ export interface BillingSettings {
   seller_state_code: string | null;
   seller_email: string | null;
   terms_version: string;
+  free_for_all: boolean;
 }
 
 export async function getBillingSettings(supabase: Supabase): Promise<BillingSettings> {
   const { data, error } = await supabase
     .from("billing_settings")
     .select(
-      "trial_days, trial_plan_code, grace_days, gst_rate_bps, sac_code, seller_legal_name, seller_address, seller_gstin, seller_state_code, seller_email, terms_version",
+      "trial_days, trial_plan_code, grace_days, gst_rate_bps, sac_code, seller_legal_name, seller_address, seller_gstin, seller_state_code, seller_email, terms_version, free_for_all",
     )
     .single();
   if (error) throw error;

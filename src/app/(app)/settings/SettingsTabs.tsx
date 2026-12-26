@@ -16,21 +16,23 @@ const TABS = [
   { href: "/settings/payments", label: "Online payments" },
 ] as const;
 
-/** Staff accounts and pay, bulk import and billing (E14-T8) are the owner's alone. */
+/** Staff accounts and pay, and bulk import, are the owner's alone. */
 const OWNER_TABS = [
   { href: "/settings/staff", label: "Staff" },
   { href: "/settings/import", label: "Import" },
-  { href: "/settings/billing", label: "Billing" },
 ] as const;
 
-export function SettingsTabs({ isOwner }: { isOwner: boolean }) {
+/** The owner's too (E14-T8), and only while there is something to pay. */
+const BILLING_TAB = { href: "/settings/billing", label: "Billing" } as const;
+
+export function SettingsTabs({ isOwner, showBilling }: { isOwner: boolean; showBilling: boolean }) {
   const pathname = usePathname();
   const current = useRef<HTMLAnchorElement>(null);
   // On a phone the tabs scroll sideways: keep the open one in view.
   useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [pathname]);
-  const tabs = isOwner ? [...TABS, ...OWNER_TABS] : TABS;
+  const tabs = [...TABS, ...(isOwner ? OWNER_TABS : []), ...(showBilling ? [BILLING_TAB] : [])];
   return (
     <nav
       aria-label="Settings sections"

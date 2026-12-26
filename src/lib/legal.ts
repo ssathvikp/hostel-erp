@@ -13,7 +13,7 @@
  * and billing_settings.terms_version (admins: /admin/billing), so the
  * database keeps recording acceptances.
  */
-export const TERMS_VERSION = "2026-10-16";
+export const TERMS_VERSION = "2026-12-27";
 
 /**
  * The version of the residents' privacy notice (/legal/residents). Each

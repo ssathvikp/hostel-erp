@@ -24,6 +24,7 @@ import {
 } from "@/lib/validation";
 
 import { ensureGatewayPlan, startGatewayCheckout, type CheckoutNeed } from "./gateway";
+import { isFreeForAll } from "./queries";
 
 /**
  * The owner's billing actions (E14-T5, T8). Only owners reach them; the
@@ -109,10 +110,13 @@ export async function startCheckout(_previous: FormState, formData: FormData): P
   const parsed = validateFormData(checkoutSchema, formData);
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
 
+  const supabase = await createClient();
+  if (await isFreeForAll(supabase)) {
+    return formFailure("Hostel ERP is free at the moment. There is nothing to pay.", values);
+  }
   const gateway = billingGateway();
   if (!gateway) return formFailure(NOT_SET_UP, values);
 
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("billing_prepare_checkout", {
     p_plan_code: parsed.data.plan,
     p_interval: parsed.data.interval,

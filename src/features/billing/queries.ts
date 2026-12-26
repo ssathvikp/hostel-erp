@@ -67,6 +67,8 @@ export interface BillingOverview {
   plans: PlanOffer[];
   gst_rate_bps: number;
   grace_days: number;
+  /** Hostel ERP is free for everyone at the moment: nothing is owed. */
+  free: boolean;
   profile: {
     legal_name: string;
     gstin: string | null;
@@ -102,6 +104,8 @@ export async function getBillingOverview(supabase: Client): Promise<BillingOverv
 export interface AccountState {
   status: SubscriptionStatus;
   can_write: boolean;
+  /** Hostel ERP is free for everyone at the moment: nothing is owed. */
+  free: boolean;
   plan_code: string;
   plan_name: string;
   trial_ends_at: string | null;
@@ -109,6 +113,13 @@ export interface AccountState {
   cancel_at_period_end: boolean;
   grace_ends_at: string | null;
   complimentary: boolean;
+}
+
+/** Whether nobody pays for Hostel ERP at the moment (the switch in /admin/billing). */
+export async function isFreeForAll(supabase: Client): Promise<boolean> {
+  const { data, error } = await supabase.from("billing_settings").select("free_for_all").single();
+  if (error) throw error;
+  return data.free_for_all;
 }
 
 /** Whether the account behind a hostel can work, for owners and staff alike. */
