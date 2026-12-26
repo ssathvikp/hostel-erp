@@ -50,6 +50,7 @@ import {
   RESIDENT_STATUS_LABELS,
   RESIDENT_STATUS_TONES,
 } from "@/features/residents/options";
+import { getWaitingAmounts } from "@/features/upi/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatMonth } from "@/lib/money";
 import { siteUrl } from "@/lib/payments/config";
@@ -128,6 +129,7 @@ export default async function ResidentPage({
     complaints,
     linkToken,
     consents,
+    upiWaiting,
   ] = await Promise.all([
     supabase.from("residents").select("*").eq("id", id).eq("hostel_id", hostel.id).maybeSingle(),
     supabase
@@ -150,6 +152,7 @@ export default async function ResidentPage({
     getOpenComplaints(supabase, hostel.id, { residentId: id }),
     getResidentLinkToken(supabase, hostel.id, id),
     getConsents(supabase, hostel.id, id),
+    getWaitingAmounts(supabase, hostel.id, [id]),
   ]);
   const monthlyHeads = heads.filter((head) => head.billing === "monthly" && head.active);
   if (error) throw error;
@@ -275,7 +278,11 @@ export default async function ResidentPage({
             <div>
               <h3 className="mb-2 text-sm font-medium text-slate-700">Fees</h3>
               {payable.length > 0 ? (
-                <PaymentDialog residentName={resident.full_name} invoices={payable} />
+                <PaymentDialog
+                  residentName={resident.full_name}
+                  invoices={payable}
+                  upiWaiting={upiWaiting.get(resident.id)}
+                />
               ) : (
                 <p className="text-sm text-slate-600">Nothing is due.</p>
               )}

@@ -1721,6 +1721,31 @@ export type Database = {
           },
         ];
       };
+      file_deletions: {
+        Row: {
+          attempts: number;
+          bucket: string;
+          created_at: string;
+          id: string;
+          path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          bucket: string;
+          created_at?: string;
+          id?: string;
+          path: string;
+        };
+        Update: {
+          attempts?: number;
+          bucket?: string;
+          created_at?: string;
+          id?: string;
+          path?: string;
+        };
+        Relationships: [];
+      };
       gateway_payments: {
         Row: {
           amount: number;
@@ -4359,6 +4384,182 @@ export type Database = {
           },
         ];
       };
+      upi_account_changes: {
+        Row: {
+          action: string;
+          changed_by_name: string | null;
+          created_at: string;
+          hostel_id: string;
+          id: string;
+          new_vpa: string;
+          old_vpa: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          changed_by_name?: string | null;
+          created_at?: string;
+          hostel_id: string;
+          id?: string;
+          new_vpa: string;
+          old_vpa?: string | null;
+        };
+        Update: {
+          action?: string;
+          changed_by_name?: string | null;
+          created_at?: string;
+          hostel_id?: string;
+          id?: string;
+          new_vpa?: string;
+          old_vpa?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "upi_account_changes_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      upi_accounts: {
+        Row: {
+          enabled: boolean;
+          hostel_id: string;
+          payee_name: string;
+          updated_at: string;
+          updated_by_name: string | null;
+          vpa: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled?: boolean;
+          hostel_id: string;
+          payee_name: string;
+          updated_at?: string;
+          updated_by_name?: string | null;
+          vpa: string;
+        };
+        Update: {
+          enabled?: boolean;
+          hostel_id?: string;
+          payee_name?: string;
+          updated_at?: string;
+          updated_by_name?: string | null;
+          vpa?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "upi_accounts_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: true;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      upi_claims: {
+        Row: {
+          amount: number;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decided_by_name: string | null;
+          hostel_id: string;
+          id: string;
+          paid_on: string;
+          payment_id: string | null;
+          proof_path: string | null;
+          proof_sha256: string | null;
+          reference: string;
+          reject_reason: string | null;
+          resident_id: string;
+          status: string;
+          vpa: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_by_name?: string | null;
+          hostel_id: string;
+          id?: string;
+          paid_on: string;
+          payment_id?: string | null;
+          proof_path?: string | null;
+          proof_sha256?: string | null;
+          reference: string;
+          reject_reason?: string | null;
+          resident_id: string;
+          status?: string;
+          vpa: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decided_by_name?: string | null;
+          hostel_id?: string;
+          id?: string;
+          paid_on?: string;
+          payment_id?: string | null;
+          proof_path?: string | null;
+          proof_sha256?: string | null;
+          reference?: string;
+          reject_reason?: string | null;
+          resident_id?: string;
+          status?: string;
+          vpa?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "upi_claims_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "upi_claims_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "upi_claims_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "upi_claims_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "pending_cheques";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "upi_claims_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "upi_claims_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
       vendor_payouts: {
         Row: {
           amount: number;
@@ -5269,6 +5470,10 @@ export type Database = {
         Args: { p_from: string; p_hostel_id: string; p_to: string };
         Returns: Json;
       };
+      confirm_upi_claim: {
+        Args: { p_amount: number; p_claim_id: string; p_paid_on: string; p_reference: string };
+        Returns: Json;
+      };
       create_due_maintenance: { Args: { p_hostel_id: string }; Returns: number };
       create_job_link: { Args: { p_complaint_id: string }; Returns: string };
       create_rooms_bulk: {
@@ -5500,6 +5705,7 @@ export type Database = {
         Args: { p_amount: number; p_mode: string; p_reference?: string; p_resident_id: string };
         Returns: string;
       };
+      reject_upi_claim: { Args: { p_claim_id: string; p_reason: string }; Returns: undefined };
       request_account_closure: { Args: { p_reason?: string }; Returns: string };
       resident_add_attachment: {
         Args: { p_complaint_id: string; p_path: string; p_session: string };
@@ -5511,6 +5717,14 @@ export type Database = {
       resident_home_attach: {
         Args: { p_complaint_id: string; p_path: string; p_token: string };
         Returns: string;
+      };
+      resident_home_claim: {
+        Args: { p_amount: number; p_paid_on: string; p_reference: string; p_token: string };
+        Returns: Json;
+      };
+      resident_home_claim_proof: {
+        Args: { p_claim_id: string; p_path: string; p_sha256: string; p_token: string };
+        Returns: undefined;
       };
       resident_home_complain: {
         Args: { p_category_id: string; p_description: string; p_token: string };
@@ -5593,6 +5807,10 @@ export type Database = {
       };
       set_staff_access: {
         Args: { p_active: boolean; p_hostel_id?: string; p_profile_id: string };
+        Returns: undefined;
+      };
+      set_upi_account: {
+        Args: { p_enabled: boolean; p_hostel_id: string; p_payee_name: string; p_vpa: string };
         Returns: undefined;
       };
       settle_resident: {

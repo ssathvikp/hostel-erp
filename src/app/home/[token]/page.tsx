@@ -19,6 +19,7 @@ import {
   type HomeQuery,
   type ResidentHome,
 } from "@/features/resident-home/queries";
+import { rentDetail, RentPanel } from "@/features/upi/components/RentPanel";
 import { cn } from "@/lib/cn";
 import { addDays, dayLabel, isoWeekday } from "@/lib/days";
 import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
@@ -36,7 +37,7 @@ export const dynamic = "force-dynamic";
 const at = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
-const VIEWS = ["home", "menu", "notices", "complaints", "questions"] as const;
+const VIEWS = ["home", "rent", "menu", "notices", "complaints", "questions"] as const;
 type View = (typeof VIEWS)[number];
 
 const isView = (value: unknown): value is View => VIEWS.includes(value as View);
@@ -171,6 +172,7 @@ function MainMenu({ home, base, token }: { home: ResidentHome; base: string; tok
   const toConfirm = home.complaints.filter((c) => c.status === "resolved").length;
   const waiting = home.queries.filter((q) => !q.answer).length;
   const items: { view: View; label: string; detail: string }[] = [
+    { view: "rent", label: "Rent", detail: rentDetail(home.rent) },
     { view: "menu", label: "Food menu", detail: menuDetail(home, menus[0]?.title) },
     {
       view: "notices",
@@ -255,7 +257,7 @@ export default async function ResidentHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token } = await params;
-  const { view: requested, raised, photos } = await searchParams;
+  const { view: requested, raised, photos, sent, proof } = await searchParams;
   const home = await getResidentHome(token);
 
   if (!home) {
@@ -276,6 +278,7 @@ export default async function ResidentHomePage({
   const base = `/home/${token}`;
   const heading = {
     home: `Hello ${home.resident_name}`,
+    rent: "Rent",
     menu: "Food menu",
     notices: "Notices",
     complaints: "Your complaints",
@@ -298,6 +301,15 @@ export default async function ResidentHomePage({
       </header>
 
       {view === "home" && <MainMenu home={home} base={base} token={token} />}
+      {view === "rent" && (
+        <RentPanel
+          rent={home.rent}
+          token={token}
+          room={`${home.room_number} bed ${home.bed_label}`}
+          sent={sent === "1"}
+          proofLost={proof === "lost"}
+        />
+      )}
       {view === "menu" && (
         <>
           <WeekMenu home={home} token={token} />

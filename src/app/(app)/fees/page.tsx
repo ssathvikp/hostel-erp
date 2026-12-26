@@ -37,6 +37,7 @@ import {
   type FeeListFilters,
   type FeeSort,
 } from "@/features/fees/queries";
+import { countWaitingClaims, getWaitingAmounts } from "@/features/upi/queries";
 import { cn } from "@/lib/cn";
 import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
@@ -81,7 +82,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
   const filters = parseFilters(params);
   const supabase = await createClient();
 
-  const [list, totals, months, rooms, lateFees, unitRate] = await Promise.all([
+  const [list, totals, months, rooms, lateFees, unitRate, upiCount] = await Promise.all([
     getFeeList(supabase, hostel.id, filters),
     getFeeTotals(supabase, hostel.id, filters),
     getBilledMonths(supabase, hostel.id),
@@ -97,6 +98,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     ),
     getLateFeeRule(supabase, hostel.id),
     getElectricityRate(supabase, hostel.id),
+    countWaitingClaims(supabase, hostel.id),
   ]);
 
   const href = (changes: Record<string, string | null>) => {
@@ -114,6 +116,11 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
   if (!list) redirect(href({ page: null }));
   const { rows, total } = list;
+  const upiWaiting = await getWaitingAmounts(
+    supabase,
+    hostel.id,
+    rows.map((row) => row.residentId),
+  );
 
   const isOwner = user.role === "owner";
   const lastPage = Math.max(1, Math.ceil(total / FEE_PAGE_SIZE));
@@ -127,6 +134,12 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         description="Invoices, payments and what is still due."
         actions={
           <>
+            <Link
+              href="/fees/upi"
+              className={buttonClass({ variant: upiCount > 0 ? "primary" : "secondary" })}
+            >
+              {upiCount > 0 ? `UPI to confirm (${upiCount})` : "UPI"}
+            </Link>
             <Link href="/fees/cheques" className={buttonClass({ variant: "secondary" })}>
               Cheques
             </Link>
@@ -316,6 +329,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                                   balance: row.balance - row.pendingCheques,
                                 },
                               ]}
+                              upiWaiting={upiWaiting.get(row.residentId)}
                               triggerLabel="Record"
                               size="sm"
                             />

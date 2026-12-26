@@ -11,6 +11,7 @@ import { DUE_STATUS_LABELS, DUE_STATUS_TONES, PAYMENT_MODE_LABELS } from "@/feat
 import { getInvoice } from "@/features/fees/queries";
 import { PaymentLinkPanel } from "@/features/online-payments/components/OnlinePaymentForms";
 import { getGatewayAccount, getLivePaymentLink } from "@/features/online-payments/queries";
+import { getWaitingAmounts } from "@/features/upi/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatMonth, formatPaise } from "@/lib/money";
 import { qrSvg } from "@/lib/qr";
@@ -38,10 +39,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const payable = invoice.balance - invoice.pendingCheques;
 
   // Online payment (E13-T10): only when the hostel has a gateway switched on.
-  const [account, liveLink] = await Promise.all([
+  const [account, liveLink, upiAmounts] = await Promise.all([
     getGatewayAccount(supabase, hostel.id),
     getLivePaymentLink(supabase, invoice.id),
+    getWaitingAmounts(supabase, hostel.id, [invoice.residentId]),
   ]);
+  const upiWaiting = upiAmounts.get(invoice.residentId) ?? 0;
   const online = invoice.status !== "void" && payable > 0 && account?.enabled;
   const linkView =
     online && liveLink
@@ -89,6 +92,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   <PaymentDialog
                     residentName={invoice.residentName}
                     invoices={[{ id: invoice.id, label: month, balance: payable }]}
+                    upiWaiting={upiWaiting}
                   />
                 )}
               </>
@@ -125,6 +129,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {formatPaise(invoice.pendingCheques)} in cheques is waiting to clear. It counts towards
           the balance once marked cleared.
+        </p>
+      )}
+
+      {upiWaiting > 0 && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {invoice.residentName} says they paid {formatPaise(upiWaiting)} by UPI.{" "}
+          <Link href="/fees/upi" className="font-medium underline">
+            Check it and confirm
+          </Link>
+          .
         </p>
       )}
 

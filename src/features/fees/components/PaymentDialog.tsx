@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
 import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
@@ -26,6 +27,7 @@ export interface PayableInvoice {
 export function PaymentDialog({
   residentName,
   invoices,
+  upiWaiting = 0,
   triggerLabel = "Record payment",
   size = "md",
   variant = "primary",
@@ -33,6 +35,8 @@ export function PaymentDialog({
   residentName: string;
   /** Open invoices, oldest first. The first is preselected. */
   invoices: readonly PayableInvoice[];
+  /** What they say they paid by UPI that nobody has confirmed yet, in paise. */
+  upiWaiting?: number;
   triggerLabel?: string;
   size?: "sm" | "md";
   variant?: "primary" | "secondary";
@@ -85,6 +89,15 @@ export function PaymentDialog({
       >
         <form key={state.id} id={formId} action={action} noValidate className="space-y-4">
           {state.formError && <Alert tone="error">{state.formError}</Alert>}
+          {upiWaiting > 0 && (
+            <Alert tone="warning">
+              {formatPaise(upiWaiting)} by UPI is waiting to be confirmed.{" "}
+              <Link href="/fees/upi" className="font-medium underline">
+                Confirm it there
+              </Link>{" "}
+              instead of recording it again.
+            </Alert>
+          )}
           {invoices.length === 1 ? (
             <>
               <input type="hidden" name="invoice_id" value={selected.id} />

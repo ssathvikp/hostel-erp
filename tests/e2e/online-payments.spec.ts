@@ -149,7 +149,7 @@ test("an owner sees why keys are refused before anything is stored", async ({ pa
   await factory.createHostel(owner.id);
   await signIn(page, owner.email, TEST_PASSWORD);
   await page.goto("/settings/payments");
-  await expect(inMain(page).getByText("Online payments are not connected.")).toBeVisible();
+  await expect(inMain(page).getByText("Razorpay is not connected.")).toBeVisible();
   await page.getByLabel(/^Key id/).fill("not-a-key");
   await page.getByLabel(/^Key secret/).fill("short");
   await page.getByRole("button", { name: "Connect Razorpay" }).click();

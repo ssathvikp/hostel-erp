@@ -9,8 +9,12 @@ import {
   GatewayToggle,
 } from "@/features/online-payments/components/OnlinePaymentForms";
 import { getGatewayAccount } from "@/features/online-payments/queries";
+import { UpiAccountForm } from "@/features/upi/components/UpiAccountForm";
+import { upiLink } from "@/features/upi/link";
+import { getUpiAccount, getUpiChanges } from "@/features/upi/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { canStoreGatewayKeys, siteUrl } from "@/lib/payments/config";
+import { qrSvg } from "@/lib/qr";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Online payments" };
@@ -26,7 +30,17 @@ const EVENTS = ["payment_link.paid", "payment.failed", "refund.processed", "sett
 export default async function OnlinePaymentsPage() {
   const { user, hostel } = await requireActiveHostel();
   const supabase = await createClient();
-  const account = await getGatewayAccount(supabase, hostel.id);
+  const [account, upi, changes] = await Promise.all([
+    getGatewayAccount(supabase, hostel.id),
+    getUpiAccount(supabase, hostel.id),
+    getUpiChanges(supabase, hostel.id),
+  ]);
+  const testCode =
+    upi &&
+    (await qrSvg(
+      upiLink({ vpa: upi.vpa, name: upi.payeeName, amountPaise: 100, note: "Test payment" }),
+      { label: "QR code to pay 1 rupee to this UPI ID" },
+    ));
   const isOwner = user.role === "owner";
   const webhookUrl = account ? `${siteUrl()}/api/webhooks/payments/${account.webhookToken}` : null;
 
@@ -34,9 +48,83 @@ export default async function OnlinePaymentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Online payments"
-        description={`Residents of ${hostel.name} pay rent by UPI, card or netbanking from a link, into your own Razorpay account.`}
+        description={`How residents of ${hostel.name} pay rent online, straight to your own account.`}
       />
 
+      <section
+        aria-labelledby="upi-heading"
+        className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 md:p-5"
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="upi-heading" className="text-base font-semibold text-slate-900">
+              UPI to your own account
+            </h2>
+            {upi && (
+              <Badge tone={upi.enabled ? "success" : "neutral"}>{upi.enabled ? "On" : "Off"}</Badge>
+            )}
+          </div>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">
+            No fee is taken. Residents pay your UPI ID from their own page and send the reference
+            and a screenshot. You check your bank and confirm each one under{" "}
+            <Link href="/fees/upi" className="font-medium text-brand-700 hover:underline">
+              UPI payments
+            </Link>
+            .
+          </p>
+        </div>
+        {!isOwner && (
+          <p className="text-sm text-slate-700">
+            {upi ? (
+              <>
+                {upi.payeeName}, <span className="font-mono">{upi.vpa}</span>. Only the owner can
+                change it.
+              </>
+            ) : (
+              "Not set up. Only the owner can add the UPI ID."
+            )}
+          </p>
+        )}
+        {isOwner && (
+          <div className="grid gap-6 md:grid-cols-[1fr_auto]">
+            <UpiAccountForm account={upi} />
+            {testCode && (
+              <div className="max-w-56 text-sm text-slate-700">
+                <p className="font-medium text-slate-900">Try it with ₹1</p>
+                <div
+                  className="my-2 size-40 *:size-full"
+                  // Inline SVG made on the server by the qrcode library.
+                  dangerouslySetInnerHTML={{ __html: testCode }}
+                />
+                <p>Scan this with your own phone and check that the right name appears.</p>
+              </div>
+            )}
+          </div>
+        )}
+        {changes.length > 0 && (
+          <details className="text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium text-brand-700 md:min-h-0">
+              Changes to the UPI ID
+            </summary>
+            <ul className="mt-2 space-y-2 text-slate-700">
+              {changes.map((change) => (
+                <li key={change.id} className="break-words">
+                  {day.format(new Date(change.created_at))}, {change.changed_by_name ?? "Owner"}:{" "}
+                  {change.action === "turned_on" && "turned on"}
+                  {change.action === "turned_off" && "turned off"}
+                  {change.action === "added" && `added ${change.new_vpa}`}
+                  {change.action === "changed" &&
+                    (change.old_vpa === change.new_vpa
+                      ? "changed the name"
+                      : `changed ${change.old_vpa} to ${change.new_vpa}`)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <h2 className="text-base font-semibold text-slate-900">Automatic, through Razorpay</h2>
       {account ? (
         <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +167,7 @@ export default async function OnlinePaymentsPage() {
         </section>
       ) : (
         <Alert tone="info">
-          Online payments are not connected.{" "}
+          Razorpay is not connected.{" "}
           {isOwner ? "Connect your Razorpay account below." : "Only the owner can connect them."}
         </Alert>
       )}

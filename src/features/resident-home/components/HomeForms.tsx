@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Alert, Button, CopyButton, Modal, Textarea } from "@/components/ui";
 import { ResidentComplaintForm } from "@/features/resident-complaints/components/ResidentForms";
 import { initialFormState } from "@/lib/validation/result";
+import { whatsappLink } from "@/lib/whatsapp";
 
 import {
   answerQuestion,
@@ -148,8 +149,8 @@ export function ResidentLinkPanel({
         <input type="hidden" name="resident_id" value={residentId} />
         {state.formError && <Alert tone="error">{state.formError}</Alert>}
         <p className="text-sm text-slate-600">
-          Give {residentName} a page of their own: the food menu, your notices, their room, and
-          their complaints and questions. They need no account or password.
+          Give {residentName} a page of their own: their rent, the food menu, your notices, their
+          room, and their complaints and questions. They need no account or password.
         </p>
         <Button type="submit" size="sm" loading={pending}>
           Make their link
@@ -158,7 +159,7 @@ export function ResidentLinkPanel({
     );
   }
 
-  const message = `Hello ${residentName}, this is your page for ${hostelName}: the food menu, notices, and where to report a problem or ask a question. Please keep the link to yourself. ${url}`;
+  const message = `Hello ${residentName}, this is your page for ${hostelName}: your rent, the food menu, notices, and where to report a problem or ask a question. Please keep the link to yourself. ${url}`;
   return (
     <div className="space-y-3">
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
@@ -177,7 +178,7 @@ export function ResidentLinkPanel({
           <div className="flex flex-wrap gap-2">
             {phone && (
               <a
-                href={`https://wa.me/91${phone}?text=${encodeURIComponent(message)}`}
+                href={whatsappLink(message, phone)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"

@@ -5,6 +5,7 @@ import type { NoticeKind } from "@/features/notices/options";
 import { signNoticeFiles } from "@/features/notices/queries";
 import type { ResidentComplaint } from "@/features/resident-complaints/queries";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
+import type { ResidentRent } from "@/features/upi/components/RentPanel";
 import { isPastLastPage } from "@/lib/pagination";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
@@ -35,6 +36,7 @@ export interface ResidentHome {
   bed_label: string;
   since: string;
   reporting: boolean;
+  rent: ResidentRent;
   notices: HomeNotice[];
   categories: { id: string; name: string }[];
   complaints: ResidentComplaint[];
