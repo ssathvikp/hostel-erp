@@ -6,7 +6,8 @@ Multi-tenant hostel and PG (paying-guest) management ERP. MVP v0.1 covers
 hostel onboarding, room and bed inventory, residents, bed allocation, fees
 and a basic dashboard; the backlog epics since add the fee structure and
 online rent, complaints, the platform admin area, subscription billing, messages,
-staff and expenses, visitors, food and imports.
+staff and expenses, visitors, food and imports, rent by UPI, writing to many
+residents and staff attendance.
 
 **New here?** [docs/REPOSITORY_GUIDE.md](docs/REPOSITORY_GUIDE.md) explains the
 whole repository and keeps a dated log of each working session.
@@ -134,7 +135,8 @@ changed) lands in the mail catcher at <http://localhost:54324>.
 
 ## Billing
 
-Owners get a 14-day trial with their first hostel, then pay for a plan
+**Hostel ERP is free for everyone now**: one switch at `/admin/billing` turns
+charging on. While it is on, owners get a 14-day trial with their first hostel, then pay for a plan
 through Razorpay; unpaid accounts become read-only, never deleted. Plans,
 coupons, GST settings and account corrections are under `/admin/billing`
 and each owner's admin page. See [docs/billing.md](docs/billing.md) and the
@@ -147,11 +149,13 @@ up.
 - Hostels connect their own Razorpay account to take rent online from a
   link or QR code; the gateway's webhook records each payment once
   ([docs/online-payments.md](docs/online-payments.md)).
+- Hostels can also take rent by UPI to their own ID, with no fee: the resident
+  sends the reference and a screenshot, and someone at the hostel confirms it.
 - Residents report problems from a QR code in their room, confirm who they
   are with an SMS code, and follow the fix from a texted link
   ([docs/resident-complaints.md](docs/resident-complaints.md)).
 - Each resident can have a page of their own, from a personal link with no SMS:
-  the food menu, notices, their room, complaints and questions
+  their rent, the food menu, notices, their room, complaints and questions
   ([docs/resident-home.md](docs/resident-home.md)).
 
 ## Errors and logging

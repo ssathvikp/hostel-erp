@@ -66,6 +66,7 @@ database level.
 │   │   ├── (auth)/              login, signup, forgot/reset password, staff invitations
 │   │   ├── (app)/               the hostel app: dashboard, rooms, residents, occupancy,
 │   │   │                        fees, expenses, complaints, questions, notices, food,
+│   │   │                        messages, staff attendance,
 │   │   │                        roll call, visitors, reports, settings
 │   │   │                        (incl. billing, payments)
 │   │   ├── (admin)/admin/       platform admin area (MFA required)
@@ -74,7 +75,7 @@ database level.
 │   │   ├── job/[token]          outside worker's job page (no account)
 │   │   ├── r/[token]            resident reports from the room QR code (no account)
 │   │   ├── c/[token]            resident's complaint status link (no account)
-│   │   ├── home/[token]         resident's own page: menu, notices, complaints, questions
+│   │   ├── home/[token]         resident's own page: rent, menu, notices, complaints, questions
 │   │   ├── legal/               terms, privacy, refunds, contact
 │   │   └── pay/thanks           where a resident lands after paying a rent link
 │   ├── components/          Shell (app, admin, banners, footer) and UI primitives
@@ -87,7 +88,7 @@ database level.
 │   ├── instrumentation.ts   One JSON log line per unhandled server error
 │   └── types/               database.ts (generated) and domain.ts (hand-written model)
 ├── supabase/
-│   ├── migrations/          The only source of schema truth (37 files)
+│   ├── migrations/          The only source of schema truth (41 files)
 │   ├── templates/           Auth email templates
 │   └── config.toml          Local stack configuration
 └── tests/
@@ -157,11 +158,13 @@ Migration groups, in order:
 | 16: resident complaints                  | E15-T3, T4                                                                  |
 | 21–22 December: resident home, erasure   | Notice board, residents' own pages, questions, complete erasure             |
 | 24 December: GST, messages, operations   | GST lines, EP-11, EP-12, import and consent                                 |
+| 27: free, UPI, messages, attendance      | Free switch, rent by UPI, writing to residents, staff attendance            |
 
 Scheduled jobs (pg_cron): late fees (daily), complaint escalation (15 min),
 billing transitions and reminders (hourly), closing unconfirmed resident
 complaints (hourly), purging expired resident codes (daily), fee reminders (daily, 07:30 in India),
-purging the SMS log (daily, after 180 days).
+purging the SMS log (daily, after 180 days), payment screenshots and messages to
+residents (daily, after 90 days).
 
 ## 6. Security model in one page
 
@@ -455,3 +458,16 @@ fixed.
 production build started as CI starts it) pass. At 360 pixels
 no screen of the hostel app scrolls sideways. The admin area at phone size
 was covered only by its browser tests, not looked at.
+
+### 2026-12-26: rent by UPI, messages, staff attendance (branch `feat/payments-messages-attendance`)
+
+**Built**, from [the work plan](plan-payments-messages-attendance.md), stages 0
+to 6: free for everyone behind one switch; rent by UPI with a screenshot that a
+person confirms; writing to many residents and sending by hand on WhatsApp;
+staff attendance; "Needs you today" on the dashboard.
+
+**Found on the way.** The hostel export passed the 100 arguments one database
+call accepts, so it would have failed for every owner. It is now built in two
+halves.
+
+**Not tested.** Opening a real UPI app or WhatsApp, which needs a phone.

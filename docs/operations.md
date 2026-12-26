@@ -7,6 +7,8 @@
 | Visitors                    | Owner, staff | Who came, whom they visited, when they left                                        |
 | Food                        | Owner, staff | Weekly menu, how many to cook for, who ate                                         |
 | Night roll call             | Owner, staff | Present, absent or on leave, per night                                             |
+| Staff attendance            | Owner, staff | Who came to work, per day; the owner also sees and downloads the month             |
+| Dashboard: Needs you today  | Owner, staff | UPI payments, complaints, questions and attendance that are waiting                |
 | Reports → All hostels       | Owner        | Every hostel side by side, with a CSV                                              |
 | Settings → Import           | Owner        | Rooms and residents from CSV files                                                 |
 | Resident's record → Consent | Owner, staff | Whether the resident agreed to the privacy notice                                  |
@@ -24,6 +26,18 @@
 - There is one staff role. Staff cannot change rates, void money, or see
   staff records, salaries or billing.
 - **Staff records** are separate from sign-ins: a cook needs no account.
+
+## Staff attendance
+
+- Everyone in the staff records is on the sheet from the day they joined to
+  the day they left. Each is present, half day, absent, on leave or week off,
+  with an optional note.
+- Staff can mark today and yesterday; the owner can correct any past day.
+  Each mark names who made it. Someone marking their own attendance is
+  visible, not prevented.
+- The sheet never shows pay or phone numbers. The month is the owner's only.
+- **It counts days and never changes pay.** The counts appear beside a salary
+  under Expenses, for information.
 
 ## Expenses
 
@@ -61,5 +75,6 @@ never change. **Ask a chartered accountant which rates apply**; the app has
 no opinion and starts at none.
 
 Tests: `tests/integration/staff-expenses.test.ts`,
-`visitors-mess.test.ts`, `import-consent-gst.test.ts`,
+`staff-attendance.test.ts`, `visitors-mess.test.ts`,
+`import-consent-gst.test.ts`,
 `tests/unit/import.test.ts` and `tests/e2e/operations.spec.ts`.

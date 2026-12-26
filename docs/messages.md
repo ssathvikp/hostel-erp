@@ -43,5 +43,28 @@ once a day after 07:30 (`vercel.json` does).
    `STAY_STARTED`, `STAY_ENDED`, `COMPLAINT_OVERDUE`, besides
    `RESIDENT_CODE` and `COMPLAINT_UPDATE`, which are always needed.
 
+## Writing to many residents yourself
+
+**Messages** (`/messages`) is for "no water tomorrow, 10 to 12". The owner or
+staff write it once, choose everyone, a floor, a room or those with overdue
+rent, and send it for free:
+
+- **WhatsApp, one by one.** Each name has a button that opens WhatsApp with
+  the message written. The person taps send and comes back; the list keeps
+  who is done.
+- **One group.** Copy the message, or open it in WhatsApp, and pick the
+  hostel's group. Not offered for a message with someone's name, dues or link.
+- **Notice board.** Post the same text to the residents' own pages.
+
+The app cannot send WhatsApp messages by itself for free, and cannot tell
+whether one was sent or read: "sent" means someone opened it. Programs that
+drive a personal WhatsApp account break its terms and get numbers banned, so
+this app has none.
+
+Messages are kept for 90 days and are in the export. Erasing a resident
+removes them from the lists. Tests:
+`tests/integration/resident-messages.test.ts`,
+`tests/unit/resident-messages.test.ts` and `tests/e2e/messages.spec.ts`.
+
 Tests: `tests/integration/messages.test.ts`, `tests/unit/sms.test.ts`,
 `tests/unit/import.test.ts` (log states) and `tests/e2e/operations.spec.ts`.

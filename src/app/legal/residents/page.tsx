@@ -30,6 +30,11 @@ export default function ResidentNoticePage() {
         </li>
         <li>Your room, stay dates, fees and payments.</li>
         <li>
+          If you pay by UPI: the payment&apos;s reference number and the screenshot you send. The
+          hostel uses them to check that the money arrived. Hide anything else the screenshot shows,
+          such as your balance.
+        </li>
+        <li>
           Complaints and questions you send, meals you skip or eat, the night roll call and your
           visitors.
         </li>
@@ -45,8 +50,9 @@ export default function ResidentNoticePage() {
 
       <h2>How long</h2>
       <p>
-        For your stay. After you leave, you can ask the hostel to erase your personal details.
-        Amounts, dates and invoice numbers are kept as tax law requires.
+        For your stay. Payment screenshots are deleted 90 days after the hostel has checked them.
+        After you leave, you can ask the hostel to erase your personal details. Amounts, dates and
+        invoice numbers are kept as tax law requires.
       </p>
 
       <h2>Your choices</h2>

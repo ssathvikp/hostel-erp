@@ -5,6 +5,14 @@ Razorpay subscriptions, GST invoices, failed payments and read-only mode.
 Admin corrections are E10-T7. Resident rent collection is a separate
 feature (E13-T10, `docs/online-payments.md`).
 
+## Free for everyone
+
+`billing_settings.free_for_all` is **on**, so nobody pays: trials do not end,
+plan limits do not apply, no account becomes read-only, no billing email is
+sent, and owners see no prices. Everything below still exists behind the
+switch, at `/admin/billing`. Turning it off first gives every owner without a
+paid plan a new trial, so nobody is locked out that day.
+
 ## Status: what works without accounts, and what waits for them
 
 Everything is built and tested against the local database. These pieces

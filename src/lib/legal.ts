@@ -19,7 +19,7 @@ export const TERMS_VERSION = "2026-12-27";
  * The version of the residents' privacy notice (/legal/residents). Each
  * consent records it, so changing the text and this date asks residents again.
  */
-export const RESIDENT_NOTICE_VERSION = "2026-12-24";
+export const RESIDENT_NOTICE_VERSION = "2026-12-26";
 
 const placeholder = (what: string) => `[${what} — to be added]`;
 

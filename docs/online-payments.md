@@ -1,11 +1,65 @@
-# Online rent collection (E13-T10)
+# Rent by UPI and online
+
+There are two ways for residents to pay from their phone. A hostel can use
+either, both or neither.
+
+|                       | UPI to the hostel's own ID            | Razorpay                     |
+| --------------------- | ------------------------------------- | ---------------------------- |
+| Cost                  | Nothing                               | Razorpay's fee               |
+| Needs an account with | Nobody; the hostel's UPI ID is enough | Razorpay, with KYC           |
+| Who records it        | A person, after checking the bank     | The gateway's signed message |
+
+## UPI to the hostel's own ID
+
+1. The owner enters the UPI ID at Settings → Online payments, sends one
+   rupee to it to check, and turns it on.
+2. Rent on the [resident's own page](resident-home.md) shows what is owed, a
+   button that opens a UPI app, and a QR code. The resident pays, then sends
+   the 12-digit UPI reference and a screenshot.
+3. The payment waits at **Fees → UPI payments** (`/fees/upi`) and on the
+   dashboard. The owner or staff check that the money is in the bank and
+   choose **Received**, or **Not received** with a reason the resident sees.
+4. Only then is a payment recorded, with a receipt number. Anything over the
+   dues becomes the resident's credit.
+
+### Why a person confirms
+
+Money goes straight from the resident's bank to the hostel's. No bank tells
+Hostel ERP about it, so the app cannot know that it arrived. **A screenshot
+is not proof**: fake ones are easy to make. Match the reference and the
+amount with the bank statement or UPI app, never with the screenshot alone.
+
+### What limits fraud
+
+- A reference works once per hostel, in claims waiting or received and in
+  payments recorded by hand.
+- A resident can claim at most what they owe, up to 5 times a day, for a
+  payment made in the last 30 days.
+- Every change of UPI ID is kept with who made it and when, and staff cannot
+  change it. Someone who changes it receives the rent, so look at this list
+  if money does not arrive.
+- The claim keeps the UPI ID that was shown when it was paid.
+- While a claim waits, late fees hold off for up to 3 days and reminders for
+  up to 7. After that they start again, so a false claim gains little.
+
+### Screenshots
+
+They live in the private bucket `payment-proofs`, are checked by content, and
+are deleted 90 days after the decision. `file_deletions` lists files to
+remove; `/api/cron/outbox` removes them.
+
+Tests: `tests/integration/upi-claims.test.ts`,
+`tests/integration/file-deletions.test.ts`, `tests/unit/upi.test.ts` and
+`tests/e2e/upi.spec.ts`. Opening a real UPI app can be tried only on a phone.
+
+## Razorpay (E13-T10)
 
 Residents pay rent by UPI, card or netbanking from a link, straight into
 the hostel's **own** Razorpay account. Hostel ERP never holds resident
 money; it creates the link, and the gateway's signed webhook records the
 payment.
 
-## For an owner
+### For an owner
 
 1. Create a Razorpay account in the business's name and complete KYC.
    Start with **test mode** keys.
@@ -26,7 +80,7 @@ payment.
 Switch to live keys with **Replace keys** once a test payment has gone
 through end to end.
 
-## How it works
+### How it works
 
 - **Keys:** encrypted in the app with AES-256-GCM
   (`src/lib/crypto/secret-box.ts`) using `PAYMENT_KEYS_ENCRYPTION_KEY`
@@ -55,7 +109,7 @@ through end to end.
   payments, so such a payment shows as "needs attention" for the owner to
   settle by hand. Read-only mode (EP-14) does not stop the webhook.
 
-## Testing
+### Testing
 
 - `tests/integration/online-payments.test.ts`: secrets unreadable, links,
   idempotent recording, extra as credit, refunds, settlements,

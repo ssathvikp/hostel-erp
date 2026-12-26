@@ -171,8 +171,8 @@ export function ResidentLinkPanel({
         />
         <div className="min-w-0 space-y-2 text-sm text-slate-700">
           <p>
-            Only for {residentName}: anyone with this link can see their page and report problems in
-            their name. It stops working when they leave their bed.
+            Only for {residentName}: anyone with this link can see their page, including what they
+            owe, and report problems in their name. It stops working when they leave their bed.
           </p>
           <p className="font-mono text-xs break-all">{url}</p>
           <div className="flex flex-wrap gap-2">

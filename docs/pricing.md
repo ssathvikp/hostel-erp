@@ -1,5 +1,8 @@
 # Pricing (E14-T1)
 
+> **Hostel ERP is free for everyone now** (decided 26 December 2026). These
+> plans apply only if the switch in [billing.md](billing.md) is turned off.
+
 **Status: PROPOSAL awaiting the owner's decision.** These are the plans the
 migration created so that billing can be built and tested. Prices are a
 business decision; change them at `/admin/billing` (no code change) and

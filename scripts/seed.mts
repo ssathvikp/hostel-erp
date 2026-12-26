@@ -4,7 +4,8 @@
  * three months of invoices and a realistic mix of payments, plus a mess
  * charge, metered electricity, deposits, late fees and a pending cheque,
  * and the hostel's workers, a few complaints and preventive maintenance,
- * a weekly menu, staff records, expenses and a visitor.
+ * a weekly menu, staff records, expenses and a visitor, rent by UPI with two
+ * payments to confirm, a message to residents and a month of staff attendance.
  *
  * Idempotent: every step looks for what it would create first, so running
  * it again adds nothing. Test suites never depend on it.
@@ -760,6 +761,121 @@ async function ensureOperations(hostelId: string, owner: SupabaseClient) {
 }
 
 // ---------------------------------------------------------------------------
+// Rent by UPI, a message to residents, staff attendance
+// ---------------------------------------------------------------------------
+
+/** A made-up UPI ID and two payments waiting to be confirmed. */
+async function ensureUpi(hostelId: string, owner: SupabaseClient) {
+  const accounts = check(
+    await admin.from("upi_accounts").select("hostel_id").eq("hostel_id", hostelId),
+    "reading the UPI ID",
+  );
+  if (accounts.length > 0) return;
+  check(
+    await owner.rpc("set_upi_account", {
+      p_hostel_id: hostelId,
+      p_vpa: "sunrise.demo@example",
+      p_payee_name: HOSTEL_NAME,
+      p_enabled: true,
+    }),
+    "setting the UPI ID",
+  );
+  const owing = check(
+    await admin
+      .from("invoice_balances")
+      .select("resident_id, balance, pending_cheques")
+      .eq("hostel_id", hostelId)
+      .eq("status", "issued")
+      .gt("balance", 0)
+      .order("resident_name"),
+    "finding residents who owe",
+  );
+  let made = 0;
+  const seen = new Set<string>();
+  for (const invoice of owing) {
+    if (made === 2) break;
+    if (seen.has(invoice.resident_id) || invoice.balance <= invoice.pending_cheques) continue;
+    seen.add(invoice.resident_id);
+    // Residents who have left have no page to pay from.
+    const link = await owner.rpc("resident_link", { p_resident_id: invoice.resident_id });
+    if (link.error) continue;
+    check(
+      await admin.rpc("resident_home_claim", {
+        p_token: link.data,
+        p_amount: invoice.balance - invoice.pending_cheques,
+        p_paid_on: today,
+        p_reference: String(500000000001 + made),
+      }),
+      "sending a UPI payment",
+    );
+    made += 1;
+  }
+}
+
+async function ensureMessage(hostelId: string, owner: SupabaseClient) {
+  const sent = check(
+    await admin.from("resident_messages").select("id").eq("hostel_id", hostelId).limit(1),
+    "reading messages",
+  );
+  if (sent.length > 0) return;
+  check(
+    await owner.rpc("create_resident_message", {
+      p_hostel_id: hostelId,
+      p_title: "No water tomorrow morning",
+      p_body: "Hello {name}, the tank is being cleaned. There is no water from 10 to 12 tomorrow.",
+      p_audience: "everyone",
+    }),
+    "writing a message",
+  );
+}
+
+/** The last 30 days, with today left for whoever tries the demo. */
+async function ensureStaffAttendance(hostelId: string, owner: SupabaseClient) {
+  const marked = check(
+    await admin.from("staff_attendance").select("day").eq("hostel_id", hostelId).limit(1),
+    "reading staff attendance",
+  );
+  if (marked.length > 0) return;
+  const from = addDays(today, -30);
+  // The demo staff were on the payroll before the demo was made.
+  check(
+    await admin
+      .from("staff_records")
+      .update({ joined_on: from })
+      .eq("hostel_id", hostelId)
+      .gt("joined_on", from)
+      .is("left_on", null),
+    "dating the staff records",
+  );
+  const staff = check(
+    await admin
+      .from("staff_records")
+      .select("id")
+      .eq("hostel_id", hostelId)
+      .is("left_on", null)
+      .order("full_name"),
+    "reading staff records",
+  );
+  if (staff.length === 0) return;
+  for (let ago = 30; ago >= 1; ago -= 1) {
+    const marks = staff.map(({ id }, i) => {
+      const n = ago + i * 3;
+      const status =
+        n % 7 === 0 ? "week_off" : n % 11 === 0 ? "absent" : n % 13 === 0 ? "half_day" : "present";
+      return [id, { status, note: null }];
+    });
+    check(
+      await owner.rpc("mark_staff_attendance", {
+        p_hostel_id: hostelId,
+        p_day: addDays(today, -ago),
+        p_marks: Object.fromEntries(marks),
+      }),
+      "marking staff attendance",
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 const ownerId = await ensureUser(OWNER.email, OWNER.fullName);
 const hostelId = await ensureHostel(ownerId);
@@ -789,6 +905,9 @@ await ensureBilling(hostelId, ownerClient);
 await ensureMoneyExtras(hostelId, ownerClient);
 await ensureComplaints(hostelId, ownerId, ownerClient);
 await ensureOperations(hostelId, ownerClient);
+await ensureUpi(hostelId, ownerClient);
+await ensureMessage(hostelId, ownerClient);
+await ensureStaffAttendance(hostelId, ownerClient);
 
 const [{ count: beds }, { count: residents }, { count: invoices }, { count: payments }] =
   await Promise.all(

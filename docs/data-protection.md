@@ -26,7 +26,8 @@ Admins see every request at `/admin/requests`.
 Removed: name (replaced by "Erased resident"), mobile and alternate
 numbers, email, gender, date of birth, permanent address, guardian name and
 number, notes, ID proof type, last 4 characters and keyed hash, the
-ID proof file, the personal links and questions from their own page, the
+ID proof file, the personal links and questions from their own page, what they
+sent about UPI payments with the screenshots, their place on message lists, the
 SMS sent to them, and the emails to the owner that named them (bed given,
 moved or left).
 On complaints they reported themselves (room QR code or their own page),
@@ -56,6 +57,14 @@ open and are part of the export. They show an erased resident as "Erased
 resident". Visitors are themselves people whose data is held, so the lawyer
 should also confirm how long to keep their names and numbers.
 
+A confirmed UPI payment keeps its amount, date and reference, as part of the
+money records. Screenshots can show a bank balance or another person's name,
+so only the hostel's owner and staff can open them, through links that expire.
+The export lists them but does not contain the pictures.
+
+Staff attendance is personal data about employees. Only the owner sees the
+month, and it is part of the export.
+
 ## Consent
 
 Residents are asked to agree to the notice at `/legal/residents`, on their
@@ -74,6 +83,9 @@ not refuse a resident who has not agreed. The text is a draft for the lawyer.
 | Invoices, payments and other money records | 8 years from the end of the financial year               | Income-tax and GST record-keeping rules         |
 | SMS log                                    | 180 days, or until the resident is erased                | For checking what was sent                      |
 | Email log                                  | 180 days, or until the resident it names is erased       | For checking what was sent                      |
+| Payment screenshots                        | 90 days after the hostel's decision                      | For settling a dispute about a payment          |
+| Messages to many residents                 | 90 days, or until the resident is erased                 | For checking what was sent                      |
+| Staff attendance                           | While the hostel's account is open                       | Working out pay; labour record rules            |
 | Admin audit log                            | 8 years                                                  | Accountability for access to customer data      |
 | Closed accounts                            | Deleted 30 days after the request, except money records  | Notice period for a final export                |
 

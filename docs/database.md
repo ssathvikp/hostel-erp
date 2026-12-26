@@ -343,6 +343,30 @@ security.
 - `invoice_lines` are stamped with the GST rate, SAC, CGST and SGST in force
   when made, and only if the hostel has a GSTIN. `amount` includes the tax.
 
+## UPI payments, messages to residents, staff attendance
+
+`20261227090000_free_for_all.sql`, `20261227100000_upi_claims.sql`,
+`20261227110000_resident_messages.sql` and
+`20261227120000_staff_attendance.sql`.
+
+- `upi_accounts` has one row per hostel; `upi_account_changes` is its history
+  and is never edited; owners read it. Only `set_upi_account` writes either.
+- `upi_claims` are what residents say they paid. They count as money only
+  after `confirm_upi_claim`, which inserts into `payments`. A reference is
+  unique per hostel among claims not rejected, under an advisory lock.
+- `private.resident_owed` and `private.claims_waiting` are the one place for
+  "how much" and "how much is waiting"; late fees and reminders use them.
+- `file_deletions` is a queue of storage files to remove, because SQL cannot
+  delete a stored file. Only the service role reads it.
+- `resident_messages` and `resident_message_recipients` hold a message and
+  who it is for. The text is stored once.
+- `staff_attendance` has a row per person and day that was marked. It keeps
+  marks outside someone's dates but the month does not count them. Only
+  owners read it directly: staff go through `staff_attendance_sheet`, which
+  has no pay or phone.
+- `export_hostel_data` is built in halves joined with `||`, because one call
+  takes at most 100 arguments, which is 50 lists.
+
 ## Rules added after reading every function
 
 `supabase/migrations/20261226090000_function_fixes.sql`.
