@@ -16,11 +16,14 @@ export function ExpenseDialog({
 }: {
   today: string;
   isOwner: boolean;
-  staff: readonly { id: string; name: string }[];
+  /** `attendance`: lines such as "December: 24 present · 2 absent", for information. */
+  staff: readonly { id: string; name: string; attendance: readonly string[] }[];
 }) {
   const [state, action, pending] = useActionState(recordExpense, initialFormState);
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState("groceries");
+  const [staffId, setStaffId] = useState("");
+  const attendance = staff.find((person) => person.id === staffId)?.attendance ?? [];
   useEffect(() => {
     if (state.status === "success") setOpen(false);
   }, [state]);
@@ -105,7 +108,17 @@ export function ExpenseDialog({
                 required
                 placeholder={staff.length ? "Choose" : "Add a staff record in Settings first"}
                 options={staff.map(({ id, name }) => ({ value: id, label: name }))}
-                defaultValue={typed?.staff_record_id ?? ""}
+                value={staffId}
+                onChange={(event) => setStaffId(event.target.value)}
+                hint={
+                  attendance.length > 0
+                    ? attendance.map((line) => (
+                        <span key={line} className="block">
+                          {line}
+                        </span>
+                      ))
+                    : undefined
+                }
                 error={state.fieldErrors.staff_record_id?.[0]}
               />
             ) : (

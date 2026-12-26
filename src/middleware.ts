@@ -19,6 +19,7 @@ const PROTECTED_PREFIXES = [
   "/visitors",
   "/mess",
   "/attendance",
+  "/staff-attendance",
   "/reports",
   "/settings",
   "/admin",

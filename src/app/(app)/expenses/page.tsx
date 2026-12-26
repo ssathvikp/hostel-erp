@@ -25,9 +25,11 @@ import { ExpenseDialog, VoidExpenseDialog } from "@/features/expenses/components
 import { EXPENSE_CATEGORY_LABELS } from "@/features/expenses/options";
 import { EXPENSE_PAGE_SIZE, getExpenses, getSpending } from "@/features/expenses/queries";
 import { PAYMENT_MODE_LABELS } from "@/features/fees/options";
+import { getAttendanceMonth } from "@/features/staff-attendance/queries";
+import { countDays, countsLine, unmarkedLine } from "@/features/staff-attendance/summary";
 import { getStaff } from "@/features/staff/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
-import { formatPaise } from "@/lib/money";
+import { formatMonth, formatPaise, shiftMonth } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { todayIst } from "@/lib/validation";
 
@@ -48,12 +50,26 @@ export default async function ExpensesPage({
   const page = pageNumber(params.page);
   const isOwner = user.role === "owner";
   const supabase = await createClient();
-  const [spending, expenses, money, staff] = await Promise.all([
+  // Pay for a month is often paid early in the next one, so show both.
+  const months = [shiftMonth(today, 0), shiftMonth(today, -1)];
+  const [spending, expenses, money, staff, attendance] = await Promise.all([
     getSpending(supabase, hostel.id, range.from, range.to),
     getExpenses(supabase, hostel.id, { from: range.from, to: range.to, page }),
     isOwner ? getDashboardMoney(supabase, hostel.id, range) : null,
     isOwner ? getStaff(supabase, hostel.id) : null,
+    isOwner
+      ? Promise.all(months.map((month) => getAttendanceMonth(supabase, hostel.id, month)))
+      : null,
   ]);
+  const attendanceLines = (id: string) =>
+    (attendance ?? []).flatMap((people, i) => {
+      const person = people.find((row) => row.id === id);
+      // Say nothing for a hostel that does not keep attendance.
+      if (!person || Object.keys(person.marks).length === 0) return [];
+      const counts = countDays(person, months[i], today);
+      const line = [countsLine(counts), unmarkedLine(counts)].filter(Boolean).join(" · ");
+      return [`${formatMonth(months[i])}: ${line}`];
+    });
   const query = rangeQuery(range);
   if (!expenses) redirect(`/expenses${query}`);
   const exportQuery = new URLSearchParams({ kind: "expenses", from: range.from, to: range.to });
@@ -75,7 +91,11 @@ export default async function ExpensesPage({
             <ExpenseDialog
               today={today}
               isOwner={isOwner}
-              staff={(staff?.records ?? []).map(({ id, fullName }) => ({ id, name: fullName }))}
+              staff={(staff?.records ?? []).map(({ id, fullName }) => ({
+                id,
+                name: fullName,
+                attendance: attendanceLines(id),
+              }))}
             />
           </>
         }

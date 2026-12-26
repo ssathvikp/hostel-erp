@@ -4154,6 +4154,52 @@ export type Database = {
           },
         ];
       };
+      staff_attendance: {
+        Row: {
+          day: string;
+          hostel_id: string;
+          marked_at: string;
+          marked_by_name: string;
+          note: string | null;
+          staff_record_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          hostel_id: string;
+          marked_at?: string;
+          marked_by_name: string;
+          note?: string | null;
+          staff_record_id: string;
+          status: string;
+        };
+        Update: {
+          day?: string;
+          hostel_id?: string;
+          marked_at?: string;
+          marked_by_name?: string;
+          note?: string | null;
+          staff_record_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_attendance_record_fkey";
+            columns: ["hostel_id", "staff_record_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_records";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
       staff_invitations: {
         Row: {
           accepted_at: string | null;
@@ -5678,6 +5724,10 @@ export type Database = {
         Args: { p_hostel_id: string; p_marks: Json; p_night: string };
         Returns: number;
       };
+      mark_staff_attendance: {
+        Args: { p_day: string; p_hostel_id: string; p_marks: Json };
+        Returns: number;
+      };
       meal_counts: {
         Args: { p_day: string; p_hostel_id: string };
         Returns: {
@@ -5977,6 +6027,29 @@ export type Database = {
         Returns: Json;
       };
       settlement_preview: { Args: { p_resident_id: string }; Returns: Json };
+      staff_attendance_month: {
+        Args: { p_hostel_id: string; p_month: string };
+        Returns: {
+          full_name: string;
+          job: string;
+          joined_on: string;
+          left_on: string;
+          marks: Json;
+          staff_record_id: string;
+        }[];
+      };
+      staff_attendance_sheet: {
+        Args: { p_day: string; p_hostel_id: string };
+        Returns: {
+          full_name: string;
+          job: string;
+          marked_at: string;
+          marked_by_name: string;
+          note: string;
+          staff_record_id: string;
+          status: string;
+        }[];
+      };
       staff_invitation: { Args: { p_token: string }; Returns: Json };
       transfer_allocation: {
         Args: {

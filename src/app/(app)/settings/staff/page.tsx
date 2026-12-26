@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -114,6 +115,14 @@ export default async function StaffPage() {
             <p className="mt-1 text-sm text-slate-600">
               Everyone you pay, whether or not they sign in. Record a salary payment under Expenses.
             </p>
+            {records.length > 0 && (
+              <Link
+                href="/staff-attendance/month"
+                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
+              >
+                See this month&apos;s attendance →
+              </Link>
+            )}
           </div>
           <StaffRecordDialog today={today} />
         </div>
