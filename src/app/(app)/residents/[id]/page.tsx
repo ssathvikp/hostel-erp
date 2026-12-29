@@ -26,6 +26,7 @@ import { getOpenComplaints } from "@/features/complaints/queries";
 import { ConsentPanel } from "@/features/consent/components/ConsentForms";
 import { getConsents } from "@/features/consent/queries";
 import { EraseResidentDialog } from "@/features/data-protection/components/DataForms";
+import { getMentions } from "@/features/data-protection/queries";
 import { FeeExemptionToggle } from "@/features/fees/components/FeeHeadForms";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { BalanceSentence, ResidentFees } from "@/features/fees/components/ResidentFees";
@@ -170,6 +171,8 @@ export default async function ResidentPage({
   );
   const status = resident.status as ResidentStatus;
   const isErased = resident.erased_at !== null;
+  const canErase = user.role === "owner" && status === "vacated" && !current && !isErased;
+  const mentions = canErase ? await getMentions(supabase, hostel.id, resident) : [];
   const bedOptions = vacantBeds.map((bed) => ({ value: bed.id, label: bed.label }));
   const allocatable = status === "active" || status === "notice";
   // Oldest first, so the payment dialog preselects the longest-owed month.
@@ -495,7 +498,7 @@ export default async function ResidentPage({
         )}
       </Card>
 
-      {user.role === "owner" && status === "vacated" && !current && !isErased && (
+      {canErase && (
         <section
           aria-labelledby="erase-heading"
           className="rounded-lg border border-red-200 bg-white p-5 sm:p-6"
@@ -507,7 +510,11 @@ export default async function ResidentPage({
             When a former resident asks to be forgotten (DPDP Act 2023), erase their personal data.
             Financial records stay.
           </p>
-          <EraseResidentDialog residentId={resident.id} name={resident.full_name} />
+          <EraseResidentDialog
+            residentId={resident.id}
+            name={resident.full_name}
+            mentions={mentions}
+          />
         </section>
       )}
     </div>

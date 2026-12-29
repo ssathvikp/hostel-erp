@@ -44,9 +44,11 @@ An erased resident cannot be edited or erased again (`resident_erased`).
 Only a resident who has left can be erased: status vacated and no current
 or future stay.
 
-Not covered yet: free text that mentions a resident elsewhere (a complaint
-description, a comment, or the reason they gave for reopening one). The
-owner should edit those by hand.
+Other people's words can name a resident too, in a complaint or a comment on
+it. Before erasing, the owner sees every complaint that uses the resident's
+name or number and ticks those about this person; the words become
+"[removed]". It is their choice because two residents can share a name.
+Not covered: names inside photos, notices, and messages of other residents.
 
 Deleting a staff or owner account that once changed an erased resident's
 status works: the reference to the account is cleared, and nothing else on

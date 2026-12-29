@@ -7,6 +7,7 @@ import { z } from "zod";
 import { notifyResidents } from "@/features/push/send";
 import { actionContext, ruleFailure } from "@/lib/actions";
 import { logUnexpected } from "@/lib/request-context";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
   formFailure,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/validation";
 
 import { AUDIENCES, MESSAGE_MAX_LENGTH } from "./options";
+import { checkPhoto, savePhoto } from "./photos";
 
 /** The hostel's side of a conversation. The database decides who may read it. */
 
@@ -43,7 +45,9 @@ export async function sendToResident(_previous: FormState, formData: FormData): 
   if (!context.ok) return context.state;
   const parsed = validateFormData(sendSchema, formData);
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
-  const { error } = await context.supabase.rpc("message_resident", {
+  const checked = await checkPhoto(formData);
+  if (!checked.ok) return formFailure(undefined, values, { photo: [checked.error] });
+  const { data, error } = await context.supabase.rpc("message_resident", {
     p_resident_id: parsed.data.resident_id,
     p_audience: parsed.data.audience,
     p_body: parsed.data.body,
@@ -51,12 +55,20 @@ export async function sendToResident(_previous: FormState, formData: FormData): 
   if (error) return ruleFailure("sendToResident", error, RULES, values);
   const { resident_id, audience } = parsed.data;
   const hostelId = context.hostel.id;
+  const sent = data as unknown as { message_id: string; hostel_id: string };
+  const saved =
+    !checked.photo ||
+    (await savePhoto(createAdminClient(), { ...sent, audience }, checked.photo, (path) =>
+      context.supabase.rpc("message_photo", { p_message_id: sent.message_id, p_path: path }),
+    ));
   after(() =>
     notifyResidents(hostelId, audience === "owner" ? "private_message" : "message", resident_id),
   );
   revalidatePath("/inbox", "layout");
   revalidatePath("/dashboard");
-  return formSuccess("Sent. It is on their page.");
+  return formSuccess(
+    saved ? "Sent. It is on their page." : "Sent, but the photo could not be saved.",
+  );
 }
 
 const threadSchema = z.object({ thread_id: uuid("Conversation") });

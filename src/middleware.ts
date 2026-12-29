@@ -27,7 +27,7 @@ const PROTECTED_PREFIXES = [
 ];
 
 /** Pages a signed-in user has no reason to see. */
-const SIGNED_OUT_ONLY = ["/login", "/signup", "/forgot-password"];
+const SIGNED_OUT_ONLY = ["/", "/login", "/signup", "/forgot-password"];
 
 function matches(pathname: string, prefixes: readonly string[]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

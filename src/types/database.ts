@@ -5701,7 +5701,10 @@ export type Database = {
         Returns: string;
       };
       dues_ageing: { Args: { p_hostel_id: string }; Returns: Json };
-      erase_resident: { Args: { p_reason: string; p_resident_id: string }; Returns: string };
+      erase_resident: {
+        Args: { p_complaint_ids?: string[]; p_reason: string; p_resident_id: string };
+        Returns: string;
+      };
       expense_report: {
         Args: { p_from: string; p_hostel_id: string; p_to: string };
         Returns: {
@@ -5802,6 +5805,7 @@ export type Database = {
           room_number: string;
         }[];
       };
+      message_photo: { Args: { p_message_id: string; p_path: string }; Returns: undefined };
       message_resident: {
         Args: { p_audience: string; p_body: string; p_resident_id: string };
         Returns: Json;

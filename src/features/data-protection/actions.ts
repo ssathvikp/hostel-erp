@@ -3,6 +3,7 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
@@ -35,7 +36,10 @@ function authorizationFailure(error: unknown, values?: Record<string, string>): 
  * financial records stay. Cannot be undone.
  */
 export async function eraseResident(_previous: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData, ["reason"]);
+  const values = {
+    ...formValues(formData, ["reason"]),
+    mentions: formData.getAll("mentions").join(","),
+  };
   try {
     await requireRole(["owner"]);
   } catch (error) {
@@ -47,10 +51,14 @@ export async function eraseResident(_previous: FormState, formData: FormData): P
     return formFailure(undefined, values, { confirm: ["Type the word ERASE in capitals"] });
   }
 
+  const mentions = z.array(z.uuid()).safeParse(formData.getAll("mentions"));
+  if (!mentions.success) return formFailure("Refresh the page and try again.", values);
+
   const supabase = await createClient();
   const { data: path, error } = await supabase.rpc("erase_resident", {
     p_resident_id: id.data,
     p_reason: String(formData.get("reason") ?? ""),
+    p_complaint_ids: mentions.data,
   });
   if (error) return failure("eraseResident", error, values);
 

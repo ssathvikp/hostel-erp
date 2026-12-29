@@ -2,13 +2,23 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, Button, Input, Modal, Textarea } from "@/components/ui";
+import { Alert, Button, Checkbox, Input, Modal, Textarea } from "@/components/ui";
 import { initialFormState } from "@/lib/validation/result";
 
 import { cancelAccountClosure, eraseResident, requestAccountClosure } from "../actions";
+import type { Mention } from "../queries";
 
 /** Erases a resident who has left, after typing ERASE (E10-T10). */
-export function EraseResidentDialog({ residentId, name }: { residentId: string; name: string }) {
+export function EraseResidentDialog({
+  residentId,
+  name,
+  mentions,
+}: {
+  residentId: string;
+  name: string;
+  /** Complaints that may name them. */
+  mentions: readonly Mention[];
+}) {
   const [state, action, pending] = useActionState(eraseResident, initialFormState);
   const [open, setOpen] = useState(false);
   const formId = `erase-${residentId}`;
@@ -47,6 +57,29 @@ export function EraseResidentDialog({ residentId, name }: { residentId: string; 
             hint="For example: the resident asked for their data to be deleted."
             error={state.fieldErrors.reason?.[0]}
           />
+          {mentions.length > 0 && (
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium text-slate-800">
+                Complaints that use this name or number
+              </legend>
+              <p className="text-sm text-slate-600">
+                Tick the ones about {name}. The name and number are taken out of them. Leave out
+                those about someone else with the same name.
+              </p>
+              <div className="max-h-48 space-y-2 overflow-y-auto">
+                {mentions.map((complaint) => (
+                  <Checkbox
+                    key={complaint.id}
+                    id={`mention-${complaint.id}`}
+                    name="mentions"
+                    value={complaint.id}
+                    defaultChecked={state.values?.mentions?.split(",").includes(complaint.id)}
+                    label={`#${complaint.number} ${complaint.title}`}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
           <Input
             id={`${formId}-confirm`}
             name="confirm"

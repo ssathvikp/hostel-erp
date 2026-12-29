@@ -125,6 +125,83 @@ describe("erasure", () => {
     expect(again.error?.hint).toBe("resident_erased");
   });
 
+  it("takes the name out of the complaints the owner picked, and no others", async () => {
+    const id = await resident({
+      full_name: "Ravi K. Teja",
+      phone: "9845011122",
+      status: "vacated",
+    });
+    let number = 9000;
+    const raise = async (hostel: string, title: string, description: string) => {
+      const { data: category } = await admin
+        .from("complaint_categories")
+        .select("id")
+        .eq("hostel_id", hostel)
+        .limit(1)
+        .single();
+      const { data, error } = await admin
+        .from("complaints")
+        .insert({
+          hostel_id: hostel,
+          number: ++number,
+          category_id: category!.id,
+          title,
+          description,
+          area: "Gate",
+        })
+        .select("id")
+        .single();
+      expect(error).toBeNull();
+      return data!.id;
+    };
+    const picked = await raise(
+      hostelId,
+      "RAVI shouts at night",
+      "Ravi Teja (9845011122) and Ravindra argue. Ask Ravi's roommate.",
+    );
+    const namesake = await raise(hostelId, "Ravi's fan", "The other Ravi");
+    const { data: theirs } = await admin
+      .from("hostels")
+      .select("id")
+      .eq("owner_id", otherOwner.id)
+      .single();
+    const elsewhere = await raise(theirs!.id, "Ravi elsewhere", "Another hostel");
+    const comment = await owner.client.rpc("comment_complaint", {
+      p_complaint_id: picked,
+      p_note: "Spoke to Teja today",
+    });
+    expect(comment.error).toBeNull();
+
+    const { error } = await owner.client.rpc("erase_resident", {
+      p_resident_id: id,
+      p_reason: "Asked to be forgotten",
+      p_complaint_ids: [picked, elsewhere],
+    });
+    expect(error).toBeNull();
+
+    const read = async (complaint: string) =>
+      (await admin.from("complaints").select("title, description").eq("id", complaint).single())
+        .data;
+    expect(await read(picked)).toEqual({
+      title: "[removed] shouts at night",
+      description: "[removed] [removed] ([removed]) and Ravindra argue. Ask [removed]'s roommate.",
+    });
+    expect((await read(namesake))?.title).toBe("Ravi's fan");
+    expect((await read(elsewhere))?.title).toBe("Ravi elsewhere");
+    const { data: notes } = await admin
+      .from("complaint_events")
+      .select("note")
+      .eq("complaint_id", picked)
+      .not("note", "is", null);
+    expect(notes!.map(({ note }) => note)).toContain("Spoke to [removed] today");
+    // Outside an erasure, history still cannot be changed.
+    const edit = await admin
+      .from("complaint_events")
+      .update({ note: "changed" })
+      .eq("complaint_id", picked);
+    expect(edit.error?.hint).toBe("history_immutable");
+  });
+
   it("refuses a resident who has not left, staff, and other owners", async () => {
     const id = await resident({ status: "active" });
     const active = await owner.client.rpc("erase_resident", {

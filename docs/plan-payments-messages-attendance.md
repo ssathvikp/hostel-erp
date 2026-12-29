@@ -896,7 +896,7 @@ parts. Part A is useful without part B, so build A first.
 
 ### Part A: a private message to the owner
 
-**Done on 29 December 2026.** See [resident-home.md](resident-home.md). Only the resident can add a photo so far.
+**Done on 29 December 2026.** See [resident-home.md](resident-home.md).
 
 **What exists.** On their page a resident can already use **Questions**, and the answer appears there. But every
 staff member can read those questions, there is one question and one answer, and there are no photos. So

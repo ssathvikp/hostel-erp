@@ -62,6 +62,15 @@ export function SendForm({
         defaultValue={state.values?.body ?? ""}
         error={state.fieldErrors.body?.[0]}
       />
+      <Input
+        id="photo"
+        name="photo"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        label="Photo (optional)"
+        onChange={(event) => void shrinkInputFiles(event.currentTarget)}
+        error={state.fieldErrors.photo?.[0]}
+      />
       <Button type="submit" loading={pending}>
         {first ? "Send message" : "Send reply"}
       </Button>

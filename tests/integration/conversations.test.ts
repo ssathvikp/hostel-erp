@@ -298,6 +298,42 @@ describe("messages only the owner reads", () => {
   });
 });
 
+describe("a photo in the hostel's reply", () => {
+  it("is added only by its writer, to a new message, in the right folder", async () => {
+    const { residentId } = await resident();
+    const write = async (client: Client, audience: string) => {
+      const { data, error } = await client.rpc("message_resident", {
+        p_resident_id: residentId,
+        p_audience: audience,
+        p_body: "See the photo",
+      });
+      expect(error).toBeNull();
+      return (data as { message_id: string }).message_id;
+    };
+    const attach = async (client: Client, id: string, folder: string) =>
+      (
+        await client.rpc("message_photo", {
+          p_message_id: id,
+          p_path: `${hostelId}/${folder}/${id}/a.png`,
+        })
+      ).error;
+
+    const toOffice = await write(staff.client, "office");
+    expect((await attach(stranger.client, toOffice, "office"))?.hint).toBe("thread_missing");
+    expect((await attach(owner.client, toOffice, "office"))?.hint).toBe("thread_missing");
+    expect((await attach(anonClient(), toOffice, "office"))?.code).toBe("42501");
+    expect(await attach(staff.client, toOffice, "office")).toBeNull();
+    // One photo for each message.
+    expect((await attach(staff.client, toOffice, "office"))?.hint).toBe("thread_missing");
+
+    // Filed as an office photo, a private one would be open to staff.
+    const toOwner = await write(owner.client, "owner");
+    expect((await attach(staff.client, toOwner, "owner"))?.hint).toBe("thread_missing");
+    expect((await attach(owner.client, toOwner, "office"))?.hint).toBe("thread_missing");
+    expect(await attach(owner.client, toOwner, "owner")).toBeNull();
+  });
+});
+
 it("erasing a resident removes their conversations, photos and PIN", async () => {
   const { residentId, allocationId, token, messageId } = await privateThread();
   await send(token, "office", "Something personal");

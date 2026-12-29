@@ -74,7 +74,14 @@ export async function sendFromHome(_previous: FormState, formData: FormData): Pr
   }
   const sent = data as unknown as { message_id: string; hostel_id: string };
   const saved =
-    !checked.photo || (await savePhoto(admin, token, { ...sent, audience }, checked.photo));
+    !checked.photo ||
+    (await savePhoto(admin, { ...sent, audience }, checked.photo, (path) =>
+      admin.rpc("resident_home_message_photo", {
+        p_token: token,
+        p_message_id: sent.message_id,
+        p_path: path,
+      }),
+    ));
   after(() => notifyMembers(sent.hostel_id, audience === "owner" ? "private_message" : "message"));
   revalidatePath(`/home/${token}`);
   return formSuccess(

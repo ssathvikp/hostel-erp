@@ -95,8 +95,12 @@ test("a resident uses their own page from the owner's link", async ({ page, brow
   await inMain(page)
     .getByLabel(/^Reply/)
     .fill("Yes, from the 1st");
+  await inMain(page)
+    .getByLabel(/^Photo/)
+    .setInputFiles(PHOTO);
   await inMain(page).getByRole("button", { name: "Send reply" }).click();
   await expect(inMain(page).getByText("Sent. It is on their page.")).toBeVisible();
+  await expect(inMain(page).getByRole("img", { name: /^Photo from/ })).toHaveCount(2);
   await expectAccessible(page);
   await page.goto("/inbox");
   await expect(inMain(page).getByText("Nobody is waiting for a reply")).toBeVisible();
@@ -105,6 +109,7 @@ test("a resident uses their own page from the owner's link", async ({ page, brow
   await expect(resident.getByText("New reply from the office")).toBeVisible();
   await resident.getByRole("link", { name: /^Messages/ }).click();
   await expect(resident.getByText("Yes, from the 1st")).toBeVisible();
+  await expect(resident.getByRole("img", { name: /^Photo from/ })).toHaveCount(2);
   const { data: sent } = await admin
     .from("resident_thread_messages")
     .select("photo_path")

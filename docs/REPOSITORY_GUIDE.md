@@ -481,7 +481,9 @@ halves.
 **Built.** A new look ([design.md](design.md)); an inbox where residents and
 the hostel write back and forth, with a conversation that only the owner can
 read; the resident's page in English, Hindi, Telugu and Tamil; free phone
-notifications ([notifications.md](notifications.md)).
+notifications ([notifications.md](notifications.md)); photos in the hostel's
+replies; a front page for visitors (`src/app/page.tsx`); erasure that also
+takes a name out of complaints ([data-protection.md](data-protection.md)).
 
 **Found on the way.** A page visit asked the sign-in service up to 34 times,
 because links loaded ahead of a click each checked the session. Under load the

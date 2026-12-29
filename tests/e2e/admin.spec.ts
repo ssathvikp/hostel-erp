@@ -136,6 +136,23 @@ test("an owner exports their data and erases a former resident", async ({ page }
     })
     .select("id")
     .single();
+  const { data: category } = await factory.admin
+    .from("complaint_categories")
+    .select("id")
+    .eq("hostel_id", hostel.id)
+    .limit(1)
+    .single();
+  const { data: complaint } = await factory.admin
+    .from("complaints")
+    .insert({
+      hostel_id: hostel.id,
+      number: 1,
+      category_id: category!.id,
+      title: "Leaving left the tap on",
+      area: "Terrace",
+    })
+    .select("id")
+    .single();
   await signIn(page, owner.email, TEST_PASSWORD);
 
   await page.goto("/settings/hostel");
@@ -147,10 +164,13 @@ test("an owner exports their data and erases a former resident", async ({ page }
   await page.goto(`/residents/${resident!.id}`);
   await inMain(page).getByRole("button", { name: "Erase personal data" }).click();
   const dialog = page.getByRole("dialog", { name: "Erase Leaving Person's personal data" });
+  await dialog.getByLabel("#1 Leaving left the tap on").check();
   await dialog.getByLabel(/^Why/).fill("She asked to be forgotten");
   await dialog.getByLabel(/^Type ERASE/).fill("erase");
   await dialog.getByRole("button", { name: "Erase for good" }).click();
   await expect(dialog.getByText("Type the word ERASE in capitals")).toBeVisible();
+  // The form starts again after a mistake, but not without what was ticked.
+  await expect(dialog.getByLabel("#1 Leaving left the tap on")).toBeChecked();
   await dialog.getByLabel(/^Type ERASE/).fill("ERASE");
   await dialog.getByRole("button", { name: "Erase for good" }).click();
 
@@ -158,6 +178,10 @@ test("an owner exports their data and erases a former resident", async ({ page }
     inMain(page).getByText("The resident's personal data has been erased."),
   ).toBeVisible();
   await expect(inMain(page).getByRole("heading", { name: "Erased resident" })).toBeVisible();
+  await page.goto(`/complaints/${complaint!.id}`);
+  await expect(
+    inMain(page).getByRole("heading", { name: /\[removed\] left the tap on/ }),
+  ).toBeVisible();
 
   // The list shows no number, rather than a link that calls nobody.
   await page.goto("/residents?status=vacated");

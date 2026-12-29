@@ -35,9 +35,10 @@ export async function checkPhoto(
 /** Stores the photo of a message already sent. A failure never loses the message. */
 export async function savePhoto(
   admin: Admin,
-  token: string,
   message: { message_id: string; hostel_id: string; audience: Audience },
   photo: CheckedPhoto,
+  /** Ties the stored file to the message, checked by the database. */
+  attach: (path: string) => PromiseLike<{ error: { message: string } | null }>,
 ): Promise<boolean> {
   // The audience is in the path: the storage policy reads it from there.
   const folder = `${message.hostel_id}/${message.audience}/${message.message_id}`;
@@ -49,11 +50,7 @@ export async function savePhoto(
     await logUnexpected("messagePhoto:upload", upload.error);
     return false;
   }
-  const { error } = await admin.rpc("resident_home_message_photo", {
-    p_token: token,
-    p_message_id: message.message_id,
-    p_path: path,
-  });
+  const { error } = await attach(path);
   if (error) {
     await admin.storage.from(BUCKET).remove([path]);
     await logUnexpected("messagePhoto:attach", error);
