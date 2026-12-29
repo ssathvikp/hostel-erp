@@ -3,7 +3,8 @@
 Written 26 December 2026 against branch `feat/backlog-completion`, commit
 `0c1a9bd`. **Stages 0 to 6 are built** on branch
 `feat/payments-messages-attendance` (one commit per stage). Stages 7 and 8 are
-not started. What was built is described in
+built on `feat/new-look-and-inbox`: [notifications.md](notifications.md) and
+[resident-home.md](resident-home.md). The rest is described in
 [online-payments.md](online-payments.md), [messages.md](messages.md),
 [operations.md](operations.md) and [billing.md](billing.md); where those differ
 from this plan, they are right.
