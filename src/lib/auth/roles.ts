@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 
 import { PROFILE_ROLES, type ProfileRole, type Uuid } from "@/types";
 import type { Database } from "@/types/database";
@@ -30,6 +30,24 @@ export class AuthorizationError extends Error {
   }
 }
 
+/**
+ * Thrown when nobody can say who is signed in, because the sign-in service or
+ * the database did not answer. Not the same as being signed out: the session
+ * is still good, so the person should try again, not sign in again.
+ */
+export class SessionUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super("The app could not check your sign-in just now. Please try again.", { cause });
+    this.name = "SessionUnavailableError";
+  }
+}
+
+/** A failure of the sign-in service itself, not an answer about the session. */
+export function isAuthOutage(error: { status?: number } | null): boolean {
+  if (!error) return false;
+  return isAuthRetryableFetchError(error) || (error.status ?? 0) >= 500;
+}
+
 function isProfileRole(value: string): value is ProfileRole {
   return (PROFILE_ROLES as readonly string[]).includes(value);
 }
@@ -38,21 +56,24 @@ function isProfileRole(value: string): value is ProfileRole {
  * Resolves the user behind a Supabase client. `getUser()` revalidates the
  * token with Supabase Auth (unlike `getSession()`), so the result is safe to
  * authorize on. A user without a readable, valid profile is treated as
- * signed out rather than given a default role.
+ * signed out rather than given a default role. An outage throws instead.
  */
 export async function loadSessionUser(
   client: SupabaseClient<Database>,
 ): Promise<SessionUser | null> {
-  const {
-    data: { user },
-  } = await client.auth.getUser();
+  let result = await client.auth.getUser();
+  // Most outages are a moment long, so one more try hides them.
+  if (isAuthOutage(result.error)) result = await client.auth.getUser();
+  if (isAuthOutage(result.error)) throw new SessionUnavailableError(result.error);
+  const { user } = result.data;
   if (!user) return null;
 
-  const { data: profile } = await client
+  const { data: profile, error } = await client
     .from("profiles")
     .select("full_name, role, hostel_id")
     .eq("id", user.id)
     .maybeSingle();
+  if (error) throw new SessionUnavailableError(error);
   if (!profile || !isProfileRole(profile.role)) return null;
 
   return {

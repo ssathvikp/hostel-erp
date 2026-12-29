@@ -13,6 +13,7 @@ const PROTECTED_PREFIXES = [
   "/fees",
   "/complaints",
   "/questions",
+  "/inbox",
   "/notices",
   "/messages",
   "/expenses",
@@ -33,10 +34,10 @@ function matches(pathname: string, prefixes: readonly string[]) {
 }
 
 export async function middleware(request: NextRequest) {
-  const { response, user } = await updateSession(request);
+  const { response, user, outage } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
-  if (!user && matches(pathname, PROTECTED_PREFIXES)) {
+  if (!user && !outage && matches(pathname, PROTECTED_PREFIXES)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("next", `${pathname}${search}`);
     return redirectWithCookies(response, login);
@@ -51,7 +52,17 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static assets, so sessions refresh on every navigation.
+  // Links loaded ahead of a click are left out: they hold no hostel data (every
+  // page checks the session itself), and a page can have 30 of them, each
+  // asking the sign-in service again.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    {
+      source:
+        "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
   ],
 };

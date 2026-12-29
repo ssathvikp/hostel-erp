@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { isAuthOutage } from "@/lib/auth/roles";
 import { publicEnv } from "@/lib/env";
 import { REQUEST_ID_HEADER } from "@/lib/logger";
 import type { Database } from "@/types/database";
@@ -48,9 +49,12 @@ export async function updateSession(request: NextRequest) {
   // refreshes an expiring session.
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
-  return { response, user };
+  // In an outage the page decides: it asks again, and shows an error if that
+  // fails too. Sending someone with a good session to sign in would not help.
+  return { response, user, outage: isAuthOutage(error) };
 }
 
 /** A redirect that keeps any session cookies refreshed during this request. */
