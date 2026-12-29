@@ -74,6 +74,12 @@
   & > * {
     box-shadow: 0 0 0 1px var(--color-slate-100);
   }
+  /* Two to a line on phones: an odd one out fills its line. */
+  @media (width < 48rem) {
+    & > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 /* The line a painter leaves where the two colours meet. */

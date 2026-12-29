@@ -22,7 +22,7 @@ const TONES = { waiting: "text-amber-800", late: "text-red-700" } as const;
 export function Figures({ items }: { items: readonly Figure[] }) {
   return (
     <div className="figures grid grid-cols-2 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
-      {items.map(({ label, value, note, href, tone }, i) => {
+      {items.map(({ label, value, note, href, tone }) => {
         const body = (
           <dl>
             <dt className="text-sm text-slate-600">{label}</dt>
@@ -37,11 +37,7 @@ export function Figures({ items }: { items: readonly Figure[] }) {
             {note && <dd className="text-xs text-slate-500">{note}</dd>}
           </dl>
         );
-        const cell = cn(
-          "block bg-white p-3 md:p-4",
-          // An odd one out fills its line, so no grey hole is left.
-          items.length % 2 === 1 && i === items.length - 1 && "max-md:col-span-2",
-        );
+        const cell = "block bg-white p-3 md:p-4";
         return href ? (
           <Link
             key={label}

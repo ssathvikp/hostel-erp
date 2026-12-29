@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { focusRing, Modal, Spinner } from "@/components/ui";
 import { KeyTag } from "@/components/shell/KeyTag";
@@ -253,6 +253,11 @@ export function AppShell({
 
   // Close the sheet whenever the route changes.
   useEffect(() => setMoreOpen(false), [pathname]);
+  // The side menu can be taller than the screen: keep the open page in view.
+  const sideNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    sideNav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   return (
     <div className="min-h-dvh bg-slate-50 print:min-h-0 print:bg-white">
@@ -272,6 +277,7 @@ export function AppShell({
           <HostelSwitcher idPrefix="sidebar" painted {...hostels} />
         </div>
         <nav
+          ref={sideNav}
           aria-label="Primary"
           className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:var(--color-brand-600)_transparent] [scrollbar-width:thin]"
         >
