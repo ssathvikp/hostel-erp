@@ -5716,6 +5716,7 @@ export type Database = {
         Args: { p_from: string; p_hostel_id: string; p_to: string };
         Returns: Json;
       };
+      confirm_leaving: { Args: { p_notice_id: string }; Returns: string };
       confirm_upi_claim: {
         Args: { p_amount: number; p_claim_id: string; p_paid_on: string; p_reference: string };
         Returns: Json;
@@ -5921,7 +5922,7 @@ export type Database = {
         Returns: undefined;
       };
       push_rent_reminders: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_now?: string };
         Returns: {
           auth: string;
           due_in: number;
@@ -6136,6 +6137,7 @@ export type Database = {
           skipped_at: string;
         }[];
       };
+      resident_pin_is_set: { Args: { p_resident_id: string }; Returns: boolean };
       resident_raise_complaint: {
         Args: { p_category_id: string; p_description: string; p_session: string };
         Returns: Json;

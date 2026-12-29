@@ -11,6 +11,8 @@ export interface Mention {
 }
 
 const LIMIT = 200;
+/** Where people type freely in a complaint. private.remove_mentions cleans the same. */
+const TEXTS = ["title", "description", "area", "hold_reason", "resident_feedback"] as const;
 
 /**
  * Complaints whose words may mean a resident. A name can be someone else's
@@ -32,30 +34,33 @@ export async function getMentions(
       const complaints = () =>
         supabase
           .from("complaints")
-          .select("id, number, title, description")
+          .select(
+            `id, number, ${TEXTS.join(", ")}` as "id, number, title, description, area, hold_reason, resident_feedback",
+          )
           .eq("hostel_id", hostelId)
           .order("number", { ascending: false })
           .limit(LIMIT);
-      const [titles, descriptions, notes] = await Promise.all([
-        complaints().ilike("title", like),
-        complaints().ilike("description", like),
+      const [notes, ...texts] = await Promise.all([
         supabase
           .from("complaint_events")
           .select("note, complaints!inner(id, number, title)")
           .eq("hostel_id", hostelId)
           .ilike("note", like)
           .limit(LIMIT),
+        ...TEXTS.map((column) => complaints().ilike(column, like)),
       ]);
-      const error = titles.error ?? descriptions.error ?? notes.error;
-      if (error) throw error;
+      const failed = [notes, ...texts].find(({ error }) => error);
+      if (failed) throw failed.error;
       // "Ravi", but not "Ravindra": the search above only narrowed it down.
       const whole = new RegExp(
         `(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`,
         "iu",
       );
-      for (const row of [...titles.data!, ...descriptions.data!]) {
-        const { id, number, title, description } = row;
-        if (whole.test(`${title} ${description ?? ""}`)) found.set(id, { id, number, title });
+      for (const row of texts.flatMap(({ data }) => data!)) {
+        const { id, number, title } = row;
+        if (TEXTS.some((column) => whole.test(row[column] ?? ""))) {
+          found.set(id, { id, number, title });
+        }
       }
       for (const { note, complaints: complaint } of notes.data!) {
         if (whole.test(note ?? "")) found.set(complaint.id, complaint);

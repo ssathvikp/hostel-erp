@@ -23,6 +23,7 @@ const RULES: Record<string, string> = {
   resident_not_found: "That resident could not be found.",
   leave_no_bed: "Only a resident with a bed can give notice.",
   leave_day: "Choose a day from today, within a year.",
+  leave_changed: "They have changed this since you opened the page. Refresh it to see the new day.",
 };
 
 const setSchema = z.object({ resident_id: uuid("Resident"), leave_on: isoDate("Leaving day") });
@@ -34,7 +35,22 @@ function refresh(residentId: string) {
   revalidatePath("/dashboard");
 }
 
-/** Confirms the day a resident gave, or records one they told staff. */
+/** Agrees to the day a resident gave: that notice, not whatever is there now. */
+export async function confirmLeaving(_previous: FormState, formData: FormData): Promise<FormState> {
+  const context = await actionContext(["owner", "staff"]);
+  if (!context.ok) return context.state;
+  const parsed = validateFormData(z.object({ notice_id: uuid("Notice") }), formData);
+  if (!parsed.ok) return formFailure(RULES.resident_not_found);
+  const { data, error } = await context.supabase.rpc("confirm_leaving", {
+    p_notice_id: parsed.data.notice_id,
+  });
+  if (error) return ruleFailure("confirmLeaving", error, RULES);
+  after(() => notifyResidents(context.hostel.id, "leaving_confirmed", data));
+  refresh(data);
+  return formSuccess("Leaving day confirmed. It shows on their page.");
+}
+
+/** Records or changes a day the resident told staff. */
 export async function setLeaving(_previous: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ["leave_on"]);
   const context = await actionContext(["owner", "staff"], values);

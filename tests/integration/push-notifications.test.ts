@@ -211,7 +211,13 @@ describe("rent reminders", () => {
     await sql`insert into public.upi_claims (hostel_id, resident_id, amount, paid_on, reference, vpa)
               values (${hostelId}, ${paid.residentId}, 500000, ${daysFromToday(0)}, '123456789012', 'pg@okaxis')`;
 
-    const remind = async () => (await admin.rpc("push_rent_reminders")).data!;
+    const remind = async (time = "09:00") =>
+      (await admin.rpc("push_rent_reminders", { p_now: `${daysFromToday(0)}T${time}:00+05:30` }))
+        .data!;
+    // A job that runs all day wakes nobody, and does not use up the day.
+    expect(await remind("00:05")).toEqual([]);
+    expect(await remind("07:59")).toEqual([]);
+    expect(await remind("21:00")).toEqual([]);
     const due = (await remind()).map((row) => ({ token: row.token, due_in: row.due_in }));
     expect(due).toHaveLength(3);
     for (const { token, days } of people.slice(0, 3)) {

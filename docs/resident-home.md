@@ -47,7 +47,8 @@ It does not show the owner's PAN, which the app does not hold.
 The resident picks the day they move out (today to a year ahead) and may add a
 note. Until the office confirms, they can change the day or say they are
 staying. Confirming, on the resident's record or under "Beds opening soon" on
-the occupancy page, puts them on notice. From then on only the office can
+the occupancy page, puts them on notice. It confirms the notice on the screen,
+so it is refused if the resident has changed the day since. From then on only the office can
 change it, because the bed may be promised to someone. Staff can also record a
 day they were told in person. Nothing is vacated by itself: the dashboard says
 when a bed is due to be vacated, and vacating it finishes the notice. The app
@@ -61,11 +62,16 @@ does not enforce a notice period; the page tells residents to ask.
 - Staff can see a resident's link, so the link is not enough. The resident
   sets a **4-digit PIN** on first use. It opens the messages for 30 minutes on
   that phone. Five wrong tries wait an hour; ten need the owner.
+- The owner cannot write there first: until the resident has a PIN, staff could
+  choose one and read it. The owner's page says so and asks for the PIN.
 - **Forgot the PIN**: only the owner can remove it, from that conversation.
   The page then starts empty, so whoever chooses the new PIN cannot read what
   was written before. The owner keeps it all.
 - The page does not say that the owner has replied until the PIN is entered,
-  because anyone with the link would see it.
+  because anyone with the link would see it. For the same reason the phone
+  notification of a private reply looks like that of any other message.
+- An open conversation refreshes every 30 seconds, but not while something is
+  being written.
 - They are private, not anonymous: the page says that the owner sees the
   name. It also shows 112, as the owner may not read a message straight away.
 

@@ -201,6 +201,23 @@ describe("messages only the owner reads", () => {
     }
   });
 
+  it("cannot be written by the owner until the resident has a PIN", async () => {
+    const { residentId, token } = await resident();
+    const pinSet = async (client: Client) =>
+      (await client.rpc("resident_pin_is_set", { p_resident_id: residentId })).data;
+    expect(await pinSet(owner.client)).toBe(false);
+    expect((await reply(owner.client, residentId, "owner")).error?.hint).toBe("pin_unset");
+    expect((await reply(owner.client, residentId, "office")).error).toBeNull();
+    await setPin(token);
+    expect(await pinSet(owner.client)).toBe(true);
+    // Staff and other hostels are not told.
+    for (const client of [staff.client, stranger.client]) expect(await pinSet(client)).toBe(false);
+    expect((await reply(owner.client, residentId, "owner")).error).toBeNull();
+    // After a reset too.
+    await owner.client.rpc("reset_resident_pin", { p_resident_id: residentId });
+    expect((await reply(owner.client, residentId, "owner")).error?.hint).toBe("pin_unset");
+  });
+
   it("are not hinted at on the page the link opens", async () => {
     const { residentId, token } = await privateThread();
     await reply(owner.client, residentId, "owner", "I will speak to them");
@@ -300,7 +317,8 @@ describe("messages only the owner reads", () => {
 
 describe("a photo in the hostel's reply", () => {
   it("is added only by its writer, to a new message, in the right folder", async () => {
-    const { residentId } = await resident();
+    const { residentId, token } = await resident();
+    await setPin(token);
     const write = async (client: Client, audience: string) => {
       const { data, error } = await client.rpc("message_resident", {
         p_resident_id: residentId,

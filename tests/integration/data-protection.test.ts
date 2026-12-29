@@ -147,7 +147,7 @@ describe("erasure", () => {
           category_id: category!.id,
           title,
           description,
-          area: "Gate",
+          area: "Outside Ravi's room",
         })
         .select("id")
         .single();
@@ -180,11 +180,17 @@ describe("erasure", () => {
     expect(error).toBeNull();
 
     const read = async (complaint: string) =>
-      (await admin.from("complaints").select("title, description").eq("id", complaint).single())
-        .data;
+      (
+        await admin
+          .from("complaints")
+          .select("title, description, area")
+          .eq("id", complaint)
+          .single()
+      ).data;
     expect(await read(picked)).toEqual({
       title: "[removed] shouts at night",
       description: "[removed] [removed] ([removed]) and Ravindra argue. Ask [removed]'s roommate.",
+      area: "Outside [removed]'s room",
     });
     expect((await read(namesake))?.title).toBe("Ravi's fan");
     expect((await read(elsewhere))?.title).toBe("Ravi elsewhere");

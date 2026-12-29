@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/cn";
 
 import type { ConversationMessage } from "../options";
+import { MessagePhoto } from "./MessagePhoto";
 
 /** A conversation, oldest first. The reader's own messages are on the right. */
 export function MessageList({
@@ -47,15 +48,7 @@ export function MessageList({
                 className="text-sm break-words whitespace-pre-line text-slate-900"
               />
               {message.photoUrl && (
-                <a href={message.photoUrl} target="_blank" rel="noreferrer" className="block">
-                  {/* A short-lived signed link, so the image optimiser cannot cache it. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={message.photoUrl}
-                    alt={t("Photo from {name}", { name })}
-                    className="max-h-64 rounded-md"
-                  />
-                </a>
+                <MessagePhoto url={message.photoUrl} alt={t("Photo from {name}", { name })} />
               )}
               <p className="text-xs text-slate-600">
                 {name}, {dates.time(message.createdAt)}

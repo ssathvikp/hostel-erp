@@ -62,6 +62,16 @@ test("a resident prints receipts and gives notice; the office confirms the day",
     .click();
   await expect(inMain(page).getByRole("heading", { name: "Beds opening soon" })).toBeVisible();
   await expectAccessible(page);
+  // The resident changes the day while the office is looking at the old one.
+  await home.getByLabel(/^The day you move out/).fill(daysFromToday(25));
+  await home.getByLabel(/^Anything the hostel should know/).fill("The new job starts later");
+  await home.getByRole("button", { name: "Tell the hostel" }).click();
+  await expect(home.getByLabel(/^The day you move out/)).toHaveValue("");
+  await inMain(page)
+    .getByRole("button", { name: /^Confirm that/ })
+    .click();
+  await expect(inMain(page).getByText("They have changed this")).toBeVisible();
+  await page.reload();
   await inMain(page)
     .getByRole("button", { name: /^Confirm that/ })
     .click();
@@ -69,7 +79,7 @@ test("a resident prints receipts and gives notice; the office confirms the day",
 
   await page.goto(`/residents/${residentId}`);
   await expect(inMain(page).getByText("Vacate the bed that day.")).toBeVisible();
-  await expect(inMain(page).getByText("Moving for a new job")).toBeVisible();
+  await expect(inMain(page).getByText("The new job starts later")).toBeVisible();
   await expectAccessible(page);
   await home.reload();
   await expect(home.getByText("The hostel has confirmed this day")).toBeVisible();

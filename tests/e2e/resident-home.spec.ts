@@ -151,6 +151,19 @@ test("a resident writes to only the owner, behind a PIN", async ({ page, browser
   await expect(resident.getByText("Sent. The reply will appear here.")).toBeVisible();
   await expectAccessible(resident);
 
+  // The page refreshes by itself, but never under someone who is writing, even
+  // when their half hour is over.
+  await resident.clock.install();
+  await resident.reload();
+  const draft = resident.getByLabel(/^Your message/);
+  await draft.fill("There is more to say");
+  await context.clearCookies({ name: "home_pin" });
+  await resident.clock.runFor(65_000);
+  await expect(draft).toHaveValue("There is more to say");
+  await draft.fill("");
+  await resident.clock.runFor(35_000);
+  await expect(resident.getByLabel(/^Your 4-digit PIN/)).toBeVisible();
+
   // On another phone the link alone is not enough.
   const elsewhere = await browser.newContext();
   const other = await elsewhere.newPage();
@@ -187,7 +200,8 @@ test("a resident writes to only the owner, behind a PIN", async ({ page, browser
   await inMain(page).getByRole("button", { name: "Send reply" }).click();
   await expect(inMain(page).getByText("Sent. It is on their page.")).toBeVisible();
   await expectAccessible(page);
-  await resident.reload();
+  await resident.getByLabel(/^Your 4-digit PIN/).fill("7391");
+  await resident.getByRole("button", { name: "Open messages" }).click();
   await expect(resident.getByText("I will look into it today")).toBeVisible();
   await context.close();
 });

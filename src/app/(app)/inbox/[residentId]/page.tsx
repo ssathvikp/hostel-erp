@@ -12,7 +12,7 @@ import {
   SendForm,
 } from "@/features/conversations/components/ConversationForms";
 import { MessageList } from "@/features/conversations/components/MessageList";
-import { getConversation } from "@/features/conversations/queries";
+import { getConversation, hasPin } from "@/features/conversations/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/validation";
@@ -36,7 +36,7 @@ export default async function ConversationPage({
   const audience = wantsPrivate ? "owner" : "office";
 
   const supabase = await createClient();
-  const [resident, conversation] = await Promise.all([
+  const [resident, conversation, pinSet] = await Promise.all([
     supabase
       .from("resident_directory")
       .select("full_name, room_number, bed_label")
@@ -44,6 +44,7 @@ export default async function ConversationPage({
       .eq("id", residentId)
       .maybeSingle(),
     getConversation(supabase, hostel.id, residentId, audience),
+    audience === "owner" ? hasPin(supabase, residentId) : true,
   ]);
   if (resident.error) throw resident.error;
   if (!resident.data) notFound();
@@ -96,21 +97,30 @@ export default async function ConversationPage({
         <MessageList messages={messages} reader="hostel" otherName={name} />
       ) : (
         <p className="panel p-4 text-sm text-slate-600">
-          Nothing written yet. What you send appears on {name}&apos;s own page.
+          Nothing written yet.{pinSet && ` What you send appears on ${name}'s own page.`}
         </p>
       )}
 
       <section aria-label="Write" className="panel p-4">
-        <SendForm
-          key={audience}
-          residentId={residentId}
-          audience={audience}
-          first={messages.length === 0}
-        />
+        {pinSet ? (
+          <SendForm
+            key={audience}
+            residentId={residentId}
+            audience={audience}
+            first={messages.length === 0}
+          />
+        ) : (
+          <p className="text-sm text-slate-700">
+            {name} has not chosen a PIN yet, so staff could open what you write here. Ask them to
+            open their page, then Messages, then Only the owner, and choose one.
+          </p>
+        )}
       </section>
       <div className="flex flex-wrap items-start gap-3">
         {threadId && waiting && <FinishForm threadId={threadId} />}
-        {audience === "owner" && <ResetPinForm residentId={residentId} residentName={name} />}
+        {audience === "owner" && pinSet && (
+          <ResetPinForm residentId={residentId} residentName={name} />
+        )}
       </div>
     </div>
   );

@@ -125,6 +125,13 @@ export async function getConversation(
   };
 }
 
+/** Whether a resident has the PIN that keeps the owner's messages private. */
+export async function hasPin(supabase: Supabase, residentId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("resident_pin_is_set", { p_resident_id: residentId });
+  if (error) throw error;
+  return data;
+}
+
 /**
  * The resident's side of a conversation, or null when their PIN is needed.
  * They have no account, so the database checks the link and the PIN session.

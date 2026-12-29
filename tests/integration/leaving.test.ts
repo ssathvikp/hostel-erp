@@ -48,6 +48,8 @@ const leave = (token: string, day: string, note = "") =>
 const stay = (token: string) => admin.rpc("resident_home_stay", { p_token: token });
 const set = (client: Client, residentId: string, day: string) =>
   client.rpc("set_leaving", { p_resident_id: residentId, p_leave_on: day });
+const confirm = (client: Client, noticeId: string) =>
+  client.rpc("confirm_leaving", { p_notice_id: noticeId });
 const cancel = (client: Client, residentId: string) =>
   client.rpc("cancel_leaving", { p_resident_id: residentId });
 const open = async (client: Client, residentId: string) =>
@@ -85,6 +87,27 @@ describe("a resident who is leaving", () => {
     // The bed may be promised to someone now.
     expect((await leave(token, daysFromToday(40))).error?.hint).toBe("leave_confirmed");
     expect((await stay(token)).error?.hint).toBe("leave_confirmed");
+  });
+
+  it("is confirmed for the day they last gave, not one the office saw earlier", async () => {
+    const { residentId, token } = await resident();
+    await leave(token, daysFromToday(20));
+    const [{ id: seen }] = (await open(staff.client, residentId))!;
+    await leave(token, daysFromToday(30));
+    expect((await confirm(staff.client, seen)).error?.hint).toBe("leave_changed");
+    expect(await onPage(token)).toMatchObject({ leave_on: daysFromToday(30), confirmed: false });
+
+    const [{ id: latest }] = (await open(staff.client, residentId))!;
+    expect((await confirm(stranger.client, latest)).error?.hint).toBe("resident_not_found");
+    expect((await confirm(anonClient(), latest)).error?.code).toBe("42501");
+    const { data, error } = await confirm(staff.client, latest);
+    expect(error).toBeNull();
+    expect(data).toBe(residentId);
+    expect(await onPage(token)).toMatchObject({ leave_on: daysFromToday(30), confirmed: true });
+    expect(await statusOf(residentId)).toBe("notice");
+
+    await cancel(staff.client, residentId);
+    expect((await confirm(staff.client, latest)).error?.hint).toBe("leave_changed");
   });
 
   it("can stay after all, before the hostel confirms or when staff say so", async () => {

@@ -13,7 +13,8 @@ hostel. No account and no cost for each message.
 
 Rent reminders go out in the morning, three days before the due date, on the
 day, and three days after, unless a payment is waiting for the hostel to
-confirm. They use the daily job (`/api/cron/outbox`), so they need `CRON_SECRET`.
+confirm. They never go out before 8 in the morning or after 9 at night in
+India, however often the job runs. They use the daily job (`/api/cron/outbox`), so they need `CRON_SECRET`.
 
 A notification shows on a locked phone. It never holds a name, an amount or
 what a message says: only the hostel's name and, for example, "New message".

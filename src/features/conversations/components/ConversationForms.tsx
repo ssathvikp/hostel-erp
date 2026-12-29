@@ -15,12 +15,23 @@ import { MESSAGE_MAX_LENGTH, type Audience } from "../options";
 
 const REFRESH_MS = 30_000;
 
-/** Brings in new messages while the conversation is open and on screen. */
+/** A refresh can replace the form, for example when a PIN session has ended. */
+const isWriting = () =>
+  [
+    ...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
+      "main textarea, main input[type=file]",
+    ),
+  ].some((field) => field.value !== "");
+
+/**
+ * Brings in new messages while the conversation is open and on screen, but
+ * never while something is being written.
+ */
 export function KeepFresh() {
   const router = useRouter();
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible" && !isWriting()) router.refresh();
     }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [router]);

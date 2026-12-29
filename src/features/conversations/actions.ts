@@ -27,6 +27,7 @@ const RULES: Record<string, string> = {
   account_read_only: "This account is read-only until its subscription is paid.",
   thread_missing: "This conversation could not be found. Refresh the page.",
   message_body: "Write a message.",
+  pin_unset: "They have not chosen a PIN yet, so this would not be private. Nothing was sent.",
 };
 
 const sendSchema = z.object({
@@ -61,9 +62,7 @@ export async function sendToResident(_previous: FormState, formData: FormData): 
     (await savePhoto(createAdminClient(), { ...sent, audience }, checked.photo, (path) =>
       context.supabase.rpc("message_photo", { p_message_id: sent.message_id, p_path: path }),
     ));
-  after(() =>
-    notifyResidents(hostelId, audience === "owner" ? "private_message" : "message", resident_id),
-  );
+  after(() => notifyResidents(hostelId, "message", resident_id));
   revalidatePath("/inbox", "layout");
   revalidatePath("/dashboard");
   return formSuccess(

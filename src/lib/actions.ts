@@ -1,6 +1,6 @@
 import "server-only";
 
-import { AuthorizationError, SessionUnavailableError } from "@/lib/auth/roles";
+import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import type { SessionUser } from "@/lib/auth/roles";
 import { getHostelContext, type HostelSummary } from "@/lib/hostels/active";
@@ -27,7 +27,7 @@ export async function actionContext(
   try {
     user = await requireRole(roles);
   } catch (error) {
-    if (error instanceof AuthorizationError || error instanceof SessionUnavailableError) {
+    if (error instanceof AuthorizationError) {
       return { ok: false, state: formFailure(error.message, values) };
     }
     throw error;

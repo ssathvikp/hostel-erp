@@ -13,19 +13,24 @@ export interface SessionUser {
   hostelId: Uuid | null;
 }
 
-export type AuthorizationFailure = "unauthenticated" | "forbidden";
+export type AuthorizationFailure = "unauthenticated" | "forbidden" | "unavailable";
+
+const FAILURE_MESSAGES: Record<AuthorizationFailure, string> = {
+  unauthenticated: "You need to sign in to do that.",
+  forbidden: "You do not have permission to do that.",
+  unavailable: "The app could not check your sign-in just now. Please try again.",
+};
 
 /**
  * Thrown by guards before any database write. Server actions catch it and
  * return a generic message; it never reaches the client as a stack trace.
  */
 export class AuthorizationError extends Error {
-  constructor(readonly reason: AuthorizationFailure) {
-    super(
-      reason === "unauthenticated"
-        ? "You need to sign in to do that."
-        : "You do not have permission to do that.",
-    );
+  constructor(
+    readonly reason: AuthorizationFailure,
+    options?: ErrorOptions,
+  ) {
+    super(FAILURE_MESSAGES[reason], options);
     this.name = "AuthorizationError";
   }
 }
@@ -33,11 +38,12 @@ export class AuthorizationError extends Error {
 /**
  * Thrown when nobody can say who is signed in, because the sign-in service or
  * the database did not answer. Not the same as being signed out: the session
- * is still good, so the person should try again, not sign in again.
+ * is still good, so the person should try again, not sign in again. A kind of
+ * AuthorizationError, so that every action keeps what was typed.
  */
-export class SessionUnavailableError extends Error {
+export class SessionUnavailableError extends AuthorizationError {
   constructor(cause: unknown) {
-    super("The app could not check your sign-in just now. Please try again.", { cause });
+    super("unavailable", { cause });
     this.name = "SessionUnavailableError";
   }
 }

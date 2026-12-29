@@ -1,13 +1,14 @@
 /**
  * What a notification says. It shows on a locked phone that others can see,
  * so there is never a name, an amount or what a message is about. The
- * hostel's name is the title.
+ * hostel's name is the title. A private message from the owner is sent as an
+ * ordinary one: whoever holds the resident's link can turn these on, and the
+ * page itself says nothing of it until the PIN is entered.
  */
 export const RESIDENT_NOTIFICATIONS = {
   notice: { text: "New notice", view: "notices" },
   menu: { text: "New food menu", view: "menu" },
   message: { text: "New message", view: "messages" },
-  private_message: { text: "New message", view: "messages&to=owner" },
   complaint_resolved: { text: "Is your complaint fixed? Tell the hostel.", view: "complaints" },
   payment_confirmed: { text: "Your payment is confirmed", view: "rent" },
   payment_rejected: { text: "The hostel has a question about your payment", view: "rent" },

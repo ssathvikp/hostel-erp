@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { isAuthOutage, loadSessionUser, SessionUnavailableError } from "@/lib/auth/roles";
+import {
+  AuthorizationError,
+  isAuthOutage,
+  loadSessionUser,
+  SessionUnavailableError,
+} from "@/lib/auth/roles";
 import type { Database } from "@/types/database";
 
 const USER = { id: "u1", email: "owner@example.test" };
@@ -31,6 +36,13 @@ describe("a sign-in service that does not answer", () => {
     );
     const noDatabase = client([signedIn], { data: null, error: { message: "down" } });
     await expect(loadSessionUser(noDatabase.client)).rejects.toThrow(SessionUnavailableError);
+  });
+
+  it("is answered by every action that answers a refusal, so the form is kept", () => {
+    const error = new SessionUnavailableError("down");
+    expect(error).toBeInstanceOf(AuthorizationError);
+    expect(error.reason).toBe("unavailable");
+    expect(error.message).toMatch(/try again/);
   });
 
   it("still treats an ended session as signed out, without asking twice", async () => {

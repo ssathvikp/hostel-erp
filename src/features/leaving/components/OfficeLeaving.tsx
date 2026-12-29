@@ -8,7 +8,7 @@ import { addDays } from "@/lib/days";
 import { todayIst } from "@/lib/validation";
 import { initialFormState } from "@/lib/validation/result";
 
-import { cancelLeaving, setLeaving } from "../actions";
+import { cancelLeaving, confirmLeaving, setLeaving } from "../actions";
 import type { LeavingNotice } from "../queries";
 
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
@@ -16,12 +16,11 @@ const formatDay = (value: string) => day.format(new Date(value));
 
 /** Agrees to the day the resident gave. Shows nothing once it is confirmed. */
 export function ConfirmLeaving({ notice }: { notice: LeavingNotice }) {
-  const [state, action, pending] = useActionState(setLeaving, initialFormState);
+  const [state, action, pending] = useActionState(confirmLeaving, initialFormState);
   if (notice.confirmed) return null;
   return (
     <form action={action}>
-      <input type="hidden" name="resident_id" value={notice.residentId} />
-      <input type="hidden" name="leave_on" value={notice.leaveOn} />
+      <input type="hidden" name="notice_id" value={notice.id} />
       <Button
         type="submit"
         size="sm"
@@ -30,9 +29,9 @@ export function ConfirmLeaving({ notice }: { notice: LeavingNotice }) {
       >
         Confirm the day
       </Button>
-      {(state.formError ?? state.fieldErrors.leave_on?.[0]) && (
+      {state.formError && (
         <p role="alert" className="mt-1 text-sm text-red-700">
-          {state.formError ?? state.fieldErrors.leave_on?.[0]}
+          {state.formError}
         </p>
       )}
     </form>

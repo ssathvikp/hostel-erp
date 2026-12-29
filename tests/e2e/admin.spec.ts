@@ -148,8 +148,8 @@ test("an owner exports their data and erases a former resident", async ({ page }
       hostel_id: hostel.id,
       number: 1,
       category_id: category!.id,
-      title: "Leaving left the tap on",
-      area: "Terrace",
+      title: "The tap was left on",
+      area: "Outside Leaving's old room",
     })
     .select("id")
     .single();
@@ -164,13 +164,13 @@ test("an owner exports their data and erases a former resident", async ({ page }
   await page.goto(`/residents/${resident!.id}`);
   await inMain(page).getByRole("button", { name: "Erase personal data" }).click();
   const dialog = page.getByRole("dialog", { name: "Erase Leaving Person's personal data" });
-  await dialog.getByLabel("#1 Leaving left the tap on").check();
+  await dialog.getByLabel("#1 The tap was left on").check();
   await dialog.getByLabel(/^Why/).fill("She asked to be forgotten");
   await dialog.getByLabel(/^Type ERASE/).fill("erase");
   await dialog.getByRole("button", { name: "Erase for good" }).click();
   await expect(dialog.getByText("Type the word ERASE in capitals")).toBeVisible();
   // The form starts again after a mistake, but not without what was ticked.
-  await expect(dialog.getByLabel("#1 Leaving left the tap on")).toBeChecked();
+  await expect(dialog.getByLabel("#1 The tap was left on")).toBeChecked();
   await dialog.getByLabel(/^Type ERASE/).fill("ERASE");
   await dialog.getByRole("button", { name: "Erase for good" }).click();
 
@@ -179,9 +179,7 @@ test("an owner exports their data and erases a former resident", async ({ page }
   ).toBeVisible();
   await expect(inMain(page).getByRole("heading", { name: "Erased resident" })).toBeVisible();
   await page.goto(`/complaints/${complaint!.id}`);
-  await expect(
-    inMain(page).getByRole("heading", { name: /\[removed\] left the tap on/ }),
-  ).toBeVisible();
+  await expect(inMain(page).getByText("Outside [removed]'s old room").first()).toBeVisible();
 
   // The list shows no number, rather than a link that calls nobody.
   await page.goto("/residents?status=vacated");
