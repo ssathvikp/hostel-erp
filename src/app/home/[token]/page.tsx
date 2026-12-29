@@ -11,6 +11,7 @@ import {
 import { MessageList } from "@/features/conversations/components/MessageList";
 import type { Audience } from "@/features/conversations/options";
 import { getHomeConversation } from "@/features/conversations/queries";
+import { LeavingForm, StayingForm } from "@/features/leaving/components/HomeLeaving";
 import { MEAL_LABELS } from "@/features/mess/options";
 import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
@@ -66,7 +67,7 @@ interface Words {
   language: Language;
 }
 
-const VIEWS = ["home", "rent", "menu", "notices", "complaints", "messages"] as const;
+const VIEWS = ["home", "rent", "menu", "notices", "complaints", "messages", "leaving"] as const;
 type View = (typeof VIEWS)[number];
 
 const isView = (value: unknown): value is View => VIEWS.includes(value as View);
@@ -284,6 +285,56 @@ function WeekMenu({
   );
 }
 
+/** The day they move out: told here, confirmed by the office. */
+function Leaving({
+  home,
+  base,
+  token,
+  words: { t, dates },
+}: {
+  home: ResidentHome;
+  base: string;
+  token: string;
+  words: Words;
+}) {
+  const { leaving } = home;
+  if (leaving?.confirmed) {
+    return (
+      <Panel title={t("You leave on {date}", { date: dates.day(leaving.leave_on) })}>
+        <p className="text-sm text-slate-600">
+          {t("The hostel has confirmed this day and is planning for your bed.")}
+        </p>
+        <Link
+          href={`${base}?view=messages`}
+          className={buttonClass({ variant: "secondary", className: "w-full" })}
+        >
+          {t("Write to the office to change it")}
+        </Link>
+      </Panel>
+    );
+  }
+  return (
+    <>
+      {leaving && (
+        <Panel title={t("You leave on {date}", { date: dates.day(leaving.leave_on) })}>
+          <p className="text-sm text-slate-600">
+            {t("The hostel has been told and has not confirmed yet.")}
+          </p>
+          <StayingForm token={token} />
+        </Panel>
+      )}
+      <Panel title={t(leaving ? "Choose another day" : "Tell the hostel you are leaving")}>
+        <p className="text-sm text-slate-600">
+          {t(
+            "Ask the office how many days of notice your hostel needs, and when your deposit comes back.",
+          )}
+        </p>
+        <LeavingForm key={leaving?.id ?? "first"} token={token} />
+      </Panel>
+    </>
+  );
+}
+
 function MainMenu({
   home,
   base,
@@ -327,6 +378,15 @@ function MainMenu({
       detail: home.office_unread
         ? t("New reply from the office")
         : t("Write to the office or the owner"),
+    },
+    {
+      view: "leaving",
+      label: t("Leaving the hostel"),
+      detail: !home.leaving
+        ? t("Tell the hostel the day you move out")
+        : home.leaving.confirmed
+          ? t("Confirmed for {date}", { date: dates.day(home.leaving.leave_on) })
+          : t("Waiting for the hostel to confirm"),
     },
   ];
   const pinned = home.notices.filter((notice) => notice.pinned);
@@ -435,6 +495,7 @@ export default async function ResidentHomePage({
     notices: t("Notices"),
     complaints: t("Your complaints"),
     messages: t("Messages"),
+    leaving: t("Leaving the hostel"),
   }[view];
 
   return (
@@ -534,6 +595,7 @@ export default async function ResidentHomePage({
             />
           </>
         )}
+        {view === "leaving" && <Leaving home={home} base={base} token={token} words={words} />}
         {view === "messages" && (
           <Messages
             home={home}

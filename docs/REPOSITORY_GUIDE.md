@@ -75,7 +75,7 @@ database level.
 │   │   ├── job/[token]          outside worker's job page (no account)
 │   │   ├── r/[token]            resident reports from the room QR code (no account)
 │   │   ├── c/[token]            resident's complaint status link (no account)
-│   │   ├── home/[token]         resident's own page: rent, menu, notices, complaints, messages
+│   │   ├── home/[token]         resident's own page: rent, receipts, menu, notices, complaints, messages, leaving
 │   │   ├── legal/               terms, privacy, refunds, contact
 │   │   └── pay/thanks           where a resident lands after paying a rent link
 │   ├── components/          Shell (app, admin, banners, footer) and UI primitives
@@ -483,7 +483,9 @@ the hostel write back and forth, with a conversation that only the owner can
 read; the resident's page in English, Hindi, Telugu and Tamil; free phone
 notifications ([notifications.md](notifications.md)); photos in the hostel's
 replies; a front page for visitors (`src/app/page.tsx`); erasure that also
-takes a name out of complaints ([data-protection.md](data-protection.md)).
+takes a name out of complaints ([data-protection.md](data-protection.md));
+receipts that residents print from their page; leaving notices, confirmed by
+the office, with a list of beds opening soon ([resident-home.md](resident-home.md)).
 
 **Found on the way.** A page visit asked the sign-in service up to 34 times,
 because links loaded ahead of a click each checked the session. Under load the

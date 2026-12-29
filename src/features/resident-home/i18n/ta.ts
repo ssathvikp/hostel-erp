@@ -248,4 +248,38 @@ export const ta: Record<string, string> = {
   "Your rent is due today": "உங்கள் வாடகையை இன்று செலுத்த வேண்டும்",
   "Reminder about your rent": "உங்கள் வாடகை பற்றிய நினைவூட்டல்",
   "Please wait": "காத்திருங்கள்",
+  "The hostel has confirmed this day and is planning for your bed.":
+    "ஹாஸ்டல் இந்த நாளை உறுதி செய்துவிட்டது, உங்கள் படுக்கைக்கு ஏற்பாடு செய்கிறது.",
+  "Write to the office to change it": "மாற்ற அலுவலகத்துக்கு எழுதுங்கள்",
+  "The hostel has been told and has not confirmed yet.":
+    "ஹாஸ்டலுக்குத் தெரிவிக்கப்பட்டது, இன்னும் உறுதி செய்யவில்லை.",
+  "Choose another day": "வேறு நாளைத் தேர்ந்தெடுங்கள்",
+  "Tell the hostel you are leaving": "நீங்கள் வெளியேறுவதை ஹாஸ்டலுக்குச் சொல்லுங்கள்",
+  "Ask the office how many days of notice your hostel needs, and when your deposit comes back.":
+    "எத்தனை நாட்களுக்கு முன் சொல்ல வேண்டும், உங்கள் டெபாசிட் எப்போது திரும்பக் கிடைக்கும் என்று அலுவலகத்தில் கேளுங்கள்.",
+  "Leaving the hostel": "ஹாஸ்டலை விட்டு வெளியேறுதல்",
+  "Tell the hostel the day you move out": "நீங்கள் காலி செய்யும் நாளை ஹாஸ்டலுக்குச் சொல்லுங்கள்",
+  "All receipts": "எல்லா ரசீதுகளும்",
+  Year: "ஆண்டு",
+  "Print or save as PDF": "அச்சிடுங்கள் அல்லது PDF ஆகச் சேமியுங்கள்",
+  "Claiming house rent from your employer? They may also ask for the owner's PAN. The hostel office can give it to you.":
+    "உங்கள் நிறுவனத்திடம் வீட்டு வாடகையைக் கோருகிறீர்களா? அவர்கள் உரிமையாளரின் PAN-ஐயும் கேட்கலாம். அதை ஹாஸ்டல் அலுவலகத்தில் பெறலாம்.",
+  "No payments yet. Each one shows here once the hostel has received it.":
+    "இன்னும் கட்டணங்கள் இல்லை. ஹாஸ்டலுக்குக் கிடைத்ததும் ஒவ்வொன்றும் இங்கே தெரியும்.",
+  "The day you move out": "நீங்கள் காலி செய்யும் நாள்",
+  "Anything the hostel should know (optional)":
+    "ஹாஸ்டலுக்கு வேறு ஏதாவது சொல்ல வேண்டுமா? (கட்டாயமில்லை)",
+  "Tell the hostel": "ஹாஸ்டலுக்குச் சொல்லுங்கள்",
+  "I am staying": "நான் இங்கேயே இருக்கிறேன்",
+  "See and print your receipts": "உங்கள் ரசீதுகளைப் பார்த்து அச்சிடுங்கள்",
+  "Choose a day from today, within a year.":
+    "இன்றிலிருந்து ஒரு வருடத்துக்குள் ஒரு நாளைத் தேர்ந்தெடுங்கள்.",
+  "The hostel has already confirmed your day. Write to the office to change it.":
+    "ஹாஸ்டல் உங்கள் நாளை ஏற்கனவே உறுதி செய்துவிட்டது. மாற்ற அலுவலகத்துக்கு எழுதுங்கள்.",
+  "You have changed this many times today. Please tell the hostel office.":
+    "இன்று இதைப் பலமுறை மாற்றிவிட்டீர்கள். தயவுசெய்து ஹாஸ்டல் அலுவலகத்தில் சொல்லுங்கள்.",
+  "Keep it under 500 characters": "500 எழுத்துகளுக்குள் எழுதுங்கள்",
+  "The hostel confirmed the day you leave": "நீங்கள் வெளியேறும் நாளை ஹாஸ்டல் உறுதி செய்தது",
+  "You leave on {date}": "நீங்கள் {date} அன்று வெளியேறுகிறீர்கள்",
+  "Confirmed for {date}": "{date}-க்கு உறுதி செய்யப்பட்டது",
 };

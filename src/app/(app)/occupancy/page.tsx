@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { buttonClass, EmptyState, Figures } from "@/components/ui";
 import { AllocateBedButton, AllocateBoard } from "@/features/allocations/components/AllocateBoard";
 import { getUnallocatedResidents } from "@/features/allocations/queries";
+import { LeavingList } from "@/features/leaving/components/OfficeLeaving";
+import { getLeaving } from "@/features/leaving/queries";
 import {
   getOccupancySnapshot,
   occupancyPercent,
@@ -82,10 +84,16 @@ function Bed({ bed }: { bed: OccupancyBed }) {
 export default async function OccupancyPage() {
   const { hostel } = await requireActiveHostel();
   const supabase = await createClient();
-  const [snapshot, residents] = await Promise.all([
+  const [snapshot, residents, leaving] = await Promise.all([
     getOccupancySnapshot(supabase, hostel.id),
     getUnallocatedResidents(supabase, hostel.id),
+    getLeaving(supabase, hostel.id),
   ]);
+  const beds = Object.fromEntries(
+    snapshot.floors
+      .flatMap((floor) => floor.roomList.flatMap((room) => room.beds))
+      .flatMap((bed) => (bed.occupant ? [[bed.occupant.id, bed.label]] : [])),
+  );
 
   return (
     <div className="space-y-8">
@@ -107,6 +115,15 @@ export default async function OccupancyPage() {
       ) : (
         <AllocateBoard residentOptions={residents.map((r) => ({ value: r.id, label: r.label }))}>
           <Summary totals={snapshot.hostel} />
+
+          {leaving.length > 0 && (
+            <section aria-labelledby="leaving" className="mt-8 space-y-3">
+              <h2 id="leaving" className="scroll-mt-20 text-base font-semibold text-slate-900">
+                Beds opening soon
+              </h2>
+              <LeavingList notices={leaving} beds={beds} />
+            </section>
+          )}
 
           {snapshot.floors.map((floor) => (
             <section

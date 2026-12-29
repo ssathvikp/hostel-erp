@@ -2342,6 +2342,68 @@ export type Database = {
           },
         ];
       };
+      leaving_notices: {
+        Row: {
+          confirmed_at: string | null;
+          confirmed_by_name: string | null;
+          created_at: string;
+          ended_at: string | null;
+          hostel_id: string;
+          id: string;
+          leave_on: string;
+          note: string | null;
+          resident_id: string;
+          told_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_at?: string | null;
+          confirmed_by_name?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          hostel_id: string;
+          id?: string;
+          leave_on: string;
+          note?: string | null;
+          resident_id: string;
+          told_by: string;
+        };
+        Update: {
+          confirmed_at?: string | null;
+          confirmed_by_name?: string | null;
+          created_at?: string;
+          ended_at?: string | null;
+          hostel_id?: string;
+          id?: string;
+          leave_on?: string;
+          note?: string | null;
+          resident_id?: string;
+          told_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "leaving_notices_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "leaving_notices_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "resident_directory";
+            referencedColumns: ["hostel_id", "id"];
+          },
+          {
+            foreignKeyName: "leaving_notices_resident_fkey";
+            columns: ["hostel_id", "resident_id"];
+            isOneToOne: false;
+            referencedRelation: "residents";
+            referencedColumns: ["hostel_id", "id"];
+          },
+        ];
+      };
       maintenance_schedules: {
         Row: {
           active: boolean;
@@ -5626,6 +5688,7 @@ export type Database = {
         }[];
       };
       cancel_account_closure: { Args: Record<PropertyKey, never>; Returns: undefined };
+      cancel_leaving: { Args: { p_resident_id: string }; Returns: undefined };
       collect_gateway_event: {
         Args: {
           p_data: Json;
@@ -6000,6 +6063,10 @@ export type Database = {
       };
       resident_home_consent: { Args: { p_token: string; p_version: string }; Returns: undefined };
       resident_home_enter_pin: { Args: { p_pin: string; p_token: string }; Returns: Json };
+      resident_home_leave: {
+        Args: { p_leave_on: string; p_note: string; p_token: string };
+        Returns: string;
+      };
       resident_home_meal: {
         Args: { p_day: string; p_meal: string; p_skip: boolean; p_token: string };
         Returns: undefined;
@@ -6020,6 +6087,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      resident_home_receipts: { Args: { p_token: string }; Returns: Json };
       resident_home_respond: {
         Args: {
           p_comment: string;
@@ -6035,6 +6103,7 @@ export type Database = {
         Returns: Json;
       };
       resident_home_set_pin: { Args: { p_pin: string; p_token: string }; Returns: string };
+      resident_home_stay: { Args: { p_token: string }; Returns: undefined };
       resident_home_thread: {
         Args: { p_audience: string; p_session: string; p_token: string };
         Returns: Json;
@@ -6126,6 +6195,7 @@ export type Database = {
         };
         Returns: string;
       };
+      set_leaving: { Args: { p_leave_on: string; p_resident_id: string }; Returns: undefined };
       set_staff_access: {
         Args: { p_active: boolean; p_hostel_id?: string; p_profile_id: string };
         Returns: undefined;

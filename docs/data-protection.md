@@ -26,7 +26,7 @@ Admins see every request at `/admin/requests`.
 Removed: name (replaced by "Erased resident"), mobile and alternate
 numbers, email, gender, date of birth, permanent address, guardian name and
 number, notes, ID proof type, last 4 characters and keyed hash, the
-ID proof file, the personal links, their messages to the office and the owner
+ID proof file, the personal links, their notices of leaving, their messages to the office and the owner
 with photos and PIN, what they sent about UPI payments with the screenshots, their place on message lists, the
 SMS sent to them, and the emails to the owner that named them (bed given,
 moved or left).

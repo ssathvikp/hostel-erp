@@ -80,7 +80,10 @@ describe("sending", () => {
     rpc.mockResolvedValue({ data: [target("1", { token: null })], error: null });
     await notifyMembers("h1", "private_message");
     expect(rpc).toHaveBeenCalledWith("push_members", { p_hostel_id: "h1", p_owner_only: true });
-    expect(sent()[0]).toMatchObject({ body: "New private message", url: "/inbox" });
+    expect(sent()[0]).toMatchObject({
+      body: "New private message",
+      url: "/open?hostel=h1&to=/inbox",
+    });
   });
 
   it("forgets phones that are gone, keeps the rest, and never throws", async () => {
@@ -199,6 +202,12 @@ describe("the service worker", () => {
     expect(navigate).toHaveBeenCalledWith("https://app.example/home/abc?view=rent");
     expect(focus).toHaveBeenCalled();
     expect(open.openWindow).not.toHaveBeenCalled();
+
+    // The owner's go through a stop that picks the hostel.
+    const inbox = start([{ url: "https://app.example/inbox", navigate }]);
+    await inbox.fire("notificationclick", tap("/open?hostel=h1&to=/inbox"));
+    expect(navigate).toHaveBeenLastCalledWith("https://app.example/open?hostel=h1&to=/inbox");
+    expect(inbox.openWindow).not.toHaveBeenCalled();
 
     const outside = start();
     await outside.fire("notificationclick", tap("https://evil.example/"));

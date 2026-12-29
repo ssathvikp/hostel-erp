@@ -308,7 +308,12 @@ security.
 - Photos are in the private bucket `message-photos` at
   `<hostel_id>/<audience>/<message_id>/<file>`. The policy reads the audience
   from the path, and the function that attaches a photo checks that it matches.
-- Erasing a resident deletes their links, conversations and PIN
+- `leaving_notices` (`20261230100000_leaving_notices.sql`) holds at most one
+  open notice per resident, written by functions only. Triggers finish it when
+  the resident leaves the bed or their status changes to anything but notice.
+- `resident_home_receipts` returns the payments that have arrived, with the
+  hostel's address.
+- Erasing a resident deletes their links, conversations, leaving notices and PIN
   (`residents_erase_home`). Notices and conversations are in the hostel export.
 
 ## Messages (EP-11)

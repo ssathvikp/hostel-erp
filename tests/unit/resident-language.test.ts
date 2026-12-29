@@ -42,6 +42,8 @@ function textsInCode(): Set<string> {
       const text = inside.replace(/,\s*\{[\s\S]*$/, "").replace(/===\s*"[^"]*"/g, "");
       for (const [, literal] of text.matchAll(/"([^"\n]+)"/g)) texts.add(literal);
     }
+    // The values can hold calls of their own, which the search above stops at.
+    for (const [, literal] of code.matchAll(/\bt\(\s*"([^"\n]+)"/g)) texts.add(literal);
   }
   return texts;
 }
@@ -52,6 +54,7 @@ function messagesFromActions(): Set<string> {
   for (const file of [
     "src/features/conversations/home-actions.ts",
     "src/features/upi/resident-actions.ts",
+    "src/features/leaving/home-actions.ts",
   ]) {
     const code = readFileSync(file, "utf8").replace(/^import[\s\S]*?;$/gm, "");
     for (const [, literal] of code.matchAll(/"([A-Z][^"\n]* [^"\n]*)"/g)) messages.add(literal);

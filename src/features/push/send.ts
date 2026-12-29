@@ -120,7 +120,7 @@ export const notifyMembers = (hostelId: string, kind: MemberNotification) =>
     await send(data, (target) => ({
       title: target.hostel_name,
       body: text,
-      url: path,
+      url: `/open?hostel=${hostelId}&to=${path}`,
       tag: `${kind}:${hostelId}`,
     }));
   });

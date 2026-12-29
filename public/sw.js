@@ -32,7 +32,9 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).pathname === url.pathname);
+      // "/open" picks the hostel, then goes on to the page in "to".
+      const page = url.searchParams.get("to") || url.pathname;
+      const open = windows.find((client) => new URL(client.url).pathname === page);
       if (!open) return self.clients.openWindow(url.href);
       // Not every browser lets a page be moved from here.
       const moved = await open.navigate(url.href).catch(() => null);

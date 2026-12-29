@@ -28,6 +28,8 @@ import { getConsents } from "@/features/consent/queries";
 import { EraseResidentDialog } from "@/features/data-protection/components/DataForms";
 import { getMentions } from "@/features/data-protection/queries";
 import { FeeExemptionToggle } from "@/features/fees/components/FeeHeadForms";
+import { LeavingPanel } from "@/features/leaving/components/OfficeLeaving";
+import { getLeaving } from "@/features/leaving/queries";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { BalanceSentence, ResidentFees } from "@/features/fees/components/ResidentFees";
 import { ResidentCharges } from "@/features/fees/components/ResidentCharges";
@@ -128,6 +130,7 @@ export default async function ResidentPage({
     linkToken,
     consents,
     upiWaiting,
+    [leaving],
   ] = await Promise.all([
     supabase.from("residents").select("*").eq("id", id).eq("hostel_id", hostel.id).maybeSingle(),
     supabase
@@ -151,6 +154,7 @@ export default async function ResidentPage({
     getResidentLinkToken(supabase, hostel.id, id),
     getConsents(supabase, hostel.id, id),
     getWaitingAmounts(supabase, hostel.id, [id]),
+    getLeaving(supabase, hostel.id, id),
   ]);
   const monthlyHeads = heads.filter((head) => head.billing === "monthly" && head.active);
   if (error) throw error;
@@ -275,6 +279,15 @@ export default async function ResidentPage({
                 </p>
               )}
             </div>
+            {current && allocatable && (
+              <div>
+                <h3 className="mb-2 text-sm font-medium text-slate-700">Leaving</h3>
+                <LeavingPanel
+                  resident={{ id: resident.id, name: resident.full_name }}
+                  notice={leaving}
+                />
+              </div>
+            )}
             <div>
               <h3 className="mb-2 text-sm font-medium text-slate-700">Fees</h3>
               {payable.length > 0 ? (

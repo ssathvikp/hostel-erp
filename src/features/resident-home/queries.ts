@@ -1,11 +1,13 @@
 import "server-only";
 
 import type { Meal, MenuItem } from "@/features/mess/options";
+import type { Letterhead } from "@/features/fees/components/InvoiceDocument";
 import type { NoticeKind } from "@/features/notices/options";
 import { signNoticeFiles } from "@/features/notices/queries";
 import type { ResidentComplaint } from "@/features/resident-complaints/queries";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import type { ResidentRent } from "@/features/upi/components/RentPanel";
+import type { HomePayment } from "./receipts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -35,6 +37,8 @@ export interface ResidentHome {
   office_unread: boolean;
   /** They have chosen the PIN that opens their messages to the owner. */
   pin_set: boolean;
+  /** The day they said they leave, until they do. */
+  leaving: { id: string; leave_on: string; confirmed: boolean } | null;
   /** The privacy notice the resident agreed to last, if any. */
   consent_version: string | null;
   /** The weekly menu. */
@@ -79,6 +83,25 @@ export async function getResidentHome(token: string): Promise<ResidentHome | nul
       createdAt: created_at,
     })),
   };
+}
+
+export interface HomeReceipts {
+  resident_name: string;
+  room_number: string;
+  bed_label: string;
+  hostel: Letterhead;
+  /** Received payments, oldest first. */
+  payments: HomePayment[];
+}
+
+/** What the resident has paid, or null for a link that does not work. */
+export async function getHomeReceipts(token: string): Promise<HomeReceipts | null> {
+  if (!isResidentToken(token)) return null;
+  const { data, error } = await createAdminClient().rpc("resident_home_receipts", {
+    p_token: token,
+  });
+  if (error) throw error;
+  return data as unknown as HomeReceipts | null;
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;

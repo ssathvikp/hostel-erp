@@ -89,5 +89,14 @@ test("a resident and the owner turn phone notifications on and off", async ({ br
   const members = async () =>
     (await admin.rpc("push_members", { p_hostel_id: hostel.id, p_owner_only: true })).data!.length;
   expect(await members()).toBe(1);
+
+  // A tap opens the hostel it is about, for an owner who has several.
+  const second = await factory.createHostel(owner.id, { name: "Second Bell PG" });
+  await desk.goto(`/open?hostel=${second.id}&to=/inbox`);
+  await expect(desk).toHaveURL(/\/inbox$/);
+  await expect(desk.getByText("Messages from residents of Second Bell PG.")).toBeVisible();
+  await desk.goto(`/open?hostel=${hostel.id}&to=https://example.com`);
+  await expect(desk).toHaveURL(/\/dashboard$/);
+  await expect(desk.getByRole("heading", { level: 1, name: "Bell PG", exact: true })).toBeVisible();
   await office.close();
 });

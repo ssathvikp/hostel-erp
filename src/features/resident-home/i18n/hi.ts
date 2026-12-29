@@ -238,4 +238,36 @@ export const hi: Record<string, string> = {
   "Your rent is due today": "आपका किराया आज देना है",
   "Reminder about your rent": "आपके किराए की याद",
   "Please wait": "कृपया रुकें",
+  "The hostel has confirmed this day and is planning for your bed.":
+    "हॉस्टल ने इस दिन की पुष्टि कर दी है और आपके बेड की योजना बना रहा है।",
+  "Write to the office to change it": "बदलने के लिए ऑफ़िस को लिखें",
+  "The hostel has been told and has not confirmed yet.":
+    "हॉस्टल को बता दिया गया है, पर उसने अभी पुष्टि नहीं की है।",
+  "Choose another day": "दूसरा दिन चुनें",
+  "Tell the hostel you are leaving": "हॉस्टल को बताएँ कि आप जा रहे हैं",
+  "Ask the office how many days of notice your hostel needs, and when your deposit comes back.":
+    "ऑफ़िस से पूछें कि कितने दिन पहले बताना होता है और आपकी जमा राशि कब वापस मिलेगी।",
+  "Leaving the hostel": "हॉस्टल छोड़ना",
+  "Tell the hostel the day you move out": "हॉस्टल को बताएँ कि आप किस दिन जाएँगे",
+  "All receipts": "सभी रसीदें",
+  Year: "साल",
+  "Print or save as PDF": "प्रिंट करें या PDF में सेव करें",
+  "Claiming house rent from your employer? They may also ask for the owner's PAN. The hostel office can give it to you.":
+    "क्या आप अपने नियोक्ता से मकान किराया भत्ता ले रहे हैं? वे मालिक का PAN भी माँग सकते हैं। वह आपको हॉस्टल ऑफ़िस से मिल सकता है।",
+  "No payments yet. Each one shows here once the hostel has received it.":
+    "अभी कोई भुगतान नहीं है। हॉस्टल को मिलने के बाद हर भुगतान यहाँ दिखेगा।",
+  "The day you move out": "जिस दिन आप जाएँगे",
+  "Anything the hostel should know (optional)": "हॉस्टल को कुछ और बताना है? (ज़रूरी नहीं)",
+  "Tell the hostel": "हॉस्टल को बताएँ",
+  "I am staying": "मैं यहीं रहूँगा/रहूँगी",
+  "See and print your receipts": "अपनी रसीदें देखें और प्रिंट करें",
+  "Choose a day from today, within a year.": "आज से एक साल के अंदर का कोई दिन चुनें।",
+  "The hostel has already confirmed your day. Write to the office to change it.":
+    "हॉस्टल आपके दिन की पुष्टि कर चुका है। बदलने के लिए ऑफ़िस को लिखें।",
+  "You have changed this many times today. Please tell the hostel office.":
+    "आपने आज इसे कई बार बदला है। कृपया हॉस्टल ऑफ़िस को बताएँ।",
+  "Keep it under 500 characters": "500 अक्षरों से कम में लिखें",
+  "The hostel confirmed the day you leave": "हॉस्टल ने आपके जाने के दिन की पुष्टि कर दी है",
+  "You leave on {date}": "आप {date} को जा रहे हैं",
+  "Confirmed for {date}": "{date} के लिए पुष्टि हो गई",
 };

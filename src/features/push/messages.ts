@@ -11,6 +11,7 @@ export const RESIDENT_NOTIFICATIONS = {
   complaint_resolved: { text: "Is your complaint fixed? Tell the hostel.", view: "complaints" },
   payment_confirmed: { text: "Your payment is confirmed", view: "rent" },
   payment_rejected: { text: "The hostel has a question about your payment", view: "rent" },
+  leaving_confirmed: { text: "The hostel confirmed the day you leave", view: "leaving" },
   rent_soon: { text: "Your rent is due in 3 days", view: "rent" },
   rent_today: { text: "Your rent is due today", view: "rent" },
   rent_late: { text: "Reminder about your rent", view: "rent" },
@@ -23,6 +24,7 @@ export const MEMBER_NOTIFICATIONS = {
   private_message: { text: "New private message", path: "/inbox" },
   complaint: { text: "New complaint", path: "/complaints" },
   complaint_reopened: { text: "A resident says a complaint is not fixed", path: "/complaints" },
-  claim: { text: "A payment to confirm", path: "/fees" },
+  leaving: { text: "A resident is leaving", path: "/occupancy" },
+  claim: { text: "A payment to confirm", path: "/fees/upi" },
 } as const;
 export type MemberNotification = keyof typeof MEMBER_NOTIFICATIONS;

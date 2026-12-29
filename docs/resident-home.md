@@ -6,11 +6,12 @@ needs no account, password or SMS provider.
 | Main menu  | What is there                                                                                |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | (top)      | Their room and bed, and since when                                                           |
-| Rent       | What they owe, paying by UPI, sending the screenshot, and what the hostel answered           |
+| Rent       | What they owe, paying by UPI, sending the screenshot, and what the hostel answered; receipts |
 | Food menu  | The week's food, a way to skip a coming meal, and menus the owner has posted                 |
 | Notices    | Notices, events and house rules                                                              |
 | Complaints | Report a problem in their room with photos, follow it, then confirm the fix or say it is not |
 | Messages   | Write to the hostel office, or to only the owner, with a photo; replies appear there         |
+| Leaving    | Tell the hostel the day they move out, and see when it is confirmed                          |
 
 ## For the hostel
 
@@ -32,6 +33,25 @@ needs no account, password or SMS provider.
 - **Rent** shows once the hostel has turned on UPI
   ([online-payments.md](online-payments.md)). A payment stays "waiting" until
   someone at the hostel confirms it.
+
+## Receipts
+
+`/home/<token>/receipts` lists what the hostel has received from the resident,
+by financial year (April to March), to print or save as a PDF, and one payment
+at a time. Void payments and cheques that have not cleared are left out. The
+paper is in English and names the hostel, for example for a house rent claim.
+It does not show the owner's PAN, which the app does not hold.
+
+## Leaving
+
+The resident picks the day they move out (today to a year ahead) and may add a
+note. Until the office confirms, they can change the day or say they are
+staying. Confirming, on the resident's record or under "Beds opening soon" on
+the occupancy page, puts them on notice. From then on only the office can
+change it, because the bed may be promised to someone. Staff can also record a
+day they were told in person. Nothing is vacated by itself: the dashboard says
+when a bed is due to be vacated, and vacating it finishes the notice. The app
+does not enforce a notice period; the page tells residents to ask.
 
 ## Messages to only the owner
 
@@ -68,8 +88,9 @@ service and is not built ([the plan](plan-payments-messages-attendance.md)).
 
 - The link is the only proof of who someone is, so **whoever holds it can
   see that resident's page, including what they owe and the payments they
-  sent, and report in their name**. The page shows no phone number, ID or
-  other residents. A screenshot cannot be opened again from it.
+  sent, and report in their name**. Receipts show their full
+  name and payment references. The page shows no phone number of theirs, no ID
+  and no other residents. A screenshot cannot be opened again from it.
 - It is 24 random bytes, works only while the resident holds a bed in an
   active hostel, and is kept out of search engines and referrers.
 - The page asks for consent to the privacy notice until it is given

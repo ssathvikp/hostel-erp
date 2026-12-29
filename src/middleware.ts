@@ -24,6 +24,7 @@ const PROTECTED_PREFIXES = [
   "/reports",
   "/settings",
   "/admin",
+  "/open",
 ];
 
 /** Pages a signed-in user has no reason to see. */

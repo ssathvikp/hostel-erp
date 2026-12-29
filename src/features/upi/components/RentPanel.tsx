@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Alert, Badge, buttonClass, CopyButton, type BadgeTone } from "@/components/ui";
@@ -205,6 +206,13 @@ export async function RentPanel({
           {t("Waiting for the hostel to confirm. You do not need to pay again.")}
         </Alert>
       )}
+
+      <Link
+        href={`/home/${token}/receipts`}
+        className={buttonClass({ variant: "secondary", className: "w-full" })}
+      >
+        {t("See and print your receipts")}
+      </Link>
 
       {rent.claims.length > 0 && (
         <Card title={t("Your payments")}>

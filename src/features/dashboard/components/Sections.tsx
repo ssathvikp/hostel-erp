@@ -10,6 +10,7 @@ import {
 import { BedBoard } from "@/features/occupancy/components/BedBoard";
 import { getOccupancySnapshot, occupancyPercent } from "@/features/occupancy/queries";
 import { countWaitingThreads } from "@/features/conversations/queries";
+import { getLeaving } from "@/features/leaving/queries";
 import { getAttendanceSheet } from "@/features/staff-attendance/queries";
 import { countWaitingClaims } from "@/features/upi/queries";
 import { cn } from "@/lib/cn";
@@ -48,14 +49,17 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  */
 export async function AttentionSection({ hostelId, today }: { hostelId: string; today: string }) {
   const supabase = await createClient();
-  const [claims, complaints, late, messages, attendance] = await Promise.all([
+  const [claims, complaints, late, messages, attendance, leaving] = await Promise.all([
     countWaitingClaims(supabase, hostelId),
     getNewComplaints(supabase, hostelId, NEWEST_SHOWN),
     countOverdueComplaints(supabase, hostelId),
     countWaitingThreads(supabase, hostelId),
     getAttendanceSheet(supabase, hostelId, today),
+    getLeaving(supabase, hostelId),
   ]);
   const unmarked = attendance.length > 0 && attendance.every((row) => row.status === null);
+  const toConfirm = leaving.filter((notice) => !notice.confirmed).length;
+  const dueOut = leaving.filter((notice) => notice.confirmed && notice.leaveOn <= today).length;
   const now = new Date();
   const lines = [
     claims > 0 && {
@@ -80,6 +84,16 @@ export async function AttentionSection({ hostelId, today }: { hostelId: string; 
       label: messages === 1 ? "resident waiting for a reply" : "residents waiting for a reply",
       href: "/inbox",
     },
+    toConfirm > 0 && {
+      n: toConfirm,
+      label: toConfirm === 1 ? "resident leaving, to confirm" : "residents leaving, to confirm",
+      href: "/occupancy#leaving",
+    },
+    dueOut > 0 && {
+      n: dueOut,
+      label: dueOut === 1 ? "bed to vacate today" : "beds to vacate today",
+      href: "/occupancy#leaving",
+    },
     unmarked && { label: "Staff attendance not marked today", href: "/staff-attendance" },
   ].filter((line) => line !== false);
 
@@ -91,7 +105,7 @@ export async function AttentionSection({ hostelId, today }: { hostelId: string; 
       ) : (
         <ul className="panel divide-y divide-slate-100 overflow-hidden">
           {lines.map((line) => (
-            <li key={line.href}>
+            <li key={line.label}>
               <Link
                 href={line.href}
                 className="flex min-h-12 items-center gap-3 px-4 py-2 font-medium text-slate-900 hover:bg-brand-50"

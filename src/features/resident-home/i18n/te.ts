@@ -239,4 +239,36 @@ export const te: Record<string, string> = {
   "Your rent is due today": "మీ అద్దె ఈరోజు చెల్లించాలి",
   "Reminder about your rent": "మీ అద్దె గురించి గుర్తు చేస్తున్నాం",
   "Please wait": "దయచేసి వేచి ఉండండి",
+  "The hostel has confirmed this day and is planning for your bed.":
+    "హాస్టల్ ఈ రోజును నిర్ధారించింది, మీ బెడ్ కోసం ఏర్పాట్లు చేస్తోంది.",
+  "Write to the office to change it": "మార్చడానికి ఆఫీసుకు రాయండి",
+  "The hostel has been told and has not confirmed yet.":
+    "హాస్టల్‌కు తెలియజేశాం, ఇంకా నిర్ధారించలేదు.",
+  "Choose another day": "మరో రోజు ఎంచుకోండి",
+  "Tell the hostel you are leaving": "మీరు వెళ్తున్నారని హాస్టల్‌కు చెప్పండి",
+  "Ask the office how many days of notice your hostel needs, and when your deposit comes back.":
+    "ఎన్ని రోజుల ముందు చెప్పాలో, మీ డిపాజిట్ ఎప్పుడు తిరిగి వస్తుందో ఆఫీసులో అడగండి.",
+  "Leaving the hostel": "హాస్టల్ నుంచి వెళ్లడం",
+  "Tell the hostel the day you move out": "మీరు ఖాళీ చేసే రోజును హాస్టల్‌కు చెప్పండి",
+  "All receipts": "అన్ని రసీదులు",
+  Year: "సంవత్సరం",
+  "Print or save as PDF": "ప్రింట్ చేయండి లేదా PDFగా సేవ్ చేయండి",
+  "Claiming house rent from your employer? They may also ask for the owner's PAN. The hostel office can give it to you.":
+    "మీ కంపెనీ నుంచి ఇంటి అద్దె క్లెయిమ్ చేస్తున్నారా? వారు యజమాని PAN కూడా అడగవచ్చు. అది హాస్టల్ ఆఫీసులో దొరుకుతుంది.",
+  "No payments yet. Each one shows here once the hostel has received it.":
+    "ఇంకా చెల్లింపులు లేవు. హాస్టల్‌కు అందిన తర్వాత ప్రతి చెల్లింపు ఇక్కడ కనిపిస్తుంది.",
+  "The day you move out": "మీరు ఖాళీ చేసే రోజు",
+  "Anything the hostel should know (optional)": "హాస్టల్‌కు ఇంకేమైనా చెప్పాలా? (తప్పనిసరి కాదు)",
+  "Tell the hostel": "హాస్టల్‌కు చెప్పండి",
+  "I am staying": "నేను ఇక్కడే ఉంటాను",
+  "See and print your receipts": "మీ రసీదులు చూడండి, ప్రింట్ చేయండి",
+  "Choose a day from today, within a year.": "ఈరోజు నుంచి ఒక సంవత్సరం లోపు రోజును ఎంచుకోండి.",
+  "The hostel has already confirmed your day. Write to the office to change it.":
+    "హాస్టల్ మీ రోజును ఇప్పటికే నిర్ధారించింది. మార్చడానికి ఆఫీసుకు రాయండి.",
+  "You have changed this many times today. Please tell the hostel office.":
+    "మీరు ఈరోజు దీన్ని చాలాసార్లు మార్చారు. దయచేసి హాస్టల్ ఆఫీసుకు చెప్పండి.",
+  "Keep it under 500 characters": "500 అక్షరాల లోపు రాయండి",
+  "The hostel confirmed the day you leave": "మీరు వెళ్లే రోజును హాస్టల్ నిర్ధారించింది",
+  "You leave on {date}": "మీరు {date}న వెళ్తున్నారు",
+  "Confirmed for {date}": "{date}కి నిర్ధారణ అయింది",
 };
