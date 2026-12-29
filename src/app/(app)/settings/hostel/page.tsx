@@ -52,7 +52,7 @@ export default async function HostelSettingsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title="Hostel settings" description={`Details for ${data.name}.`} />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <HostelSettingsForm hostel={data} canEdit={user.role === "owner"} />
       </div>
 
@@ -68,7 +68,7 @@ export default async function HostelSettingsPage() {
           {(visits ?? []).length === 0 ? (
             <p className="text-sm text-slate-600">Support has not viewed this hostel.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+            <ul className="divide-y divide-slate-100 panel text-sm">
               {(visits ?? []).map((visit) => (
                 <li key={visit.id} className="px-4 py-2">
                   Hostel ERP support viewed your hostel on {at.format(new Date(visit.created_at))}

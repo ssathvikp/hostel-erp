@@ -96,7 +96,7 @@ export function MfaPanel() {
   if (state.step === "error") return <Alert tone="error">{state.message}</Alert>;
 
   return (
-    <div className="max-w-md space-y-5 rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+    <div className="max-w-md space-y-5 panel p-5 sm:p-6">
       {state.step === "enrol" ? (
         <>
           <p className="text-sm text-slate-700">

@@ -84,7 +84,7 @@ export default async function ComplaintSettingsPage() {
           </THead>
           <TBody>
             {categories.map((category) => (
-              <Tr key={category.id} className={category.active ? undefined : "text-slate-400"}>
+              <Tr key={category.id} className={category.active ? undefined : "text-slate-500"}>
                 <Td phone="title" className="font-medium">
                   {category.name}
                   {!category.active && <span className="ml-2 text-xs">(hidden)</span>}

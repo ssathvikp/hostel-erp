@@ -31,7 +31,7 @@ export default async function EditResidentPage({ params }: { params: Promise<{ i
   return (
     <div className="max-w-3xl">
       <PageHeader title={`Edit ${resident.full_name}`} />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <ResidentForm
           resident={{
             ...resident,

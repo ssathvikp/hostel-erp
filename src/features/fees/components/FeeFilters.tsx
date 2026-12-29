@@ -43,7 +43,7 @@ export function FeeFilters({
       role="search"
       aria-label="Filter fees"
       aria-busy={pending}
-      className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:mb-4 md:p-4 lg:grid-cols-4"
+      className="grid grid-cols-2 gap-3 panel p-3 md:mb-4 md:p-4 lg:grid-cols-4"
     >
       <Select
         id="fee-status"
@@ -81,7 +81,7 @@ export function FeeFilters({
           className="flex-1"
         />
         {pending && (
-          <span role="status" className="mb-2.5 text-slate-400">
+          <span role="status" className="mb-2.5 text-slate-500">
             <Spinner className="size-4" />
             <span className="sr-only">Updating</span>
           </span>

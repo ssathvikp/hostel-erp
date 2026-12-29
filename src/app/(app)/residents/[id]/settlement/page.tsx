@@ -77,10 +77,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
         actions={<PrintButton label="Print statement" />}
       />
 
-      <section
-        aria-labelledby="statement-heading"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="statement-heading" className="panel p-5 sm:p-6">
         <h2 id="statement-heading" className="mb-3 text-base font-semibold text-slate-900">
           Statement
         </h2>
@@ -114,10 +111,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
           Every invoice is paid and nothing is held for this resident.
         </Alert>
       ) : (
-        <section
-          aria-labelledby="settle-heading"
-          className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6 print:hidden"
-        >
+        <section aria-labelledby="settle-heading" className="panel p-5 sm:p-6 print:hidden">
           <h2 id="settle-heading" className="mb-4 text-base font-semibold text-slate-900">
             Settle
           </h2>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { buttonClass, EmptyState } from "@/components/ui";
+import { buttonClass, EmptyState, Figures } from "@/components/ui";
 import { AllocateBedButton, AllocateBoard } from "@/features/allocations/components/AllocateBoard";
 import { getUnallocatedResidents } from "@/features/allocations/queries";
 import {
@@ -21,36 +21,29 @@ export const metadata: Metadata = { title: "Occupancy" };
 
 /** Each state has its own colour and border style, and is always labelled in text too. */
 const BED_STYLES: Record<BedStatus, string> = {
-  occupied: "border-sky-200 bg-sky-50",
-  available: "border-emerald-300 bg-white",
+  occupied: "border-brand-100 bg-brand-50",
+  available: "border-slate-300 bg-white",
   blocked: "border-dashed border-amber-400 bg-amber-50",
   maintenance: "border-dashed border-red-300 bg-red-50",
 };
 const BED_TEXT: Record<BedStatus, string> = {
-  occupied: "text-sky-800",
+  occupied: "text-brand-800",
   available: "text-emerald-700",
   blocked: "text-amber-800",
   maintenance: "text-red-700",
 };
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-      <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
 function Summary({ totals }: { totals: OccupancyTotals }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      <Stat label="Occupancy" value={`${occupancyPercent(totals)}%`} />
-      <Stat label="Total beds" value={totals.totalBeds} />
-      <Stat label="Occupied" value={totals.occupiedBeds} />
-      <Stat label="Vacant" value={totals.vacantBeds} />
-      <Stat label="Out of service" value={totals.outOfServiceBeds} />
-    </dl>
+    <Figures
+      items={[
+        { label: "Occupancy", value: `${occupancyPercent(totals)}%` },
+        { label: "Total beds", value: String(totals.totalBeds) },
+        { label: "Occupied", value: String(totals.occupiedBeds) },
+        { label: "Vacant", value: String(totals.vacantBeds) },
+        { label: "Out of service", value: String(totals.outOfServiceBeds) },
+      ]}
+    />
   );
 }
 
@@ -126,19 +119,15 @@ export default async function OccupancyPage() {
                   {floorLabel(floor.floor)}
                 </h2>
                 <p className="text-sm text-slate-600 tabular-nums">
-                  {floor.occupiedBeds} of {floor.totalBeds} occupied ·{" "}
-                  <span className="font-medium text-slate-900">{occupancyPercent(floor)}%</span> ·{" "}
+                  {floor.occupiedBeds} of {floor.totalBeds} occupied (
+                  <span className="font-medium text-slate-900">{occupancyPercent(floor)}%</span>),{" "}
                   {floor.vacantBeds} vacant
-                  {floor.outOfServiceBeds > 0 && ` · ${floor.outOfServiceBeds} out of service`}
+                  {floor.outOfServiceBeds > 0 && `, ${floor.outOfServiceBeds} out of service`}
                 </p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {floor.roomList.map((room) => (
-                  <article
-                    key={room.id}
-                    aria-labelledby={`room-${room.id}`}
-                    className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-                  >
+                  <article key={room.id} aria-labelledby={`room-${room.id}`} className="panel p-4">
                     <h3 id={`room-${room.id}`} className="mb-3 flex items-baseline gap-2 text-sm">
                       <Link
                         href={`/rooms/${room.id}`}

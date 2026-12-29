@@ -167,10 +167,7 @@ export function PaymentLinkPanel({
     : "";
 
   return (
-    <section
-      aria-labelledby="online-heading"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
-    >
+    <section aria-labelledby="online-heading" className="space-y-3 panel p-4">
       <h2 id="online-heading" className="text-base font-semibold text-slate-900">
         Pay online
       </h2>

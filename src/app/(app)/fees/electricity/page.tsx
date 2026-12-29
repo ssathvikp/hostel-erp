@@ -70,10 +70,7 @@ export default async function ElectricityPage({
       </div>
 
       {isOwner && (
-        <section
-          aria-labelledby="rate-heading"
-          className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-        >
+        <section aria-labelledby="rate-heading" className="panel p-5 sm:p-6">
           <h2 id="rate-heading" className="mb-4 text-base font-semibold text-slate-900">
             Rate
           </h2>
@@ -195,7 +192,7 @@ export default async function ElectricityPage({
                       </>
                     ) : (
                       <>
-                        <Td className="text-right text-slate-400" colSpan={5}>
+                        <Td className="text-right text-slate-500" colSpan={5}>
                           {room.previousClosing !== null
                             ? `Last closing ${units.format(room.previousClosing)}`
                             : "No readings yet"}

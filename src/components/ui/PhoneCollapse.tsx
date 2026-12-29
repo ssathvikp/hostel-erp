@@ -30,7 +30,7 @@ export function PhoneCollapse({
         aria-controls={id}
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 md:hidden",
+          "flex min-h-11 w-full items-center justify-between panel px-4 text-sm font-medium text-slate-800 md:hidden",
           focusRing,
         )}
       >

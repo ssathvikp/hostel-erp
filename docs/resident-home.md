@@ -10,7 +10,7 @@ needs no account, password or SMS provider.
 | Food menu  | The week's food, a way to skip a coming meal, and menus the owner has posted                 |
 | Notices    | Notices, events and house rules                                                              |
 | Complaints | Report a problem in their room with photos, follow it, then confirm the fix or say it is not |
-| Questions  | Ask the hostel office; the answer appears on the page                                        |
+| Messages   | Write to the hostel office, or to only the owner, with a photo; replies appear there         |
 
 ## For the hostel
 
@@ -20,14 +20,49 @@ needs no account, password or SMS provider.
   the link. Send it on WhatsApp, copy it, or let them scan the QR code.
 - **Replace link** if a phone is lost or a link was passed around: the old
   one stops at once.
-- **Questions** (`/questions`): owners and staff answer; oldest first.
+- **Inbox** (`/inbox`): one conversation per resident with the office, which
+  all staff read, and one marked "Only you" that only the owner sees. Those
+  waiting for a reply come first, longest waiting at the top. "Mark as
+  finished" ends one that needs no reply.
 - Complaints from the page join `/complaints` and are routed as usual.
-- Settings → Complaints → Residents turns reporting and questions off. The
-  page still shows the room, menu and notices.
+- Settings → Complaints → Residents turns reporting and messages to the
+  office off. Messages to only the owner still work, and the page still shows
+  the room, menu and notices.
 
 - **Rent** shows once the hostel has turned on UPI
   ([online-payments.md](online-payments.md)). A payment stays "waiting" until
   someone at the hostel confirms it.
+
+## Messages to only the owner
+
+- Staff cannot read, count or open them, or their photos: row-level security
+  and the storage policy both leave them out, and the functions answer staff
+  as if the conversation did not exist.
+- Staff can see a resident's link, so the link is not enough. The resident
+  sets a **4-digit PIN** on first use. It opens the messages for 30 minutes on
+  that phone. Five wrong tries wait an hour; ten need the owner.
+- **Forgot the PIN**: only the owner can remove it, from that conversation.
+  The page then starts empty, so whoever chooses the new PIN cannot read what
+  was written before. The owner keeps it all.
+- The page does not say that the owner has replied until the PIN is entered,
+  because anyone with the link would see it.
+- They are private, not anonymous: the page says that the owner sees the
+  name. It also shows 112, as the owner may not read a message straight away.
+
+## Languages
+
+The page is in English, Hindi, Telugu and Tamil (`src/features/resident-home/i18n`).
+It follows the phone's language until the resident picks one, which is kept
+in a cookie on that phone. English text in the code is the key; a missing
+translation shows English, and `tests/unit/resident-language.test.ts` fails.
+**The translations were drafted by machine: a speaker of each language should
+read them before hostels rely on them.** The privacy notice is in English only.
+
+What people write is not translated by the app. Where the browser has its own
+translator (Chrome on computers), messages and notices get a Translate button.
+The text stays on the device, the original is a tap away, and a translation
+that changes any number is refused. Translating on every phone needs a paid
+service and is not built ([the plan](plan-payments-messages-attendance.md)).
 
 ## Security
 
@@ -42,15 +77,16 @@ needs no account, password or SMS provider.
 - `resident_home*` functions run only with the service role from the
   server, and check the link on every call. Members of the hostel can read
   its links (to share them again); nobody else can.
-- Limits: 5 complaints (shared with the room QR code), 10 questions and 5
+- Limits: 5 complaints (shared with the room QR code), 20 messages and 5
   payments per resident a day.
 - Notice files are private and served by links that last an hour. Their real
   type is checked from their contents.
-- Erasing a resident deletes their links and questions.
+- Erasing a resident deletes their links, conversations, photos and PIN.
 
 No SMS is sent for complaints raised here, because the resident follows them
 on the page. The room QR code with SMS codes
 ([resident-complaints.md](resident-complaints.md)) still works alongside.
 
 Tests: `tests/integration/resident-home.test.ts`,
+`tests/integration/conversations.test.ts`,
 `tests/e2e/resident-home.spec.ts` and `tests/unit/notices.test.ts`.

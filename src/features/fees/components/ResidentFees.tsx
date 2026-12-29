@@ -94,7 +94,7 @@ export function ResidentFees({
             {invoices.map((invoice) => (
               <Tr
                 key={invoice.id}
-                className={invoice.status === "void" ? "text-slate-400" : undefined}
+                className={invoice.status === "void" ? "text-slate-500" : undefined}
               >
                 <Td phone="title">{formatMonth(invoice.periodMonth)}</Td>
                 <Td label="Amount" className="text-right tabular-nums">

@@ -113,10 +113,7 @@ export default async function AttendanceMonthPage({
             {people.map((person) => {
               const counts = countDays(person, month, today);
               return (
-                <li
-                  key={person.id}
-                  className="space-y-1 rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-xs"
-                >
+                <li key={person.id} className="space-y-1 panel p-4 text-sm">
                   <h2 className="font-semibold text-slate-900">{person.name}</h2>
                   <p className="text-slate-600">{STAFF_JOB_LABELS[person.job as StaffJob]}</p>
                   <p className="text-slate-900">{countsLine(counts)}</p>
@@ -162,7 +159,7 @@ export default async function AttendanceMonthPage({
               role="region"
               aria-label="Attendance by day"
               tabIndex={0}
-              className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
+              className="overflow-x-auto panel"
             >
               <table className="w-full border-collapse text-center text-xs">
                 <caption className="sr-only">Staff attendance, {formatMonth(month)}</caption>

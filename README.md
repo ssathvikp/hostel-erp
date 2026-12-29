@@ -155,7 +155,8 @@ up.
   are with an SMS code, and follow the fix from a texted link
   ([docs/resident-complaints.md](docs/resident-complaints.md)).
 - Each resident can have a page of their own, from a personal link with no SMS:
-  their rent, the food menu, notices, their room, complaints and questions
+  their rent, the food menu, notices, their room, complaints, and messages
+  to the office or privately to the owner
   ([docs/resident-home.md](docs/resident-home.md)).
 
 ## Errors and logging

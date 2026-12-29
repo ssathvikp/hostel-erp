@@ -21,7 +21,7 @@ export function SearchBar({
       action={action}
       method="get"
       role="search"
-      className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+      className="mb-4 flex flex-wrap items-end gap-3 panel p-4"
     >
       <div className="min-w-56 flex-1">
         <Input

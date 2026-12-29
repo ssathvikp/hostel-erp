@@ -894,6 +894,8 @@ parts. Part A is useful without part B, so build A first.
 
 ### Part A: a private message to the owner
 
+**Done on 29 December 2026.** See [resident-home.md](resident-home.md). Only the resident can add a photo so far.
+
 **What exists.** On their page a resident can already use **Questions**, and the answer appears there. But every
 staff member can read those questions, there is one question and one answer, and there are no photos. So
 it does not suit "the warden is rude to me" or "I have a health problem".
@@ -927,6 +929,9 @@ it does not suit "the warden is rude to me" or "I have a health problem".
 another hostel cannot either; the old questions survive the move.
 
 ### Part B: translation on both sides
+
+**Partly done on 29 December 2026.** The resident's page is in four languages, and browsers with their own translator
+offer it for messages and notices. A translation service for every phone still needs an account.
 
 **How it should feel.** Each person picks a language once. A resident writes in Hindi, and the owner reads it in Telugu. The owner replies in
 Telugu, and the resident reads Hindi.

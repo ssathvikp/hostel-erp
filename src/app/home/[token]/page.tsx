@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Alert, Badge, focusRing } from "@/components/ui";
+import { Alert, Badge, buttonClass, focusRing } from "@/components/ui";
+import {
+  HomeSendForm,
+  KeepFresh,
+  PinForm,
+} from "@/features/conversations/components/ConversationForms";
+import { MessageList } from "@/features/conversations/components/MessageList";
+import type { Audience } from "@/features/conversations/options";
+import { getHomeConversation } from "@/features/conversations/queries";
 import { MEAL_LABELS } from "@/features/mess/options";
 import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
 import { ResidentComplaintList } from "@/features/resident-complaints/components/ResidentComplaintList";
 import {
-  AskForm,
   ConsentForm,
   HomeComplaintForm,
   SkipMealForm,
@@ -16,12 +23,20 @@ import {
 import {
   getResidentHome,
   type HomeNotice,
-  type HomeQuery,
   type ResidentHome,
 } from "@/features/resident-home/queries";
+import {
+  dateFormats,
+  translator,
+  type DateFormats,
+  type Language,
+  type Translate,
+} from "@/features/resident-home/i18n";
+import { LanguagePicker, LanguageProvider } from "@/features/resident-home/i18n/client";
+import { getLanguage } from "@/features/resident-home/i18n/server";
 import { rentDetail, RentPanel } from "@/features/upi/components/RentPanel";
 import { cn } from "@/lib/cn";
-import { addDays, dayLabel, isoWeekday } from "@/lib/days";
+import { addDays, isoWeekday } from "@/lib/days";
 import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 import { todayIst } from "@/lib/validation";
 
@@ -34,63 +49,67 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const at = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
-const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
+/** Everything on the page is written with these. */
+interface Words {
+  t: Translate;
+  dates: DateFormats;
+  language: Language;
+}
 
-const VIEWS = ["home", "rent", "menu", "notices", "complaints", "questions"] as const;
+const VIEWS = ["home", "rent", "menu", "notices", "complaints", "messages"] as const;
 type View = (typeof VIEWS)[number];
 
 const isView = (value: unknown): value is View => VIEWS.includes(value as View);
 
-function Shell({ children }: { children: ReactNode }) {
+/** Links sent before questions became messages. */
+const RENAMED: Record<string, View> = { questions: "messages" };
+
+/** The painted top of the page, then the page itself on whitewash. */
+function Shell({
+  header,
+  language = "en",
+  children,
+}: {
+  header?: ReactNode;
+  language?: Language;
+  children: ReactNode;
+}) {
   return (
-    <main className="mx-auto min-h-dvh max-w-md space-y-5 bg-slate-50 px-4 py-6">{children}</main>
+    <div lang={language} className="min-h-dvh bg-slate-50">
+      {header && (
+        <header className="dado bg-brand-800 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 text-white">
+          <div className="mx-auto max-w-md">{header}</div>
+        </header>
+      )}
+      <main className="mx-auto max-w-md space-y-5 px-4 py-6">{children}</main>
+    </div>
   );
 }
 
-function Notices({ notices, empty }: { notices: readonly HomeNotice[]; empty: string }) {
+function Notices({
+  notices,
+  empty,
+  words: { t, dates, language },
+}: {
+  notices: readonly HomeNotice[];
+  empty: string;
+  words: Words;
+}) {
   if (notices.length === 0) return empty && <p className="text-sm text-slate-600">{empty}</p>;
   return (
     <ul className="space-y-3">
       {notices.map((notice) => (
-        <li
-          key={notice.id}
-          className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-        >
+        <li key={notice.id} className="space-y-3 panel p-4">
           <div>
-            <Badge tone={NOTICE_KIND_TONES[notice.kind]}>{NOTICE_KIND_LABELS[notice.kind]}</Badge>
-            <h2 className="mt-1 font-semibold break-words text-slate-900">{notice.title}</h2>
-            <p className="text-xs text-slate-500">Posted {at.format(new Date(notice.createdAt))}</p>
-          </div>
-          <NoticeBody {...notice} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Questions({ queries }: { queries: readonly HomeQuery[] }) {
-  if (queries.length === 0) {
-    return <p className="text-sm text-slate-600">No questions in the last 90 days.</p>;
-  }
-  return (
-    <ul className="space-y-3">
-      {queries.map((query) => (
-        <li key={query.id} className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-start justify-between gap-2">
-            <p className="min-w-0 text-sm font-medium break-words whitespace-pre-line text-slate-900">
-              {query.question}
-            </p>
-            <Badge tone={query.answer ? "success" : "warning"}>
-              {query.answer ? "Answered" : "Waiting"}
+            <Badge tone={NOTICE_KIND_TONES[notice.kind]}>
+              {t(NOTICE_KIND_LABELS[notice.kind])}
             </Badge>
-          </div>
-          <p className="text-xs text-slate-500">Asked {at.format(new Date(query.created_at))}</p>
-          {query.answer && (
-            <p className="border-l-2 border-emerald-300 pl-3 text-sm break-words whitespace-pre-line text-slate-700">
-              {query.answer}
+            <h2 className="mt-1 font-semibold break-words text-slate-900">{notice.title}</h2>
+            <p className="text-xs text-slate-500">
+              {t("Posted {date}", { date: dates.postedOn(notice.createdAt) })}
             </p>
-          )}
+          </div>
+          <NoticeBody {...notice} t={t} language={language} />
         </li>
       ))}
     </ul>
@@ -99,10 +118,7 @@ function Questions({ queries }: { queries: readonly HomeQuery[] }) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section
-      aria-label={title}
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs"
-    >
+    <section aria-label={title} className="space-y-4 panel p-5">
       <h2 className="font-semibold text-slate-900">{title}</h2>
       {children}
     </section>
@@ -112,18 +128,106 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 const REPORTING_OFF = "Reporting is turned off right now. Please tell the warden or the office.";
 
 /** What is for food today, or the latest menu posted on the notice board. */
-function menuDetail(home: ResidentHome, posted: string | undefined): string {
+function menuDetail(home: ResidentHome, posted: string | undefined, t: Translate): string {
   const served = home.meals.filter((item) => item.weekday === isoWeekday(todayIst()));
   if (served.length > 0) {
-    return `Today: ${served.map((item) => MEAL_LABELS[item.meal].toLowerCase()).join(", ")}`;
+    return t("Today: {meals}", {
+      meals: served.map((item) => t(MEAL_LABELS[item.meal])).join(", "),
+    });
   }
-  return posted ?? (home.meals.length > 0 ? "See this week's food" : "Nothing posted yet");
+  return posted ?? t(home.meals.length > 0 ? "See this week's food" : "Nothing posted yet");
+}
+
+/** One conversation with the office, and a private one with the owner. */
+async function Messages({
+  home,
+  base,
+  token,
+  audience,
+  words: { t, dates, language },
+}: {
+  home: ResidentHome;
+  base: string;
+  token: string;
+  audience: Audience;
+  words: Words;
+}) {
+  const messages = await getHomeConversation(token, audience);
+  const isPrivate = audience === "owner";
+  return (
+    <>
+      <nav aria-label={t("Who reads this")} className="grid grid-cols-2 gap-2">
+        {[
+          { to: "office", label: t("Hostel office") },
+          { to: "owner", label: t("Only the owner") },
+        ].map((tab) => (
+          <Link
+            key={tab.to}
+            href={`${base}?view=messages&to=${tab.to}`}
+            aria-current={tab.to === audience ? "page" : undefined}
+            className={buttonClass({ variant: tab.to === audience ? "primary" : "secondary" })}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+      <p className="text-sm text-slate-600">
+        {isPrivate
+          ? t("Staff cannot see this. The owner sees your name with what you write.")
+          : t("Anyone working in the hostel office can read and answer this.")}
+      </p>
+      {isPrivate && (
+        <p className="border-l-[3px] border-red-600 pl-3 text-sm text-slate-800">
+          {t(
+            "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.",
+          )}{" "}
+          <a href="tel:112" className="font-semibold text-red-700 underline">
+            {t("Call 112")}
+          </a>
+        </p>
+      )}
+      {messages === null ? (
+        <Panel title={t(home.pin_set ? "Enter your PIN" : "Keep these messages private")}>
+          <PinForm token={token} isSet={home.pin_set} />
+        </Panel>
+      ) : (
+        <>
+          <KeepFresh />
+          {messages.length > 0 && (
+            <MessageList
+              messages={messages}
+              reader="resident"
+              otherName={t(isPrivate ? "Owner" : "Hostel office")}
+              t={t}
+              dates={dates}
+              language={language}
+            />
+          )}
+          <section aria-label={t("Write a message")} className="panel p-5">
+            {isPrivate || home.reporting ? (
+              <HomeSendForm key={audience} token={token} audience={audience} />
+            ) : (
+              <p className="text-sm text-slate-600">{t(REPORTING_OFF)}</p>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
 }
 
 const DAYS_SHOWN = 7;
 
 /** The next seven days' food, with a way to skip any meal from tomorrow on. */
-function WeekMenu({ home, token }: { home: ResidentHome; token: string }) {
+function WeekMenu({
+  home,
+  token,
+  words: { t, dates },
+}: {
+  home: ResidentHome;
+  token: string;
+  words: Words;
+}) {
   const today = todayIst();
   const skipping = new Set(home.skipping.map((item) => `${item.day}:${item.meal}`));
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today, i))
@@ -136,15 +240,20 @@ function WeekMenu({ home, token }: { home: ResidentHome; token: string }) {
   return (
     <>
       <p className="text-sm text-slate-600">
-        Not eating? Tell the kitchen by the day before, so food is not wasted.
+        {t("Not eating? Tell the kitchen by the day before, so food is not wasted.")}
       </p>
       {days.map(({ date, meals }) => (
-        <Panel key={date} title={date === today ? `Today, ${dayLabel(date)}` : dayLabel(date)}>
+        <Panel
+          key={date}
+          title={
+            date === today ? t("Today, {date}", { date: dates.weekday(date) }) : dates.weekday(date)
+          }
+        >
           <ul className="space-y-3">
             {meals.map((item) => (
               <li key={item.meal} className="flex items-start justify-between gap-3">
                 <div className="min-w-0 text-sm">
-                  <p className="font-medium text-slate-900">{MEAL_LABELS[item.meal]}</p>
+                  <p className="font-medium text-slate-900">{t(MEAL_LABELS[item.meal])}</p>
                   <p className="break-words whitespace-pre-line text-slate-600">{item.items}</p>
                 </div>
                 {date > today && (
@@ -152,7 +261,7 @@ function WeekMenu({ home, token }: { home: ResidentHome; token: string }) {
                     token={token}
                     day={date}
                     meal={item.meal}
-                    label={`${MEAL_LABELS[item.meal]}, ${dayLabel(date)}`}
+                    label={`${t(MEAL_LABELS[item.meal])}, ${dates.weekday(date)}`}
                     skipping={skipping.has(`${date}:${item.meal}`)}
                   />
                 )}
@@ -165,88 +274,108 @@ function WeekMenu({ home, token }: { home: ResidentHome; token: string }) {
   );
 }
 
-function MainMenu({ home, base, token }: { home: ResidentHome; base: string; token: string }) {
+function MainMenu({
+  home,
+  base,
+  token,
+  words,
+}: {
+  home: ResidentHome;
+  base: string;
+  token: string;
+  words: Words;
+}) {
+  const { t, dates } = words;
   const menus = home.notices.filter((notice) => notice.kind === "menu");
   const others = home.notices.filter((notice) => notice.kind !== "menu");
   const open = home.complaints.filter((c) => c.status !== "closed").length;
   const toConfirm = home.complaints.filter((c) => c.status === "resolved").length;
-  const waiting = home.queries.filter((q) => !q.answer).length;
   const items: { view: View; label: string; detail: string }[] = [
-    { view: "rent", label: "Rent", detail: rentDetail(home.rent) },
-    { view: "menu", label: "Food menu", detail: menuDetail(home, menus[0]?.title) },
+    { view: "rent", label: t("Rent"), detail: rentDetail(home.rent, t, dates) },
+    { view: "menu", label: t("Food menu"), detail: menuDetail(home, menus[0]?.title, t) },
     {
       view: "notices",
-      label: "Notices",
-      detail: others.length === 0 ? "Nothing new" : `${others.length} on the board`,
+      label: t("Notices"),
+      detail:
+        others.length === 0
+          ? t("Nothing new")
+          : t("{count} on the board", { count: others.length }),
     },
     {
       view: "complaints",
-      label: "Complaints",
+      label: t("Complaints"),
       detail:
         toConfirm > 0
-          ? `${toConfirm} to confirm`
+          ? t("{count} to confirm", { count: toConfirm })
           : open > 0
-            ? `${open} open`
-            : "Report a problem in your room",
+            ? t("{count} open", { count: open })
+            : t("Report a problem in your room"),
     },
     {
-      view: "questions",
-      label: "Questions",
-      detail: waiting > 0 ? `${waiting} waiting for an answer` : "Ask the hostel office",
+      view: "messages",
+      label: t("Messages"),
+      detail: home.office_unread
+        ? t("New reply from the office")
+        : t("Write to the office or the owner"),
     },
   ];
   const pinned = home.notices.filter((notice) => notice.pinned);
 
   return (
     <>
-      <section
-        aria-label="Your room"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs"
-      >
-        <p className="text-sm text-slate-500">Your room</p>
-        <p className="text-2xl font-semibold text-slate-900">Room {home.room_number}</p>
-        <p className="text-sm text-slate-600">
-          Bed {home.bed_label}, since {day.format(new Date(home.since))}
-        </p>
-      </section>
-      <nav aria-label="Main menu">
-        <ul className="grid grid-cols-2 gap-3">
+      <nav aria-label={t("Main menu")}>
+        <ul className="panel divide-y divide-slate-100 overflow-hidden">
           {items.map((item) => (
             <li key={item.view}>
               <Link
                 href={`${base}?view=${item.view}`}
                 className={cn(
-                  "block h-full rounded-lg border border-slate-200 bg-white p-4 shadow-xs hover:border-brand-300 hover:bg-brand-50",
+                  "flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-brand-50 focus-visible:-outline-offset-2",
                   focusRing,
                 )}
               >
-                <span className="block font-semibold text-slate-900">{item.label}</span>
-                <span className="mt-1 block text-sm break-words text-slate-600">{item.detail}</span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-slate-900">{item.label}</span>
+                  <span className="block text-sm break-words text-slate-600">{item.detail}</span>
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  className="size-5 shrink-0 text-slate-400"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
               </Link>
             </li>
           ))}
         </ul>
       </nav>
+      <LanguagePicker />
       {home.consent_version !== RESIDENT_NOTICE_VERSION && (
-        <Panel title="Your personal data">
+        <Panel title={t("Your personal data")}>
           <p className="text-sm text-slate-600">
-            {home.hostel_name} keeps your details to run your stay. Read the{" "}
-            <Link href="/legal/residents" className="text-brand-700 underline">
-              privacy notice for residents
-            </Link>
-            , then say if you agree.
+            {t(
+              "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.",
+              { hostel: home.hostel_name },
+            )}
           </p>
+          <Link href="/legal/residents" className="block text-sm text-brand-700 underline">
+            {t("Privacy notice for residents (in English)")}
+          </Link>
           <ConsentForm token={token} />
         </Panel>
       )}
-      {pinned.length > 0 && <Notices notices={pinned} empty="" />}
+      {pinned.length > 0 && <Notices notices={pinned} empty="" words={words} />}
     </>
   );
 }
 
 /**
  * A resident's own page: a main menu, then the food menu, notices, their
- * complaints and their questions. Opened from the personal link the hostel
+ * complaints and their messages. Opened from the personal link the hostel
  * shares; no account and no SMS.
  */
 export default async function ResidentHomePage({
@@ -257,13 +386,13 @@ export default async function ResidentHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token } = await params;
-  const { view: requested, raised, photos, sent, proof } = await searchParams;
+  const { view: requested, raised, photos, sent, proof, to } = await searchParams;
   const home = await getResidentHome(token);
 
   if (!home) {
     return (
       <Shell>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 text-center">
+        <div className="panel p-5 text-center">
           <h1 className="text-lg font-semibold text-slate-900">This link no longer works</h1>
           <p className="mt-2 text-sm text-slate-600">
             Links stop when a resident leaves their bed or the hostel makes a new one. Ask the
@@ -274,100 +403,129 @@ export default async function ResidentHomePage({
     );
   }
 
-  const view: View = isView(requested) ? requested : "home";
+  const { language, dictionary } = await getLanguage();
+  const words: Words = { t: translator(dictionary), dates: dateFormats(language), language };
+  const { t, dates } = words;
+  const view: View = isView(requested)
+    ? requested
+    : (typeof requested === "string" && RENAMED[requested]) || "home";
   const base = `/home/${token}`;
   const heading = {
-    home: `Hello ${home.resident_name}`,
-    rent: "Rent",
-    menu: "Food menu",
-    notices: "Notices",
-    complaints: "Your complaints",
-    questions: "Your questions",
+    home: t("Hello {name}", { name: home.resident_name }),
+    rent: t("Rent"),
+    menu: t("Food menu"),
+    notices: t("Notices"),
+    complaints: t("Your complaints"),
+    messages: t("Messages"),
   }[view];
 
   return (
-    <Shell>
-      <header>
-        {view !== "home" && (
-          <Link
-            href={base}
-            className={cn("rounded text-sm font-medium text-brand-700 underline", focusRing)}
-          >
-            ← Main menu
-          </Link>
-        )}
-        <p className="mt-1 text-sm text-slate-600">{home.hostel_name}</p>
-        <h1 className="text-xl font-semibold text-slate-900">{heading}</h1>
-      </header>
-
-      {view === "home" && <MainMenu home={home} base={base} token={token} />}
-      {view === "rent" && (
-        <RentPanel
-          rent={home.rent}
-          token={token}
-          room={`${home.room_number} bed ${home.bed_label}`}
-          sent={sent === "1"}
-          proofLost={proof === "lost"}
-        />
-      )}
-      {view === "menu" && (
-        <>
-          <WeekMenu home={home} token={token} />
-          <Notices
-            notices={home.notices.filter((notice) => notice.kind === "menu")}
-            empty={home.meals.length > 0 ? "" : "No food menu has been posted yet."}
+    <LanguageProvider language={language} dictionary={dictionary}>
+      <Shell
+        language={language}
+        header={
+          <>
+            {view !== "home" && (
+              <Link
+                href={base}
+                className="-mt-2 mb-1 inline-flex min-h-11 items-center rounded text-sm font-medium text-brand-100 underline focus-visible:outline-2 focus-visible:outline-white"
+              >
+                ← {t("Main menu")}
+              </Link>
+            )}
+            <p className="text-sm text-brand-100">{home.hostel_name}</p>
+            <h1 className="text-2xl font-semibold">{heading}</h1>
+            {view === "home" && (
+              <p className="mt-2 text-brand-50">
+                {t("Room {room}, bed {bed}, since {date}", {
+                  room: home.room_number,
+                  bed: home.bed_label,
+                  date: dates.day(home.since),
+                })}
+              </p>
+            )}
+          </>
+        }
+      >
+        {view === "home" && <MainMenu home={home} base={base} token={token} words={words} />}
+        {view === "rent" && (
+          <RentPanel
+            rent={home.rent}
+            token={token}
+            room={`${home.room_number} bed ${home.bed_label}`}
+            sent={sent === "1"}
+            proofLost={proof === "lost"}
+            t={t}
+            dates={dates}
           />
-        </>
-      )}
-      {view === "notices" && (
-        <Notices
-          notices={home.notices.filter((notice) => notice.kind !== "menu")}
-          empty="There are no notices right now."
-        />
-      )}
-      {view === "complaints" && (
-        <>
-          {typeof raised === "string" && /^\d+$/.test(raised) && (
-            <p
-              role="status"
-              className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-            >
-              Complaint #{raised} is reported. Come back to this page to follow it.
-            </p>
-          )}
-          {photos === "lost" && (
-            <Alert tone="warning">
-              A photo could not be saved, but your complaint was. Show the photo to the person who
-              comes to fix it.
-            </Alert>
-          )}
-          <Panel title={`Report a problem in room ${home.room_number}`}>
-            {home.reporting ? (
-              // A new key after each report clears the form.
-              <HomeComplaintForm
-                key={home.complaints[0]?.id ?? "first"}
-                token={token}
-                categories={home.categories}
-              />
-            ) : (
-              <p className="text-sm text-slate-600">{REPORTING_OFF}</p>
+        )}
+        {view === "menu" && (
+          <>
+            <WeekMenu home={home} token={token} words={words} />
+            <Notices
+              notices={home.notices.filter((notice) => notice.kind === "menu")}
+              empty={home.meals.length > 0 ? "" : t("No food menu has been posted yet.")}
+              words={words}
+            />
+          </>
+        )}
+        {view === "notices" && (
+          <Notices
+            notices={home.notices.filter((notice) => notice.kind !== "menu")}
+            empty={t("There are no notices right now.")}
+            words={words}
+          />
+        )}
+        {view === "complaints" && (
+          <>
+            {typeof raised === "string" && /^\d+$/.test(raised) && (
+              <p
+                role="status"
+                className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+              >
+                {t("Complaint #{number} is reported. Come back to this page to follow it.", {
+                  number: raised,
+                })}
+              </p>
             )}
-          </Panel>
-          <ResidentComplaintList complaints={home.complaints} token={token} via="home" />
-        </>
-      )}
-      {view === "questions" && (
-        <>
-          <Panel title="Ask the hostel office">
-            {home.reporting ? (
-              <AskForm token={token} />
-            ) : (
-              <p className="text-sm text-slate-600">{REPORTING_OFF}</p>
+            {photos === "lost" && (
+              <Alert tone="warning">
+                {t(
+                  "A photo could not be saved, but your complaint was. Show the photo to the person who comes to fix it.",
+                )}
+              </Alert>
             )}
-          </Panel>
-          <Questions queries={home.queries} />
-        </>
-      )}
-    </Shell>
+            <Panel title={t("Report a problem in room {room}", { room: home.room_number })}>
+              {home.reporting ? (
+                // A new key after each report clears the form.
+                <HomeComplaintForm
+                  key={home.complaints[0]?.id ?? "first"}
+                  token={token}
+                  categories={home.categories}
+                />
+              ) : (
+                <p className="text-sm text-slate-600">{t(REPORTING_OFF)}</p>
+              )}
+            </Panel>
+            <ResidentComplaintList
+              complaints={home.complaints}
+              token={token}
+              via="home"
+              t={t}
+              dates={dates}
+            />
+          </>
+        )}
+        {view === "messages" && (
+          <Messages
+            home={home}
+            base={base}
+            token={token}
+            audience={to === "owner" ? "owner" : "office"}
+            words={words}
+          />
+        )}
+      </Shell>
+    </LanguageProvider>
   );
 }

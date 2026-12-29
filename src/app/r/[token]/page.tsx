@@ -20,9 +20,7 @@ export const dynamic = "force-dynamic";
 function Card({ children }: { children: ReactNode }) {
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-slate-50 px-4 py-6">
-      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        {children}
-      </div>
+      <div className="space-y-4 panel p-5">{children}</div>
     </main>
   );
 }

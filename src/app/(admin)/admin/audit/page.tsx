@@ -70,7 +70,7 @@ export default async function AuditPage({
         action="/admin/audit"
         method="get"
         role="search"
-        className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:items-end"
+        className="mb-4 grid gap-3 panel p-4 sm:grid-cols-4 sm:items-end"
       >
         {hostel && <input type="hidden" name="hostel" value={hostel} />}
         <Input id="admin" name="admin" label="Admin email" defaultValue={actor} />

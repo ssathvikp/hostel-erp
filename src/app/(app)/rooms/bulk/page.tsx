@@ -18,7 +18,7 @@ export default async function BulkRoomsPage() {
         title="Add rooms in bulk"
         description={`Create a run of numbered rooms on one floor of ${hostel.name}, with their beds.`}
       />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <BulkRoomGenerator />
       </div>
     </div>

@@ -39,12 +39,9 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs"
-    >
+    <section aria-labelledby={id} className="panel p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={id} className="text-base font-semibold text-slate-900">
+        <h2 id={id} className="text-lg font-semibold text-slate-900">
           {title}
         </h2>
         {action}
@@ -78,7 +75,7 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
                     >
                       {item.residentName}
                     </Link>{" "}
-                    <span className="text-slate-600">· bed {item.bedLabel}</span>
+                    <span className="text-slate-600">bed {item.bedLabel}</span>
                   </>
                 ) : (
                   <>
@@ -89,7 +86,7 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
                     >
                       {formatPaise(item.amount)} from {item.residentName}
                     </Link>{" "}
-                    <span className="text-slate-600">· {PAYMENT_MODE_LABELS[item.mode]}</span>
+                    <span className="text-slate-600">{PAYMENT_MODE_LABELS[item.mode]}</span>
                   </>
                 )}
               </div>
@@ -203,10 +200,7 @@ export function ComplaintsPanel({
       <ul className="grid grid-cols-3 gap-2 md:gap-3">
         {items.map((item) => (
           <li key={item.label}>
-            <Link
-              href={item.href}
-              className="block rounded-md border border-slate-200 p-3 hover:bg-slate-50"
-            >
+            <Link href={item.href} className="block rounded-md bg-slate-50 p-3 hover:bg-brand-50">
               <span className="block text-xs text-slate-500 md:text-sm">{item.label}</span>
               <span
                 className={`text-xl font-semibold tabular-nums ${item.alert ? "text-red-700" : "text-slate-900"}`}

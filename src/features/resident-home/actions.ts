@@ -9,7 +9,6 @@ import { checkPhotos, savePhotos } from "@/features/resident-complaints/photos";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
-import { getHostelContext } from "@/lib/hostels/active";
 import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 import { unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,8 +24,7 @@ import {
 } from "@/lib/validation";
 
 /**
- * What a resident does from their own page, and how staff share that page
- * and answer questions. The link is checked by the database on every call.
+ * What a resident does from their own page, and how staff share that page. The link is checked by the database on every call.
  */
 
 const LINK_DEAD = "This link no longer works. Ask the hostel office for a new one.";
@@ -39,15 +37,12 @@ const RULE_MESSAGES: Record<string, string> = {
   complaint_category: "Choose what the problem is about.",
   resident_complaint_limit:
     "You have reported several problems today. For anything else, please tell the hostel office.",
-  query_question: "Write your question in a few words.",
   meal_closed: "It is too late to change this meal. Refresh the page.",
-  resident_query_limit:
-    "You have asked several questions today. For anything else, please ask the hostel office.",
 };
 
 const raiseSchema = z.object({
   token: z.string(),
-  category_id: uuid("Category"),
+  category_id: z.uuid({ error: "Choose what the problem is about." }),
   description: z
     .string({ error: "Describe the problem" })
     .trim()
@@ -90,32 +85,6 @@ export async function raiseFromHome(_previous: FormState, formData: FormData): P
   );
   const lost = saved < checked.photos.length ? "&photos=lost" : "";
   redirect(`/home/${token}?view=complaints&raised=${raised.number}${lost}`);
-}
-
-const askSchema = z.object({
-  token: z.string(),
-  question: z
-    .string({ error: "Write your question" })
-    .trim()
-    .min(5, { error: "Write your question in a few words" })
-    .max(1000, { error: "Keep it under 1000 characters" }),
-});
-
-export async function askQuestion(_previous: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData, ["question"]);
-  const parsed = validateFormData(askSchema, formData);
-  if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
-  if (!isResidentToken(parsed.data.token)) return formFailure(LINK_DEAD, values);
-  const { error } = await createAdminClient().rpc("resident_home_ask", {
-    p_token: parsed.data.token,
-    p_question: parsed.data.question,
-  });
-  if (error) {
-    const message = error.hint ? RULE_MESSAGES[error.hint] : undefined;
-    return message ? formFailure(message, values) : unexpectedFailure("askQuestion", error, values);
-  }
-  revalidatePath(`/home/${parsed.data.token}`);
-  return formSuccess("Sent. The answer will appear on this page.");
 }
 
 const mealSchema = z.object({
@@ -203,40 +172,4 @@ export async function makeResidentLink(
   return formSuccess(
     regenerate === "true" ? "New link made. The old one no longer works." : "Link ready to share.",
   );
-}
-
-const answerSchema = z.object({
-  id: uuid("Question"),
-  answer: z
-    .string({ error: "Write an answer" })
-    .trim()
-    .min(1, { error: "Write an answer" })
-    .max(2000, { error: "Keep it under 2000 characters" }),
-});
-
-export async function answerQuestion(_previous: FormState, formData: FormData): Promise<FormState> {
-  const denied = await memberOnly();
-  if (denied) return denied;
-  const values = formValues(formData, ["answer"]);
-  const parsed = validateFormData(answerSchema, formData);
-  if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
-  const { active } = await getHostelContext();
-  if (!active) return formFailure("Finish setting up your hostel first.", values);
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("resident_queries")
-    .update({ answer: parsed.data.answer })
-    .eq("id", parsed.data.id)
-    .eq("hostel_id", active.id)
-    .select("id");
-  if (error) {
-    if (error.hint === "account_read_only") return formFailure(error.message, values);
-    return unexpectedFailure("answerQuestion", error, values);
-  }
-  if (data.length === 0) {
-    return formFailure("This question could not be found. Refresh the page.", values);
-  }
-  revalidatePath("/questions");
-  return formSuccess("Answer sent.");
 }

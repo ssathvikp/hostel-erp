@@ -18,7 +18,7 @@ export default async function NewRoomPage() {
         title="Add room"
         description={`One bed is created for each place in the room at ${hostel.name}.`}
       />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <RoomForm />
       </div>
     </div>

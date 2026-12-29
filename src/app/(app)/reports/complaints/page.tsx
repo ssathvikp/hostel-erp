@@ -2,7 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Alert, buttonClass, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import {
+  Alert,
+  buttonClass,
+  EmptyState,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  Tile,
+} from "@/components/ui";
 import { WORKER_KIND_LABELS } from "@/features/complaints/options";
 import { getComplaintReport } from "@/features/complaints/queries";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
@@ -14,16 +25,6 @@ import { createClient } from "@/lib/supabase/server";
 import { todayIst } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Complaint reports" };
-
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
-    </div>
-  );
-}
 
 /** Hours as "3.5 h" or "2.1 days"; a dash when there is nothing to average. */
 function duration(hours: number | null): string {
@@ -76,7 +77,7 @@ export default async function ComplaintReportsPage({
       <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
       {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="figures grid grid-cols-2 lg:grid-cols-4">
         <Tile
           label="Complaints raised"
           value={String(report.total)}
@@ -262,7 +263,7 @@ export default async function ComplaintReportsPage({
             <h2 id="spend-heading" className="text-base font-semibold text-slate-900">
               Maintenance spend
             </h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="figures grid grid-cols-2 md:grid-cols-3">
               <Tile label="Repair costs" value={formatPaise(report.spend.total)} />
               <Tile
                 label="Charged to residents"
@@ -312,7 +313,7 @@ export default async function ComplaintReportsPage({
             <h2 id="scheduled-heading" className="text-base font-semibold text-slate-900">
               Preventive maintenance
             </h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <div className="figures grid grid-cols-2 md:grid-cols-3">
               <Tile label="Scheduled jobs" value={String(report.scheduled.total)} />
               <Tile label="Done" value={String(report.scheduled.done)} />
               <Tile label="Overdue" value={String(report.scheduled.overdue)} />

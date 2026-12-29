@@ -121,7 +121,7 @@ export function RollCallForm({
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
       <input type="hidden" name="night" value={night} />
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4">
+      <ul className="divide-y divide-slate-100 panel px-4">
         {rows.map((row) => (
           <li key={row.residentId}>
             <fieldset className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">

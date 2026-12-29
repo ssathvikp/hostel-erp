@@ -35,9 +35,10 @@ export default function ResidentNoticePage() {
           such as your balance.
         </li>
         <li>
-          Complaints and questions you send, meals you skip or eat, the night roll call and your
-          visitors.
+          Complaints and messages you send, with any photos. What you write to only the owner is not
+          shown to the hostel&apos;s staff.
         </li>
+        <li>Meals you skip or eat, the night roll call and your visitors.</li>
       </ul>
 
       <h2>Why</h2>

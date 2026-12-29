@@ -51,10 +51,7 @@ export default async function OnlinePaymentsPage() {
         description={`How residents of ${hostel.name} pay rent online, straight to your own account.`}
       />
 
-      <section
-        aria-labelledby="upi-heading"
-        className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 md:p-5"
-      >
+      <section aria-labelledby="upi-heading" className="space-y-4 panel p-4 md:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="upi-heading" className="text-base font-semibold text-slate-900">
@@ -126,7 +123,7 @@ export default async function OnlinePaymentsPage() {
 
       <h2 className="text-base font-semibold text-slate-900">Automatic, through Razorpay</h2>
       {account ? (
-        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm">
+        <section className="space-y-3 panel p-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-slate-900">Razorpay</span>
             <Badge tone={account.enabled ? "success" : "neutral"}>

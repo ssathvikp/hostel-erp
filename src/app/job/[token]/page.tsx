@@ -35,7 +35,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
   return (
     <main className="mx-auto min-h-dvh max-w-lg bg-slate-50 px-4 py-6">
       {!job ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-center">
+        <div className="panel p-6 text-center">
           <h1 className="text-lg font-semibold text-slate-900">This link no longer works</h1>
           <p className="mt-2 text-sm text-slate-600">
             The job may have been finished or given to someone else. Ask the hostel for a new link.
@@ -54,7 +54,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             </div>
           </div>
 
-          <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4">
+          <dl className="divide-y divide-slate-100 panel px-4">
             <Row label="Hello">{job.workerName}</Row>
             <Row label="Where">{job.where}</Row>
             <Row label="Address">
@@ -114,7 +114,7 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
             </ul>
           )}
 
-          <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
+          <section className="space-y-4 panel p-4">
             <JobControls
               token={token}
               status={job.status}

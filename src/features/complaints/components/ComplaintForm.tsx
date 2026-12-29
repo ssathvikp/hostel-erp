@@ -58,12 +58,7 @@ export function ComplaintForm({
   }
 
   return (
-    <form
-      key={state.id}
-      action={action}
-      noValidate
-      className="space-y-5 rounded-lg border border-slate-200 bg-white p-5 sm:p-6"
-    >
+    <form key={state.id} action={action} noValidate className="space-y-5 panel p-5 sm:p-6">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
 
       <Input

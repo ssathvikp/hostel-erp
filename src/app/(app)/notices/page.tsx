@@ -45,10 +45,7 @@ export default async function NoticesPage({
       />
 
       {isOwner && (
-        <section
-          aria-labelledby="post-heading"
-          className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-        >
+        <section aria-labelledby="post-heading" className="panel p-5 sm:p-6">
           <h2 id="post-heading" className="mb-4 text-base font-semibold text-slate-900">
             Post something
           </h2>
@@ -72,10 +69,7 @@ export default async function NoticesPage({
         ) : (
           <ul className="space-y-3">
             {notices.map((notice) => (
-              <li
-                key={notice.id}
-                className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-              >
+              <li key={notice.id} className="space-y-3 panel p-4">
                 <div>
                   <div className="mb-1 flex flex-wrap gap-2">
                     <Badge tone={NOTICE_KIND_TONES[notice.kind]}>

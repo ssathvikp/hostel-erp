@@ -78,7 +78,7 @@ export default async function OnboardingPage({
           support to restore {suspended.length === 1 ? "it" : "them"}.
         </Alert>
       )}
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <OnboardingSteps current={step} />
         {step === 1 ? (
           <HostelBasicsForm

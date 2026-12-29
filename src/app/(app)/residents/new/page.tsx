@@ -13,7 +13,7 @@ export default async function NewResidentPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title="Register resident" description={`New resident at ${hostel.name}.`} />
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <div className="panel p-6 sm:p-8">
         <ResidentForm />
       </div>
     </div>

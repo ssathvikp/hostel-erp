@@ -34,7 +34,7 @@ export default async function MessagesPage() {
           description="Give a resident a bed first, then you can write to them here."
         />
       ) : (
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+        <div className="panel p-5 sm:p-6">
           <MessageComposer hostelName={hostel.name} people={people} siteUrl={siteUrl()} />
         </div>
       )}
@@ -44,7 +44,7 @@ export default async function MessagesPage() {
           <h2 id="recent-heading" className="text-base font-semibold text-slate-900">
             Earlier messages
           </h2>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-xs">
+          <ul className="divide-y divide-slate-100 panel">
             {recent.map((message) => (
               <li key={message.id}>
                 <Link

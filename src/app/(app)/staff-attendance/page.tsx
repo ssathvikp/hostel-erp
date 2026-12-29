@@ -84,7 +84,7 @@ export default async function StaffAttendancePage({
               <Alert tone="info">
                 You can mark today and yesterday. Ask the owner to change an older day.
               </Alert>
-              <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4 text-sm">
+              <ul className="divide-y divide-slate-100 panel px-4 text-sm">
                 {rows.map((row) => (
                   <li key={row.id} className="flex justify-between gap-3 py-3">
                     <span className="font-medium text-slate-900">{row.name}</span>

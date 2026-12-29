@@ -1,20 +1,25 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { Figures } from "@/components/ui";
 import {
   countOverdueComplaints,
   getComplaintCounts,
   getNewComplaints,
 } from "@/features/complaints/queries";
-import { getHostelOccupancy, occupancyPercent } from "@/features/occupancy/queries";
-import { countWaitingQuestions } from "@/features/resident-home/queries";
+import { BedBoard } from "@/features/occupancy/components/BedBoard";
+import { getOccupancySnapshot, occupancyPercent } from "@/features/occupancy/queries";
+import { countWaitingThreads } from "@/features/conversations/queries";
 import { getAttendanceSheet } from "@/features/staff-attendance/queries";
 import { countWaitingClaims } from "@/features/upi/queries";
+import { cn } from "@/lib/cn";
 import { formatPaise } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 
 import {
   getDashboardMoney,
   getOccupancyTrend,
+  getOverdueResidentIds,
   getOverdueResidents,
   getRecentActivity,
 } from "../queries";
@@ -25,35 +30,11 @@ import { TrendChart } from "./TrendChart";
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00Z`));
 
-function Tile({
-  label,
-  value,
-  note,
-  href,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  href?: string;
-}) {
-  const body = (
-    <>
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="mt-1 text-lg font-semibold sm:text-2xl text-slate-900">{value}</dd>
-      {note && <dd className="mt-0.5 text-xs text-slate-500">{note}</dd>}
-    </>
-  );
-  const box = "block h-full rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4";
+export function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <div>
-      {href ? (
-        <Link href={href} className={`${box} hover:border-brand-300`}>
-          <dl>{body}</dl>
-        </Link>
-      ) : (
-        <dl className={box}>{body}</dl>
-      )}
-    </div>
+    <h2 id={id} className="text-lg font-semibold text-slate-900">
+      {children}
+    </h2>
   );
 }
 
@@ -67,63 +48,66 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  */
 export async function AttentionSection({ hostelId, today }: { hostelId: string; today: string }) {
   const supabase = await createClient();
-  const [claims, complaints, late, questions, attendance] = await Promise.all([
+  const [claims, complaints, late, messages, attendance] = await Promise.all([
     countWaitingClaims(supabase, hostelId),
     getNewComplaints(supabase, hostelId, NEWEST_SHOWN),
     countOverdueComplaints(supabase, hostelId),
-    countWaitingQuestions(supabase, hostelId),
+    countWaitingThreads(supabase, hostelId),
     getAttendanceSheet(supabase, hostelId, today),
   ]);
   const unmarked = attendance.length > 0 && attendance.every((row) => row.status === null);
   const now = new Date();
   const lines = [
     claims > 0 && {
-      label: count(claims, "UPI payment to confirm", "UPI payments to confirm"),
+      n: claims,
+      label: claims === 1 ? "UPI payment to confirm" : "UPI payments to confirm",
       href: "/fees/upi",
     },
     complaints.total > 0 && {
-      label: count(complaints.total, "new complaint", "new complaints"),
+      n: complaints.total,
+      label: complaints.total === 1 ? "new complaint" : "new complaints",
       href: "/complaints?status=new",
       newest: complaints.rows,
     },
     late > 0 && {
-      label: count(late, "complaint past its target", "complaints past their target"),
+      n: late,
+      label: late === 1 ? "complaint past its target" : "complaints past their target",
       href: "/complaints?overdue=1",
-      alert: true,
+      late: true,
     },
-    questions > 0 && {
-      label: count(questions, "question from residents", "questions from residents"),
-      href: "/questions",
+    messages > 0 && {
+      n: messages,
+      label: messages === 1 ? "resident waiting for a reply" : "residents waiting for a reply",
+      href: "/inbox",
     },
     unmarked && { label: "Staff attendance not marked today", href: "/staff-attendance" },
   ].filter((line) => line !== false);
 
   return (
-    <section aria-labelledby="attention-heading">
-      <h2 id="attention-heading" className="mb-2 text-sm font-medium text-slate-600">
-        Needs you today
-      </h2>
+    <section aria-labelledby="attention-heading" className="space-y-3">
+      <SectionHeading id="attention-heading">Needs you today</SectionHeading>
       {lines.length === 0 ? (
-        <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-xs">
-          Nothing is waiting.
-        </p>
+        <p className="panel px-4 py-3 text-sm text-slate-600">Nothing is waiting.</p>
       ) : (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-xs">
+        <ul className="panel divide-y divide-slate-100 overflow-hidden">
           {lines.map((line) => (
             <li key={line.href}>
               <Link
                 href={line.href}
-                className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm font-medium hover:bg-slate-50 ${
-                  "alert" in line ? "text-red-700" : "text-slate-900"
-                }`}
+                className="flex min-h-12 items-center gap-3 px-4 py-2 font-medium text-slate-900 hover:bg-brand-50"
               >
+                <span
+                  className={cn(
+                    "grid h-7 w-9 shrink-0 place-items-center rounded-md font-semibold tabular-nums",
+                    "late" in line ? "bg-red-600 text-white" : "bg-amber-400 text-brand-900",
+                  )}
+                >
+                  {"n" in line ? line.n : <span aria-hidden="true">!</span>}
+                </span>{" "}
                 {line.label}
-                <span aria-hidden="true" className="text-slate-400">
-                  →
-                </span>
               </Link>
               {"newest" in line && line.newest && (
-                <ul className="space-y-1 px-4 pb-3 text-xs text-slate-600">
+                <ul className="pr-4 pb-2 pl-16 text-sm text-slate-600">
                   {line.newest.map((complaint) => (
                     <li key={complaint.id}>
                       <Link
@@ -133,7 +117,9 @@ export async function AttentionSection({ hostelId, today }: { hostelId: string; 
                         <span className="min-w-0 truncate">
                           {[complaint.title, complaint.where].filter(Boolean).join(", ")}
                         </span>
-                        <span className="shrink-0">{timeAgo(complaint.createdAt, now)}</span>
+                        <span className="shrink-0 text-slate-500">
+                          {timeAgo(complaint.createdAt, now)}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -147,91 +133,108 @@ export async function AttentionSection({ hostelId, today }: { hostelId: string; 
   );
 }
 
-const TILE_ROW = "grid grid-cols-2 gap-3 lg:grid-cols-4";
-
 /**
- * KPI cards (E8-T1). Occupancy is today's, from the same view as the
- * occupancy screen; collected and billed follow the range; outstanding and
- * overdue are what is owed today, matching the fee list.
+ * Beds (E8-T1), from the same views as the occupancy screen, with a board of
+ * every one of them. Marigold beds owe rent.
  */
-export async function KpiSection({ hostelId, range }: { hostelId: string; range: DashboardRange }) {
+export async function BedSection({ hostelId }: { hostelId: string }) {
   const supabase = await createClient();
-  const [occupancy, money] = await Promise.all([
-    getHostelOccupancy(supabase, hostelId),
-    getDashboardMoney(supabase, hostelId, range),
+  const [snapshot, owing] = await Promise.all([
+    getOccupancySnapshot(supabase, hostelId),
+    getOverdueResidentIds(supabase, hostelId),
   ]);
-  const period = `${formatDay(range.from)} – ${formatDay(range.to)}`;
+  const occupancy = snapshot.hostel;
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="occupancy-kpis">
-        <h2 id="occupancy-kpis" className="mb-2 text-sm font-medium text-slate-600">
-          Beds today
-        </h2>
-        {occupancy.totalBeds === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
-            No beds yet.{" "}
-            <Link href="/rooms/new" className="font-medium text-brand-700 underline">
-              Add your first room
-            </Link>{" "}
-            and occupancy will show here.
-          </p>
-        ) : (
-          <div className={TILE_ROW}>
-            <Tile label="Total beds" value={String(occupancy.totalBeds)} href="/occupancy" />
-            <Tile label="Occupied" value={String(occupancy.occupiedBeds)} href="/occupancy" />
-            <Tile
-              label="Vacant"
-              value={String(occupancy.vacantBeds)}
-              note={
-                occupancy.outOfServiceBeds > 0
-                  ? `${occupancy.outOfServiceBeds} more out of service`
-                  : undefined
-              }
-              href="/occupancy"
-            />
-            <Tile label="Occupancy" value={`${occupancyPercent(occupancy)}%`} href="/occupancy" />
+    <section aria-labelledby="occupancy-kpis" className="space-y-3">
+      <SectionHeading id="occupancy-kpis">Beds today</SectionHeading>
+      {occupancy.totalBeds === 0 ? (
+        <p className="panel p-4 text-sm text-slate-600">
+          No beds yet.{" "}
+          <Link href="/rooms/new" className="font-medium text-brand-700 underline">
+            Add your first room
+          </Link>{" "}
+          and occupancy will show here.
+        </p>
+      ) : (
+        <>
+          <Figures
+            items={[
+              { label: "Occupied", value: String(occupancy.occupiedBeds), href: "/occupancy" },
+              {
+                label: "Vacant",
+                value: String(occupancy.vacantBeds),
+                note:
+                  occupancy.outOfServiceBeds > 0
+                    ? `${occupancy.outOfServiceBeds} more out of service`
+                    : undefined,
+                href: "/occupancy",
+              },
+              { label: "Total beds", value: String(occupancy.totalBeds), href: "/occupancy" },
+              { label: "Occupancy", value: `${occupancyPercent(occupancy)}%`, href: "/occupancy" },
+            ]}
+          />
+          <div className="panel p-4">
+            <BedBoard snapshot={snapshot} owing={owing} />
           </div>
-        )}
-      </section>
+        </>
+      )}
+    </section>
+  );
+}
 
-      <section aria-labelledby="money-kpis">
-        <h2 id="money-kpis" className="mb-2 text-sm font-medium text-slate-600">
-          Money
-        </h2>
-        <div className={TILE_ROW}>
-          <Tile
-            label="Collected"
-            value={formatPaise(money.collected)}
-            note={`${money.payments} ${money.payments === 1 ? "payment" : "payments"}, ${period}`}
-          />
-          <Tile
-            label="Billed"
-            value={formatPaise(money.billed)}
-            note={`${money.invoices} ${money.invoices === 1 ? "invoice" : "invoices"} for months in range`}
-          />
-          <Tile
-            label="Outstanding"
-            value={formatPaise(money.outstanding)}
-            note="owed today, all months"
-            href="/fees"
-          />
-          <Tile
-            label="Overdue"
-            value={formatPaise(money.overdue)}
-            note={`${money.overdueResidents} ${money.overdueResidents === 1 ? "resident" : "residents"}`}
-            href="/fees?status=overdue"
-          />
-        </div>
-        {money.depositsHeld > 0 && (
-          <p className="mt-2 text-sm text-slate-600">
-            <span className="font-medium text-slate-900 tabular-nums">
-              {formatPaise(money.depositsHeld)}
-            </span>{" "}
-            in security deposits is held for residents. It is not counted as collected.
-          </p>
-        )}
-      </section>
+/**
+ * Money (E8-T1). Collected and billed follow the range; outstanding and
+ * overdue are what is owed today, matching the fee list.
+ */
+export async function MoneySection({
+  hostelId,
+  range,
+}: {
+  hostelId: string;
+  range: DashboardRange;
+}) {
+  const supabase = await createClient();
+  const money = await getDashboardMoney(supabase, hostelId, range);
+  const period = `${formatDay(range.from)} to ${formatDay(range.to)}`;
+
+  return (
+    <div>
+      <Figures
+        items={[
+          {
+            label: "Collected",
+            value: formatPaise(money.collected),
+            note: `${count(money.payments, "payment", "payments")}, ${period}`,
+          },
+          {
+            label: "Billed",
+            value: formatPaise(money.billed),
+            note: `${count(money.invoices, "invoice", "invoices")} for months in range`,
+          },
+          {
+            label: "Outstanding",
+            value: formatPaise(money.outstanding),
+            note: "owed today, all months",
+            href: "/fees",
+          },
+          {
+            label: "Overdue",
+            value: formatPaise(money.overdue),
+            note: count(money.overdueResidents, "resident", "residents"),
+            href: "/fees?status=overdue",
+            tone: money.overdue > 0 ? "late" : undefined,
+          },
+        ]}
+      />
+      {money.depositsHeld > 0 && (
+        <p className="mt-2 text-sm text-slate-600">
+          <span className="font-medium text-slate-900 tabular-nums">
+            {formatPaise(money.depositsHeld)}
+          </span>{" "}
+          in security deposits is held for residents. It is not counted as collected.
+        </p>
+      )}
     </div>
   );
 }

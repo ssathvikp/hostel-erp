@@ -16,3 +16,4 @@ export { CopyButton } from "./CopyButton";
 export { Tile } from "./Tile";
 export { DayPicker } from "./DayPicker";
 export { PhoneCollapse } from "./PhoneCollapse";
+export { Figures, type Figure } from "./Figures";

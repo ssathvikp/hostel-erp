@@ -298,10 +298,18 @@ security.
 - `hostel_notices` are written by owners and removed by setting
   `removed_at`. Their files live in the private bucket `hostel-notices`
   (5 MB, PDF, JPEG, PNG and WebP) at `<hostel_id>/<file>`.
-- Members may update only `resident_queries.answer`; a trigger records who
-  answered and when.
-- Erasing a resident deletes their links and questions
-  (`residents_erase_home`). Notices and questions are in the hostel export.
+- `resident_threads` and `resident_thread_messages`
+  (`20261229090000_resident_threads.sql`) hold conversations, one per resident
+  and `audience`. They replaced `resident_queries`, whose questions and
+  answers were moved. Both are read-only to the app and written by functions.
+  Row-level security shows `office` threads to members and `owner` threads to
+  owners; messages follow their thread. `private.resident_pins` holds the hash
+  of the PIN that opens `owner` messages on the resident's page.
+- Photos are in the private bucket `message-photos` at
+  `<hostel_id>/<audience>/<message_id>/<file>`. The policy reads the audience
+  from the path, and the function that attaches a photo checks that it matches.
+- Erasing a resident deletes their links, conversations and PIN
+  (`residents_erase_home`). Notices and conversations are in the hostel export.
 
 ## Messages (EP-11)
 

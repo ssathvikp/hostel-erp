@@ -81,7 +81,7 @@ export function ResidentCharges({
               {charges.map((charge) => (
                 <Tr
                   key={charge.id}
-                  className={charge.status === "void" ? "text-slate-400" : undefined}
+                  className={charge.status === "void" ? "text-slate-500" : undefined}
                 >
                   <Td label="Date">{day.format(new Date(charge.chargeDate))}</Td>
                   <Td phone="title" className="whitespace-normal">

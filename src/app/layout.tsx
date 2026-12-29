@@ -1,16 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Anek_Bangla,
+  Anek_Devanagari,
+  Anek_Kannada,
+  Anek_Latin,
+  Anek_Malayalam,
+  Anek_Odia,
+  Anek_Tamil,
+  Anek_Telugu,
+} from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// next/font needs every option written out as a literal.
+const latin = Anek_Latin({
+  variable: "--font-latin",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
 });
+const devanagari = Anek_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+  preload: false,
+});
+const telugu = Anek_Telugu({ variable: "--font-telugu", subsets: ["telugu"], preload: false });
+const tamil = Anek_Tamil({ variable: "--font-tamil", subsets: ["tamil"], preload: false });
+const kannada = Anek_Kannada({ variable: "--font-kannada", subsets: ["kannada"], preload: false });
+const malayalam = Anek_Malayalam({
+  variable: "--font-malayalam",
+  subsets: ["malayalam"],
+  preload: false,
+});
+const bangla = Anek_Bangla({ variable: "--font-bangla", subsets: ["bengali"], preload: false });
+const odia = Anek_Odia({ variable: "--font-odia", subsets: ["oriya"], preload: false });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const fonts = [latin, devanagari, telugu, tamil, kannada, malayalam, bangla, odia]
+  .map((font) => font.variable)
+  .join(" ");
 
 export const metadata: Metadata = {
   title: { default: "Hostel ERP", template: "%s · Hostel ERP" },
@@ -19,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#0c4534",
   // Lets the tab bar reach the bottom edge; it pads itself with the safe area.
   viewportFit: "cover",
 };
@@ -31,7 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>{children}</body>
+      <body className={`${fonts} antialiased`}>{children}</body>
     </html>
   );
 }

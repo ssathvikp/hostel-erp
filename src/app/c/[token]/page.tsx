@@ -30,7 +30,7 @@ export default async function ResidentStatusPage({
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-slate-50 px-4 py-6">
       {!status ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-5 text-center">
+        <div className="panel p-5 text-center">
           <h1 className="text-lg font-semibold text-slate-900">This link no longer works</h1>
           <p className="mt-2 text-sm text-slate-600">
             Scan the code in your room to report a problem, or ask the hostel office.

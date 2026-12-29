@@ -240,7 +240,7 @@ test("every signed-in screen with data on it", async ({ page }) => {
     `/complaints/${complaint}`,
     "/complaints/maintenance",
     "/notices",
-    "/questions",
+    "/inbox",
     "/reports/complaints",
     "/reports/branches",
     "/expenses",

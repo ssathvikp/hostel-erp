@@ -18,7 +18,7 @@ const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "A
 function Party({ title, party }: { title: string; party: PlatformInvoice["seller"] }) {
   return (
     <div>
-      <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">{title}</p>
+      <p className="text-xs font-medium text-slate-500">{title}</p>
       <p className="mt-1 font-semibold text-slate-900">{party.legal_name ?? "—"}</p>
       {party.address && (
         <p className="text-sm whitespace-pre-line text-slate-700">{party.address}</p>
@@ -66,7 +66,7 @@ export default async function PlatformInvoicePage({ params }: { params: Promise<
           yet a valid tax invoice. Contact support for a corrected copy.
         </Alert>
       )}
-      <article className="space-y-6 rounded-lg border border-slate-200 bg-white p-8 shadow-xs print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <article className="space-y-6 panel p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
         <header className="flex items-start justify-between gap-6 border-b border-slate-300 pb-5">
           <Party title="From" party={invoice.seller} />
           <div className="text-right">

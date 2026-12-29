@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function PaymentThanksPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md items-center px-4">
-      <div className="w-full rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm">
+      <div className="w-full panel p-6 text-center">
         <h1 className="text-lg font-semibold text-slate-900">Thank you</h1>
         <p className="mt-2 text-sm text-slate-600">
           If your payment went through, the payment gateway has sent you a confirmation. Your hostel

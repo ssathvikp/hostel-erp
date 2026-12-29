@@ -88,10 +88,7 @@ export default async function FeeSettingsPage() {
         </Alert>
       )}
 
-      <section
-        aria-labelledby="current-rates"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="current-rates" className="panel p-5 sm:p-6">
         <h2 id="current-rates" className="mb-4 text-base font-semibold text-slate-900">
           Current rates
         </h2>
@@ -140,10 +137,7 @@ export default async function FeeSettingsPage() {
       </section>
 
       {isOwner ? (
-        <section
-          aria-labelledby="set-rate"
-          className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-        >
+        <section aria-labelledby="set-rate" className="panel p-5 sm:p-6">
           <h2 id="set-rate" className="text-base font-semibold text-slate-900">
             Set a rate
           </h2>
@@ -157,10 +151,7 @@ export default async function FeeSettingsPage() {
         <Alert tone="info">Only the hostel owner can change rates.</Alert>
       )}
 
-      <section
-        aria-labelledby="other-charges"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="other-charges" className="panel p-5 sm:p-6">
         <h2 id="other-charges" className="text-base font-semibold text-slate-900">
           Other charges
         </h2>
@@ -227,10 +218,7 @@ export default async function FeeSettingsPage() {
         )}
       </section>
 
-      <section
-        aria-labelledby="deposits"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="deposits" className="panel p-5 sm:p-6">
         <h2 id="deposits" className="text-base font-semibold text-slate-900">
           Security deposits
         </h2>
@@ -253,10 +241,7 @@ export default async function FeeSettingsPage() {
         {isOwner && <DepositAmountForm />}
       </section>
 
-      <section
-        aria-labelledby="late-fees"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="late-fees" className="panel p-5 sm:p-6">
         <h2 id="late-fees" className="text-base font-semibold text-slate-900">
           Late fees
         </h2>
@@ -280,10 +265,7 @@ export default async function FeeSettingsPage() {
         )}
       </section>
 
-      <section
-        aria-labelledby="gst"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="gst" className="panel p-5 sm:p-6">
         <h2 id="gst" className="text-base font-semibold text-slate-900">
           GST
         </h2>

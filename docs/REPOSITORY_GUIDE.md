@@ -65,7 +65,7 @@ database level.
 │   ├── app/                 Routes (App Router)
 │   │   ├── (auth)/              login, signup, forgot/reset password, staff invitations
 │   │   ├── (app)/               the hostel app: dashboard, rooms, residents, occupancy,
-│   │   │                        fees, expenses, complaints, questions, notices, food,
+│   │   │                        fees, expenses, complaints, inbox, notices, food,
 │   │   │                        messages, staff attendance,
 │   │   │                        roll call, visitors, reports, settings
 │   │   │                        (incl. billing, payments)
@@ -75,7 +75,7 @@ database level.
 │   │   ├── job/[token]          outside worker's job page (no account)
 │   │   ├── r/[token]            resident reports from the room QR code (no account)
 │   │   ├── c/[token]            resident's complaint status link (no account)
-│   │   ├── home/[token]         resident's own page: rent, menu, notices, complaints, questions
+│   │   ├── home/[token]         resident's own page: rent, menu, notices, complaints, messages
 │   │   ├── legal/               terms, privacy, refunds, contact
 │   │   └── pay/thanks           where a resident lands after paying a rent link
 │   ├── components/          Shell (app, admin, banners, footer) and UI primitives
@@ -159,6 +159,7 @@ Migration groups, in order:
 | 21–22 December: resident home, erasure   | Notice board, residents' own pages, questions, complete erasure             |
 | 24 December: GST, messages, operations   | GST lines, EP-11, EP-12, import and consent                                 |
 | 27: free, UPI, messages, attendance      | Free switch, rent by UPI, writing to residents, staff attendance            |
+| 29: conversations                        | Residents and the hostel write back and forth; private to the owner by PIN  |
 
 Scheduled jobs (pg_cron): late fees (daily), complaint escalation (15 min),
 billing transitions and reminders (hourly), closing unconfirmed resident
@@ -274,7 +275,8 @@ pages and retention periods, and the worker-network option
 | [resident-complaints.md](resident-complaints.md)    | Room QR codes, SMS codes, status links, SMS setup          |
 | [messages.md](messages.md)                          | What is sent to whom, the rules, SMS setup                 |
 | [operations.md](operations.md)                      | Staff, expenses, visitors, food, roll call, import, GST    |
-| [resident-home.md](resident-home.md)                | Residents' own pages, notice board, questions              |
+| [design.md](design.md)                              | How the app looks, and why                                 |
+| [resident-home.md](resident-home.md)                | Residents' own pages, notice board, messages               |
 | [worker-network.md](worker-network.md)              | Options for a platform-supplied worker network (discovery) |
 
 ## 11. Project tracking and branches

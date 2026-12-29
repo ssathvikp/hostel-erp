@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { focusRing, Modal, Spinner } from "@/components/ui";
+import { KeyTag } from "@/components/shell/KeyTag";
 import { signOut } from "@/features/auth/actions";
 import { HostelSwitcher, type SwitcherHostel } from "@/features/hostels/components/HostelSwitcher";
 import { cn } from "@/lib/cn";
 
-import { MORE_ITEMS, NAV_ITEMS, TAB_ITEMS, type NavItem } from "./nav";
+import { MORE_GROUPS, NAV_GROUPS, TAB_ITEMS } from "./nav";
 
 /**
  * The standard loading state for pages in the app shell: the link that was
@@ -27,53 +28,76 @@ function NavPending() {
   const { pending } = useLinkStatus();
   if (!pending) return null;
   return (
-    <span role="status" className="text-slate-400">
+    <span role="status" className="opacity-70">
       <Spinner className="size-4" />
       <span className="sr-only">Loading</span>
     </span>
   );
 }
 
+/** The usual ring is green, so on green paint it is white. */
+const paintRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavLinks({
-  items = NAV_ITEMS,
-  className = "space-y-1",
-  onNavigate,
-}: {
-  items?: readonly NavItem[];
-  className?: string;
-  onNavigate?: () => void;
-}) {
+/** The painted sidebar on large screens, or the white sheet behind "More". */
+type Surface = "paint" | "sheet";
+
+function NavLinks({ surface, onNavigate }: { surface: Surface; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const painted = surface === "paint";
 
   return (
-    <ul className={className}>
-      {items.map((item) => {
-        const active = isActive(pathname, item.href);
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex min-h-11 items-center justify-between rounded-md px-3 py-2 text-sm font-medium lg:min-h-0",
-                focusRing,
-                active
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
-              )}
+    <div className="space-y-4">
+      {(painted ? NAV_GROUPS : MORE_GROUPS).map((group, i) => (
+        <div key={group.title ?? i}>
+          {group.title && (
+            <p
+              className={cn("px-3 pb-1 text-xs", painted ? "text-brand-300" : "text-slate-500")}
+              id={`nav-${surface}-${i}`}
             >
-              {item.label}
-              <NavPending />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              {group.title}
+            </p>
+          )}
+          <ul
+            aria-labelledby={group.title && `nav-${surface}-${i}`}
+            className={painted ? "space-y-px" : "grid grid-cols-2 gap-1"}
+          >
+            {group.items.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    // Nothing to load ahead: these pages are built on request.
+                    prefetch={false}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium lg:min-h-0",
+                      painted ? paintRing : focusRing,
+                      painted
+                        ? active
+                          ? "bg-white text-brand-800"
+                          : "text-brand-50 hover:bg-brand-700"
+                        : active
+                          ? "bg-brand-50 text-brand-700"
+                          : "bg-slate-50 text-slate-800 hover:bg-slate-100",
+                    )}
+                  >
+                    {item.label}
+                    <NavPending />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -119,6 +143,7 @@ function TabBar({ onMore }: { onMore: () => void }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   tabClass,
@@ -156,11 +181,9 @@ function TabBar({ onMore }: { onMore: () => void }) {
 
 function Brand({ name = "Hostel ERP" }: { name?: string }) {
   return (
-    <Link href="/dashboard" className={cn("flex min-w-0 items-center gap-2 rounded-md", focusRing)}>
-      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-600 text-sm font-bold text-white">
-        H
-      </span>
-      <span className="truncate text-base font-semibold text-slate-900">{name}</span>
+    <Link href="/dashboard" className={cn("flex min-w-0 items-center gap-2 rounded-md", paintRing)}>
+      <KeyTag className="h-7 w-auto shrink-0" />
+      <span className="truncate text-lg font-semibold text-white">{name}</span>
     </Link>
   );
 }
@@ -178,19 +201,28 @@ export interface ShellHostels {
 }
 
 /** Signed-in identity and the sign-out control, at the foot of the nav. */
-function UserMenu({ user }: { user: ShellUser }) {
+function UserMenu({ user, surface }: { user: ShellUser; surface: Surface }) {
+  const painted = surface === "paint";
   return (
-    <div className="border-t border-slate-200 px-3 py-4">
+    <div className={cn("border-t px-3 py-3", painted ? "border-brand-700" : "border-slate-200")}>
       <div className="px-3">
-        <p className="truncate text-sm font-medium text-slate-900">{user.fullName}</p>
-        <p className="truncate text-xs text-slate-500">{user.email}</p>
+        <p
+          className={cn("truncate text-sm font-medium", painted ? "text-white" : "text-slate-900")}
+        >
+          {user.fullName}
+        </p>
+        <p className={cn("truncate text-xs", painted ? "text-brand-300" : "text-slate-500")}>
+          {user.email}
+        </p>
       </div>
-      <form action={signOut} className="mt-3">
+      <form action={signOut} className="mt-1">
         <button
           type="submit"
           className={cn(
-            "min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 lg:min-h-0",
-            focusRing,
+            "min-h-11 w-full rounded-md px-3 py-1.5 text-left text-sm font-medium lg:min-h-0",
+            painted
+              ? cn("text-brand-50 hover:bg-brand-700", paintRing)
+              : cn("text-slate-700 hover:bg-slate-100", focusRing),
           )}
         >
           Sign out
@@ -232,21 +264,24 @@ export function AppShell({
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex print:hidden">
-        <div className="flex h-16 items-center px-5">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-brand-800 lg:flex print:hidden">
+        <div className="flex h-16 shrink-0 items-center px-6">
           <Brand />
         </div>
-        <div className="border-b border-slate-200 pb-4">
-          <HostelSwitcher idPrefix="sidebar" {...hostels} />
+        <div className="border-b border-brand-700 pb-3">
+          <HostelSwitcher idPrefix="sidebar" painted {...hostels} />
         </div>
-        <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
-          <NavLinks />
+        <nav
+          aria-label="Primary"
+          className="flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:var(--color-brand-600)_transparent] [scrollbar-width:thin]"
+        >
+          <NavLinks surface="paint" />
         </nav>
-        <UserMenu user={user} />
+        <UserMenu user={user} surface="paint" />
       </aside>
 
       {/* Phone top bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
+      <header className="dado sticky top-0 z-30 bg-brand-800 pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
         <div className="flex h-12 items-center px-4">
           <Brand name={activeName} />
         </div>
@@ -257,22 +292,18 @@ export function AppShell({
       <div className="lg:hidden">
         <Modal open={moreOpen} onClose={closeMore} title="More">
           <nav aria-label="More sections">
-            <NavLinks
-              items={MORE_ITEMS}
-              className="grid grid-cols-2 gap-1"
-              onNavigate={closeMore}
-            />
+            <NavLinks surface="sheet" onNavigate={closeMore} />
           </nav>
           <div className="mt-4 border-t border-slate-200 pt-4">
             <HostelSwitcher idPrefix="more" {...hostels} />
           </div>
           <div className="mt-4">
-            <UserMenu user={user} />
+            <UserMenu user={user} surface="sheet" />
           </div>
         </Modal>
       </div>
 
-      <main id="main" className="lg:pl-64 print:pl-0">
+      <main id="main" className="lg:pl-60 print:pl-0">
         <div className="mx-auto max-w-6xl px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">
           {children}
         </div>

@@ -114,10 +114,7 @@ export default async function UpiPaymentsPage({
       ) : (
         <ul className="space-y-3">
           {rows.map((row) => (
-            <li
-              key={row.id}
-              className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-            >
+            <li key={row.id} className="space-y-3 panel p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1 text-sm text-slate-700">
                   <h2 className="font-semibold">

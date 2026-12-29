@@ -29,7 +29,7 @@ export function ErrorState({
       <p className="mt-1 text-sm text-slate-600">
         This page could not be loaded. Please try again.
         {error.digest && (
-          <span className="mt-2 block text-xs text-slate-400">Reference: {error.digest}</span>
+          <span className="mt-2 block text-xs text-slate-500">Reference: {error.digest}</span>
         )}
       </p>
       <Button className="mt-6" onClick={reset}>

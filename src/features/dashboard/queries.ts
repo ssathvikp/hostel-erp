@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { AllocationEventAction } from "@/features/allocations/options";
+import { fetchAllPages } from "@/lib/pagination";
 import type { createClient } from "@/lib/supabase/server";
 import type { PaymentMode } from "@/types";
 
@@ -175,6 +176,22 @@ export interface OverdueResident {
 }
 
 /** Residents with overdue money, largest amount first, and how many there are in all. */
+export async function getOverdueResidentIds(
+  supabase: Supabase,
+  hostelId: string,
+): Promise<Set<string>> {
+  const rows = await fetchAllPages((from, to) =>
+    supabase
+      .from("resident_balances")
+      .select("resident_id")
+      .eq("hostel_id", hostelId)
+      .gt("overdue", 0)
+      .order("resident_id")
+      .range(from, to),
+  );
+  return new Set(rows.map((row) => row.resident_id!));
+}
+
 export async function getOverdueResidents(
   supabase: Supabase,
   hostelId: string,

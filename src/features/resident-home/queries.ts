@@ -6,7 +6,6 @@ import { signNoticeFiles } from "@/features/notices/queries";
 import type { ResidentComplaint } from "@/features/resident-complaints/queries";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import type { ResidentRent } from "@/features/upi/components/RentPanel";
-import { isPastLastPage } from "@/lib/pagination";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -21,14 +20,6 @@ export interface HomeNotice {
   createdAt: string;
 }
 
-export interface HomeQuery {
-  id: string;
-  question: string;
-  answer: string | null;
-  created_at: string;
-  answered_at: string | null;
-}
-
 export interface ResidentHome {
   resident_name: string;
   hostel_name: string;
@@ -40,7 +31,10 @@ export interface ResidentHome {
   notices: HomeNotice[];
   categories: { id: string; name: string }[];
   complaints: ResidentComplaint[];
-  queries: HomeQuery[];
+  /** A reply from the office they have not opened. Says nothing about the owner. */
+  office_unread: boolean;
+  /** They have chosen the PIN that opens their messages to the owner. */
+  pin_set: boolean;
   /** The privacy notice the resident agreed to last, if any. */
   consent_version: string | null;
   /** The weekly menu. */
@@ -104,66 +98,4 @@ export async function getResidentLinkToken(
     .maybeSingle();
   if (error) throw error;
   return data?.token ?? null;
-}
-
-export const QUESTION_PAGE_SIZE = 20;
-
-export interface StaffQuestion {
-  id: string;
-  question: string;
-  answer: string | null;
-  answeredBy: string | null;
-  answeredAt: string | null;
-  createdAt: string;
-  residentId: string;
-  residentName: string;
-  roomNumber: string | null;
-}
-
-/** Questions nobody has answered yet. */
-export async function countWaitingQuestions(supabase: Supabase, hostelId: string) {
-  const { count, error } = await supabase
-    .from("resident_queries")
-    .select("id", { count: "exact", head: true })
-    .eq("hostel_id", hostelId)
-    .is("answer", null);
-  if (error) throw error;
-  return count ?? 0;
-}
-
-/** Residents' questions for staff; null when the page is past the end. */
-export async function getQuestions(
-  supabase: Supabase,
-  hostelId: string,
-  { answered, page }: { answered: boolean; page: number },
-): Promise<{ rows: StaffQuestion[]; total: number } | null> {
-  const from = (page - 1) * QUESTION_PAGE_SIZE;
-  let query = supabase
-    .from("resident_queries")
-    .select(
-      "id, question, answer, answered_by_name, answered_at, created_at, resident_id, residents(full_name), rooms(room_number)",
-      { count: "exact" },
-    )
-    .eq("hostel_id", hostelId);
-  // Waiting: oldest first, so nobody is forgotten. Answered: newest first.
-  query = answered
-    ? query.not("answer", "is", null).order("answered_at", { ascending: false })
-    : query.is("answer", null).order("created_at", { ascending: true });
-  const { data, error, count } = await query.order("id").range(from, from + QUESTION_PAGE_SIZE - 1);
-  if (isPastLastPage(error)) return null;
-  if (error) throw error;
-  return {
-    total: count ?? 0,
-    rows: data.map((row) => ({
-      id: row.id,
-      question: row.question,
-      answer: row.answer,
-      answeredBy: row.answered_by_name,
-      answeredAt: row.answered_at,
-      createdAt: row.created_at,
-      residentId: row.resident_id,
-      residentName: row.residents?.full_name ?? "Resident",
-      roomNumber: row.rooms?.room_number ?? null,
-    })),
-  };
 }

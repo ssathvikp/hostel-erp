@@ -8,7 +8,7 @@
 | Food                        | Owner, staff | Weekly menu, how many to cook for, who ate                                         |
 | Night roll call             | Owner, staff | Present, absent or on leave, per night                                             |
 | Staff attendance            | Owner, staff | Who came to work, per day; the owner also sees and downloads the month             |
-| Dashboard: Needs you today  | Owner, staff | UPI payments, complaints, questions and attendance that are waiting                |
+| Dashboard: Needs you today  | Owner, staff | UPI payments, complaints, messages and attendance that are waiting                 |
 | Reports → All hostels       | Owner        | Every hostel side by side, with a CSV                                              |
 | Settings → Import           | Owner        | Rooms and residents from CSV files                                                 |
 | Resident's record → Consent | Owner, staff | Whether the resident agreed to the privacy notice                                  |

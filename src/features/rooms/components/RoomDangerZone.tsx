@@ -26,7 +26,7 @@ export function RoomDangerZone({ room }: { room: { id: string; number: string } 
         Archive or delete
       </h2>
       {error && <Alert tone="error">{error}</Alert>}
-      <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 panel p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-slate-600">
           Archive a room that is no longer let out. It keeps its history and number. Delete only a
           room added by mistake.

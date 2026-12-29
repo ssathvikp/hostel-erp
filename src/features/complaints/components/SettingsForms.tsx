@@ -30,7 +30,7 @@ export function AddCategoryForm() {
       key={state.id}
       action={action}
       noValidate
-      className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      className="grid gap-3 panel p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
     >
       <Input
         id="category-name"
@@ -116,7 +116,7 @@ export function TargetForm({
   const [resetState, resetAction, resetting] = useActionState(resetTarget, initialFormState);
   const formId = `target-${priority}`;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="panel p-4">
       <form
         key={state.id + resetState.id}
         id={formId}

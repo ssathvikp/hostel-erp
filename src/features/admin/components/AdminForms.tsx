@@ -157,12 +157,7 @@ export function SupportActionButton({
 export function OpenSupportViewForm({ hostelId }: { hostelId: string }) {
   const [state, formAction, pending] = useActionState(openSupportView, initialFormState);
   return (
-    <form
-      key={state.id}
-      action={formAction}
-      noValidate
-      className="max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-5"
-    >
+    <form key={state.id} action={formAction} noValidate className="max-w-xl space-y-4 panel p-5">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       <input type="hidden" name="hostel_id" value={hostelId} />
       <Textarea
@@ -187,12 +182,7 @@ export function AnnouncementForm({ now }: { now: string }) {
   const [state, formAction, pending] = useActionState(createAnnouncement, initialFormState);
   const values = state.status === "error" ? state.values : undefined;
   return (
-    <form
-      key={state.id}
-      action={formAction}
-      noValidate
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5"
-    >
+    <form key={state.id} action={formAction} noValidate className="space-y-4 panel p-5">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
       <Textarea

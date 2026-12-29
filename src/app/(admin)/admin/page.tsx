@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { Table, TBody, Td, Th, THead, Tr, Tile } from "@/components/ui";
 import { getRevenueMetrics } from "@/features/admin/billing-queries";
 import { getPlatformMetrics } from "@/features/admin/queries";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
@@ -11,16 +11,6 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Overview" };
 
 const week = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
-    </div>
-  );
-}
 
 /**
  * How the platform is doing (E10-T8): sign-ups, activation and usage across
@@ -44,7 +34,7 @@ export default async function AdminOverviewPage() {
         <h2 id="revenue-heading" className="text-base font-semibold text-slate-900">
           Subscription revenue
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="figures grid grid-cols-2 lg:grid-cols-4">
           <Tile
             label="MRR"
             value={formatPaise(revenue.mrr)}
@@ -78,7 +68,7 @@ export default async function AdminOverviewPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="figures grid grid-cols-2 lg:grid-cols-4">
         <Tile label="Owners" value={String(metrics.owners)} />
         <Tile
           label="Hostels"

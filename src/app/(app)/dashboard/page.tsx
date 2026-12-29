@@ -7,17 +7,21 @@ import { Alert, buttonClass } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import {
   AttentionSection,
-  KpiSection,
+  BedSection,
+  MoneySection,
+  SectionHeading,
   TrendSection,
   WorkQueueSection,
 } from "@/features/dashboard/components/Sections";
 import {
   AttentionSkeleton,
-  KpiSkeleton,
+  BedSkeleton,
+  FiguresSkeleton,
   PanelSkeleton,
 } from "@/features/dashboard/components/Skeletons";
 import { parseRange } from "@/features/dashboard/range";
 import { requireActiveHostel } from "@/lib/hostels/active";
+import { dayLabel as longDay } from "@/lib/days";
 import { todayIst } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -40,7 +44,7 @@ export default async function DashboardPage({
 
   return (
     <>
-      <PageHeader title={`Welcome, ${firstName}`} description={`${hostel.name} at a glance.`} />
+      <PageHeader title={hostel.name} description={`Hello ${firstName}. ${longDay(today)}.`} />
 
       {context.draft && user.role === "owner" && (
         <Alert tone="info" className="mb-6">
@@ -78,15 +82,20 @@ export default async function DashboardPage({
         </ul>
       </nav>
 
-      <div className="mb-6 space-y-3">
-        <RangeFilter key={rangeKey} range={range} today={today} />
-        {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
-      </div>
-
-      <div className="space-y-6">
-        <Suspense key={`kpi-${rangeKey}`} fallback={<KpiSkeleton />}>
-          <KpiSection hostelId={hostel.id} range={range} />
+      <div className="space-y-8">
+        <Suspense fallback={<BedSkeleton />}>
+          <BedSection hostelId={hostel.id} />
         </Suspense>
+        <section aria-labelledby="money-kpis" className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <SectionHeading id="money-kpis">Money</SectionHeading>
+            <RangeFilter key={rangeKey} range={range} today={today} />
+          </div>
+          {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
+          <Suspense key={`money-${rangeKey}`} fallback={<FiguresSkeleton />}>
+            <MoneySection hostelId={hostel.id} range={range} />
+          </Suspense>
+        </section>
         <Suspense key={`trend-${rangeKey}`} fallback={<PanelSkeleton height="h-60" />}>
           <TrendSection hostelId={hostel.id} range={range} />
         </Suspense>

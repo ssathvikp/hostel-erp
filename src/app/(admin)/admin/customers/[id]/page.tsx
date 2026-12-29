@@ -61,7 +61,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      <dl className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 text-sm sm:grid-cols-4">
+      <dl className="grid gap-4 panel p-5 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-slate-500">Signed up</dt>
           <dd>{at.format(new Date(account.created_at))}</dd>
@@ -115,7 +115,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
           </p>
         ) : (
           <>
-            <dl className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 text-sm sm:grid-cols-4">
+            <dl className="grid gap-4 panel p-5 text-sm sm:grid-cols-4">
               <div>
                 <dt className="text-slate-500">Plan</dt>
                 <dd>
@@ -187,7 +187,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
               />
             </div>
             {billing.history.length > 0 && (
-              <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+              <ul className="divide-y divide-slate-100 panel text-sm">
                 {billing.history.map((event, index) => (
                   <li key={`${event.created_at}-${index}`} className="px-4 py-2">
                     <span className="font-medium">
@@ -257,7 +257,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
         {account.activity.length === 0 ? (
           <p className="text-sm text-slate-600">No admin has acted on this account.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+          <ul className="divide-y divide-slate-100 panel text-sm">
             {account.activity.map((row, i) => (
               <li key={i} className="px-4 py-2">
                 <span className="font-medium">{AUDIT_ACTION_LABELS[row.action] ?? row.action}</span>

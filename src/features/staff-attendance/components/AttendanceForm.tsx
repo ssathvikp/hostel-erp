@@ -45,7 +45,7 @@ export function AttendanceForm({ day, rows }: { day: string; rows: readonly Atte
       <Button variant="secondary" className="w-full md:w-auto" onClick={markTheRest}>
         Mark everyone else present
       </Button>
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4">
+      <ul className="divide-y divide-slate-100 panel px-4">
         {rows.map((row) => (
           <li key={row.id} className="space-y-2 py-3">
             <fieldset className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">

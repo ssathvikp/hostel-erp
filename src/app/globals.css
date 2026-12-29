@@ -1,25 +1,94 @@
 @import "tailwindcss";
 
 /*
- * Light theme only for the MVP (dark mode is out of scope for EP-01).
- * `brand` is the single accent colour used for primary actions, active
- * navigation and focus rings.
+ * The look comes from the hostel itself: a corridor wall painted bottle green
+ * up to the shoulder and whitewashed above. Green carries structure and
+ * actions; marigold (amber) is kept for what is waiting for someone; red is
+ * for what is late or cannot be undone. Everything else stays quiet.
+ *
+ * Light theme only. `slate` is Tailwind's name for the neutrals; here they
+ * lean slightly green, so greys and paint belong together.
  */
 @theme {
-  --color-brand-50: oklch(0.97 0.014 254.6);
-  --color-brand-100: oklch(0.932 0.032 255.6);
-  --color-brand-300: oklch(0.809 0.105 251.8);
-  --color-brand-600: oklch(0.546 0.245 262.9);
-  --color-brand-700: oklch(0.488 0.243 264.4);
+  --color-brand-50: #e8f2ed;
+  --color-brand-100: #cfe4d9;
+  --color-brand-300: #7fb39d;
+  --color-brand-600: #17694f;
+  --color-brand-700: #0f5440;
+  --color-brand-800: #0c4534;
+  --color-brand-900: #083427;
+
+  --color-slate-50: #eff3f0;
+  --color-slate-100: #e5ebe7;
+  --color-slate-200: #d5ddd8;
+  --color-slate-300: #b6c2bb;
+  --color-slate-400: #84938a;
+  --color-slate-500: #57675f;
+  --color-slate-600: #43524b;
+  --color-slate-700: #33413b;
+  --color-slate-800: #22302a;
+  --color-slate-900: #14201b;
+
+  --color-amber-50: #fff5d6;
+  --color-amber-200: #f3d582;
+  --color-amber-400: #f2b42c;
+  --color-amber-500: #dd9a0c;
+  --color-amber-800: #744600;
+  --color-amber-900: #573400;
+
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.5rem;
+  /* Paint is flat: surfaces are told apart by colour, not by shadow. */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
 }
 
+/*
+ * Anek is one family drawn for the scripts of India. A name or a question in
+ * Telugu or Hindi therefore matches the English around it. Each script's file
+ * is fetched only when a page contains it.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans:
+    var(--font-latin), var(--font-devanagari), var(--font-telugu), var(--font-tamil),
+    var(--font-kannada), var(--font-malayalam), var(--font-bangla), var(--font-odia), system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Menlo, monospace;
+}
+
+/* A sheet of whitewash on the wall: the one surface content sits on. */
+@utility panel {
+  border-radius: var(--radius-lg);
+  background: white;
+}
+
+/*
+ * Numbers in a row on one sheet, like a line in a register. Each cell draws
+ * its own hairline, so a row that is not full leaves plain white, not a hole.
+ */
+@utility figures {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: white;
+  gap: 1px;
+  & > * {
+    box-shadow: 0 0 0 1px var(--color-slate-100);
+  }
+}
+
+/* The line a painter leaves where the two colours meet. */
+@utility dado {
+  border-bottom: 3px solid var(--color-amber-400);
 }
 
 body {
   @apply bg-slate-50 font-sans text-slate-900;
+}
+
+h1 {
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /*
@@ -54,8 +123,7 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem 1rem;
     margin-bottom: 0.625rem;
-    border: 1px solid var(--color-slate-200);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-lg);
     background: white;
     padding: 0.875rem 1rem;
   }

@@ -55,10 +55,7 @@ export default async function VisitorsPage({
   return (
     <div className="space-y-6">
       <PageHeader title="Visitors" description="Who came to the hostel, and who is still inside." />
-      <section
-        aria-labelledby="sign-in-heading"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="sign-in-heading" className="panel p-5 sm:p-6">
         <h2 id="sign-in-heading" className="mb-4 text-base font-semibold text-slate-900">
           Someone at the gate
         </h2>

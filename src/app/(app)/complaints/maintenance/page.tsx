@@ -107,7 +107,7 @@ export default async function MaintenancePage() {
             </THead>
             <TBody>
               {rows.map((row) => (
-                <Tr key={row.id} className={row.active ? undefined : "text-slate-400"}>
+                <Tr key={row.id} className={row.active ? undefined : "text-slate-500"}>
                   <Td phone="title" className="whitespace-normal">
                     <span className="font-medium">{row.title}</span>
                     <span className="block text-xs text-slate-500">

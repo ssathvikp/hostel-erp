@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { Badge, EmptyState, Table, TBody, Td, Th, THead, Tr, Tile } from "@/components/ui";
 import { getGatewayAccount, getReconciliation } from "@/features/online-payments/queries";
 import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
@@ -24,16 +24,6 @@ const MIRRORED: Record<string, string> = {
   partly: "Partly mirrored",
   not_found: "Not a Hostel ERP payment",
 };
-
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
-    </div>
-  );
-}
 
 /**
  * Reconciliation (E13-T10): what the gateway collected, its fees, what
@@ -108,7 +98,7 @@ export default async function OnlinePaymentsReportPage({
         </button>
       </form>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="figures grid grid-cols-2 lg:grid-cols-4">
         <Tile label="Collected online" value={formatPaise(totals.captured)} />
         <Tile
           label="Gateway fees"

@@ -24,7 +24,7 @@ export function RangeFilter({ range, today }: { range: DashboardRange; today: st
   return (
     <div className="flex flex-wrap items-end gap-3">
       <form action={pathname} method="get">
-        <div role="group" aria-label="Date range" className="inline-flex rounded-md shadow-xs">
+        <div role="group" aria-label="Date range" className="inline-flex rounded-md">
           {RANGE_PRESETS.map((preset, i) => (
             <button
               key={preset}

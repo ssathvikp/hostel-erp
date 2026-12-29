@@ -60,7 +60,7 @@ export default async function MessPage({
               <li
                 key={count.meal}
                 className={cn(
-                  "space-y-1 rounded-lg border bg-white p-4 shadow-xs",
+                  "space-y-1 rounded-lg border bg-white p-4",
                   chosen?.meal === count.meal ? "border-brand-600" : "border-slate-200",
                 )}
               >
@@ -90,7 +90,7 @@ export default async function MessPage({
           </ul>
         )}
         {chosen && sheet && sheet.length > 0 && (
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+          <div className="panel p-5 sm:p-6">
             <MealSheetForm
               key={`${day}:${chosen.meal}`}
               day={day}
@@ -101,10 +101,7 @@ export default async function MessPage({
         )}
       </section>
 
-      <section
-        aria-labelledby="menu-heading"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="menu-heading" className="panel p-5 sm:p-6">
         <h2 id="menu-heading" className="text-base font-semibold text-slate-900">
           Weekly menu
         </h2>

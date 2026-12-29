@@ -48,7 +48,7 @@ export default async function PrintPage({
         </Link>
         <PrintButton label={payment ? "Print receipt" : "Print invoice"} />
       </div>
-      <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-xs print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <div className="panel p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
         {payment ? (
           <ReceiptDocument hostel={letterhead} invoice={invoice} payment={payment} />
         ) : (

@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 
 import { Alert, Button, Input, Select, Textarea } from "@/components/ui";
+import { tError } from "@/features/resident-home/i18n";
+import { useT } from "@/features/resident-home/i18n/client";
 import { shrinkInputFiles } from "@/lib/images/shrink";
 import { initialFormState, type FormState } from "@/lib/validation/result";
 
@@ -109,6 +111,7 @@ export function ResidentComplaintForm({
   categories: { id: string; name: string }[];
   submit?: (previous: FormState, formData: FormData) => Promise<FormState>;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(
     submit ?? raiseResidentComplaint,
     initialFormState,
@@ -116,27 +119,27 @@ export function ResidentComplaintForm({
   return (
     <form key={state.id} action={action} noValidate className="space-y-4">
       <input type="hidden" name="token" value={token} />
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
       <Select
         id="category_id"
         name="category_id"
-        label="What is it about?"
+        label={t("What is it about?")}
         required
-        placeholder="Choose one"
+        placeholder={t("Choose one")}
         options={categories.map((c) => ({ value: c.id, label: c.name }))}
         defaultValue={state.values?.category_id ?? ""}
-        error={state.fieldErrors.category_id?.[0]}
+        error={tError(t, state.fieldErrors.category_id?.[0])}
       />
       <Textarea
         id="description"
         name="description"
-        label="What is wrong?"
+        label={t("What is wrong?")}
         required
         rows={4}
         maxLength={1000}
         defaultValue={state.values?.description ?? ""}
-        hint="For example: the bathroom tap leaks all the time."
-        error={state.fieldErrors.description?.[0]}
+        hint={t("For example: the bathroom tap leaks all the time.")}
+        error={tError(t, state.fieldErrors.description?.[0])}
       />
       <Input
         id="photos"
@@ -144,13 +147,13 @@ export function ResidentComplaintForm({
         type="file"
         multiple
         accept="image/jpeg,image/png,image/webp"
-        label="Photos (optional)"
-        hint="Up to 5. A photo helps the person fixing it bring the right things."
+        label={t("Photos (optional)")}
+        hint={t("Up to 5. A photo helps the person fixing it bring the right things.")}
         onChange={(event) => void shrinkInputFiles(event.currentTarget)}
-        error={state.fieldErrors.photos?.[0]}
+        error={tError(t, state.fieldErrors.photos?.[0])}
       />
       <Button type="submit" className="w-full" loading={pending}>
-        Report the problem
+        {t("Report the problem")}
       </Button>
       {!submit && (
         <button
@@ -175,13 +178,14 @@ export function RespondToFix({
   complaintId: string;
   via: "status" | "home";
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(respondToFix, initialFormState);
   const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
 
   if (state.status === "success") {
     return (
       <p role="status" className="text-sm text-emerald-700">
-        {state.message}
+        {t(state.message ?? "")}
       </p>
     );
   }
@@ -189,10 +193,10 @@ export function RespondToFix({
     return (
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => setAnswer("yes")}>
-          Yes, it is fixed
+          {t("Yes, it is fixed")}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setAnswer("no")}>
-          No, still a problem
+          {t("No, still a problem")}
         </Button>
       </div>
     );
@@ -203,11 +207,11 @@ export function RespondToFix({
       <input type="hidden" name="via" value={via} />
       <input type="hidden" name="complaint_id" value={complaintId} />
       <input type="hidden" name="fixed" value={answer} />
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
       {answer === "yes" && (
         <fieldset>
           <legend className="text-sm font-medium text-slate-800">
-            How was it handled? (optional)
+            {t("How was it handled? (optional)")}
           </legend>
           <div className="mt-1 flex gap-3">
             {[1, 2, 3, 4, 5].map((value) => (
@@ -217,25 +221,25 @@ export function RespondToFix({
               </label>
             ))}
           </div>
-          <p className="text-xs text-slate-500">1 is poor, 5 is excellent.</p>
+          <p className="text-xs text-slate-500">{t("1 is poor, 5 is excellent.")}</p>
         </fieldset>
       )}
       <Textarea
         id={`comment-${complaintId}`}
         name="comment"
-        label={answer === "yes" ? "Anything to add? (optional)" : "What is still wrong?"}
+        label={answer === "yes" ? t("Anything to add? (optional)") : t("What is still wrong?")}
         required={answer === "no"}
         rows={2}
         maxLength={500}
         defaultValue={state.values?.comment ?? ""}
-        error={state.fieldErrors.comment?.[0]}
+        error={tError(t, state.fieldErrors.comment?.[0])}
       />
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={pending}>
-          {answer === "yes" ? "Close the complaint" : "Reopen it"}
+          {answer === "yes" ? t("Close the complaint") : t("Reopen it")}
         </Button>
         <Button size="sm" variant="secondary" onClick={() => setAnswer(null)}>
-          Back
+          {t("Back")}
         </Button>
       </div>
     </form>

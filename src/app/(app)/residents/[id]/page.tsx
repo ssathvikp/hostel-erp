@@ -75,10 +75,7 @@ function formatDay(value: string | null) {
 
 function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-    >
+    <section aria-labelledby={id} className="panel p-5 sm:p-6">
       <h2 id={id} className="mb-4 text-base font-semibold text-slate-900">
         {title}
       </h2>
@@ -396,6 +393,13 @@ export default async function ResidentPage({
 
       {!isErased && (
         <Card title="Resident's own page" id="home-heading">
+          {homeUrl && (
+            <p className="mb-4 text-sm">
+              <Link href={`/inbox/${resident.id}`} className="font-medium text-brand-700 underline">
+                Write to {resident.full_name}
+              </Link>
+            </p>
+          )}
           {current && allocatable ? (
             <ResidentLinkPanel
               residentId={resident.id}

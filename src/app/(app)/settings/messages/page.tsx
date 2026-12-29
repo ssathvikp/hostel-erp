@@ -74,10 +74,7 @@ export default async function MessagesPage({
         </Alert>
       )}
       {!isOwner && <Alert tone="info">Only the owner can change these.</Alert>}
-      <section
-        aria-label="Message settings"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-label="Message settings" className="panel p-5 sm:p-6">
         <MessageSettingsForm settings={settings} canEdit={isOwner} />
       </section>
 

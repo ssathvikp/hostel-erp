@@ -2,19 +2,13 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, Button, CopyButton, Modal, Textarea } from "@/components/ui";
+import { Alert, Button, CopyButton, Modal } from "@/components/ui";
 import { ResidentComplaintForm } from "@/features/resident-complaints/components/ResidentForms";
 import { initialFormState } from "@/lib/validation/result";
 import { whatsappLink } from "@/lib/whatsapp";
 
-import {
-  answerQuestion,
-  askQuestion,
-  giveConsent,
-  makeResidentLink,
-  raiseFromHome,
-  skipMeal,
-} from "../actions";
+import { giveConsent, makeResidentLink, raiseFromHome, skipMeal } from "../actions";
+import { useT } from "../i18n/client";
 
 /** The room page's complaint form, sent through the resident's own link. */
 export function HomeComplaintForm({
@@ -25,31 +19,6 @@ export function HomeComplaintForm({
   categories: { id: string; name: string }[];
 }) {
   return <ResidentComplaintForm token={token} categories={categories} submit={raiseFromHome} />;
-}
-
-export function AskForm({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(askQuestion, initialFormState);
-  return (
-    <form key={state.id} action={action} noValidate className="space-y-4">
-      <input type="hidden" name="token" value={token} />
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
-      {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
-      <Textarea
-        id="question"
-        name="question"
-        label="Your question"
-        required
-        rows={3}
-        maxLength={1000}
-        defaultValue={state.values?.question ?? ""}
-        hint="For example: can I move to a two-sharing room next month?"
-        error={state.fieldErrors.question?.[0]}
-      />
-      <Button type="submit" className="w-full" loading={pending}>
-        Send question
-      </Button>
-    </form>
-  );
 }
 
 /** Skip one coming meal, or eat it after all. */
@@ -66,6 +35,7 @@ export function SkipMealForm({
   label: string;
   skipping: boolean;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(skipMeal, initialFormState);
   return (
     <form action={action} className="shrink-0 text-right">
@@ -78,47 +48,28 @@ export function SkipMealForm({
         size="sm"
         variant="secondary"
         loading={pending}
-        aria-label={skipping ? `Skipping. Undo: ${label}` : `Skip ${label}`}
+        aria-label={
+          skipping
+            ? t("Skipping. Undo: {meal}", { meal: label })
+            : t("Skip {meal}", { meal: label })
+        }
       >
-        {skipping ? "Skipping. Undo" : "Skip"}
+        {skipping ? t("Skipping. Undo") : t("Skip")}
       </Button>
-      {state.formError && <p className="mt-1 text-xs text-red-700">{state.formError}</p>}
+      {state.formError && <p className="mt-1 text-xs text-red-700">{t(state.formError)}</p>}
     </form>
   );
 }
 
 export function ConsentForm({ token }: { token: string }) {
+  const t = useT();
   const [state, action, pending] = useActionState(giveConsent, initialFormState);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="token" value={token} />
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
+      {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
       <Button type="submit" className="w-full" variant="secondary" loading={pending}>
-        I have read it and I agree
-      </Button>
-    </form>
-  );
-}
-
-/** Staff answer, or correct an answer already sent. */
-export function AnswerForm({ id, answer }: { id: string; answer: string | null }) {
-  const [state, action, pending] = useActionState(answerQuestion, initialFormState);
-  return (
-    <form key={state.id} action={action} noValidate className="space-y-3">
-      <input type="hidden" name="id" value={id} />
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
-      <Textarea
-        id={`answer-${id}`}
-        name="answer"
-        label={answer ? "Correct the answer" : "Answer"}
-        required
-        rows={2}
-        maxLength={2000}
-        defaultValue={state.values?.answer ?? answer ?? ""}
-        error={state.fieldErrors.answer?.[0]}
-      />
-      <Button type="submit" size="sm" loading={pending}>
-        {answer ? "Save" : "Send answer"}
+        {t("I have read it and I agree")}
       </Button>
     </form>
   );
@@ -150,7 +101,7 @@ export function ResidentLinkPanel({
         {state.formError && <Alert tone="error">{state.formError}</Alert>}
         <p className="text-sm text-slate-600">
           Give {residentName} a page of their own: their rent, the food menu, your notices, their
-          room, and their complaints and questions. They need no account or password.
+          room, and their complaints, and messages to you. They need no account or password.
         </p>
         <Button type="submit" size="sm" loading={pending}>
           Make their link
@@ -159,7 +110,7 @@ export function ResidentLinkPanel({
     );
   }
 
-  const message = `Hello ${residentName}, this is your page for ${hostelName}: your rent, the food menu, notices, and where to report a problem or ask a question. Please keep the link to yourself. ${url}`;
+  const message = `Hello ${residentName}, this is your page for ${hostelName}: your rent, the food menu, notices, and where to report a problem or write to us. Please keep the link to yourself. ${url}`;
   return (
     <div className="space-y-3">
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}

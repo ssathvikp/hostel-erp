@@ -272,7 +272,7 @@ export default async function RoomPage({
             Residents report problems
           </h2>
           {reportUrl && reportQr ? (
-            <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-start">
+            <div className="flex flex-col gap-4 panel p-4 sm:flex-row sm:items-start">
               <div
                 className="size-36 shrink-0 [&_svg]:size-full"
                 // Inline SVG made on the server by the qrcode library.

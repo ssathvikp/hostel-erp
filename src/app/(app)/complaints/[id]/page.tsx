@@ -45,10 +45,7 @@ const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "U
 function Card({ title, children }: { title: string; children: ReactNode }) {
   const id = `${title.toLowerCase().replace(/\W+/g, "-")}-heading`;
   return (
-    <section
-      aria-labelledby={id}
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 sm:p-5"
-    >
+    <section aria-labelledby={id} className="space-y-3 panel p-4 sm:p-5">
       <h2 id={id} className="text-sm font-semibold text-slate-900">
         {title}
       </h2>

@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Staff" };
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 const at = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
-const card = "space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6";
+const card = "space-y-4 panel p-5 sm:p-6";
 
 /** Who can sign in to this hostel, and who is on its payroll (EP-12). Owner only. */
 export default async function StaffPage() {

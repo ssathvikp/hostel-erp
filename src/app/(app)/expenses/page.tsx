@@ -103,7 +103,7 @@ export default async function ExpensesPage({
       <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
       {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="figures grid grid-cols-2 md:grid-cols-3">
         <Tile
           label="Spent"
           value={formatPaise(spending.total)}

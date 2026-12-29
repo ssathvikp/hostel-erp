@@ -829,6 +829,55 @@ async function ensureMessage(hostelId: string, owner: SupabaseClient) {
   );
 }
 
+/** Two residents write: one to the office, one to only the owner. */
+async function ensureConversations(hostelId: string, owner: SupabaseClient) {
+  const written = check(
+    await admin.from("resident_threads").select("id").eq("hostel_id", hostelId).limit(1),
+    "reading conversations",
+  );
+  if (written.length > 0) return;
+  const residents = check(
+    await admin
+      .from("resident_directory")
+      .select("id")
+      .eq("hostel_id", hostelId)
+      .not("bed_label", "is", null)
+      .order("full_name")
+      .limit(2),
+    "reading residents",
+  );
+  const [first, second] = await Promise.all(
+    residents.map(async ({ id }) =>
+      check(await owner.rpc("resident_link", { p_resident_id: id }), "making a page link"),
+    ),
+  );
+  const write = async (token: string, audience: string, session: string, body: string) =>
+    check(
+      await admin.rpc("resident_home_send", {
+        p_token: token,
+        p_audience: audience,
+        p_session: session,
+        p_body: body,
+      }),
+      "writing to the hostel",
+    );
+  await write(first, "office", "", "Can I move to a two-sharing room next month?");
+  check(
+    await owner.rpc("message_resident", {
+      p_resident_id: residents[0].id,
+      p_audience: "office",
+      p_body: "Yes. Room 104 has a bed from the 1st. Shall I keep it for you?",
+    }),
+    "answering a resident",
+  );
+  await write(first, "office", "", "Yes please, thank you.");
+  const session = check(
+    await admin.rpc("resident_home_set_pin", { p_token: second, p_pin: "2580" }),
+    "setting a PIN",
+  );
+  await write(second, "owner", session, "My salary is late. Can I pay half the rent now?");
+}
+
 /** The last 30 days, with today left for whoever tries the demo. */
 async function ensureStaffAttendance(hostelId: string, owner: SupabaseClient) {
   const marked = check(
@@ -907,6 +956,7 @@ await ensureComplaints(hostelId, ownerId, ownerClient);
 await ensureOperations(hostelId, ownerClient);
 await ensureUpi(hostelId, ownerClient);
 await ensureMessage(hostelId, ownerClient);
+await ensureConversations(hostelId, ownerClient);
 await ensureStaffAttendance(hostelId, ownerClient);
 
 const [{ count: beds }, { count: residents }, { count: invoices }, { count: payments }] =

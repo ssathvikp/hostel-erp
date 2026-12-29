@@ -52,7 +52,7 @@ export function ComplaintFilters({
       role="search"
       aria-label="Filter complaints"
       onSubmit={(event) => event.preventDefault()}
-      className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:mb-4 md:grid-cols-3 md:p-4"
+      className="grid grid-cols-2 gap-3 panel p-3 md:mb-4 md:grid-cols-3 md:p-4"
     >
       <Select
         id="status"

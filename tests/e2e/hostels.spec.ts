@@ -48,7 +48,9 @@ test("a new owner sets up their hostel in two steps without losing input", async
   await page.getByRole("button", { name: "Finish setup" }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(inMain(page).getByText("Sai Krupa Residency at a glance.")).toBeVisible();
+  await expect(
+    inMain(page).getByRole("heading", { level: 1, name: "Sai Krupa Residency" }),
+  ).toBeVisible();
 
   await page.goto("/settings/hostel");
   await expect(page.getByLabel(/^PIN code/)).toHaveValue("500034");
@@ -139,23 +141,23 @@ test("a multi-hostel owner switches hostels and a forged cookie is ignored", asy
   const foreign = await factory.createHostel(stranger.id, { name: "Not Yours" });
 
   await signIn(page, owner.email, TEST_PASSWORD);
-  await expect(inMain(page).getByText("First Home at a glance.")).toBeVisible();
+  await expect(inMain(page).getByRole("heading", { level: 1, name: "First Home" })).toBeVisible();
 
   await openNavigation(page);
   await page
     .getByLabel("Switch hostel")
     .filter({ visible: true })
     .selectOption({ label: "Second Home" });
-  await expect(inMain(page).getByText("Second Home at a glance.")).toBeVisible();
+  await expect(inMain(page).getByRole("heading", { level: 1, name: "Second Home" })).toBeVisible();
   await page.reload();
-  await expect(inMain(page).getByText("Second Home at a glance.")).toBeVisible();
+  await expect(inMain(page).getByRole("heading", { level: 1, name: "Second Home" })).toBeVisible();
 
   // Point the cookie at another tenant's hostel: it must fall back, not leak.
   const cookie = (await context.cookies()).find((c) => c.name === "active_hostel");
   expect(cookie).toBeDefined();
   await context.addCookies([{ ...cookie!, value: foreign.id }]);
   await page.reload();
-  await expect(inMain(page).getByText("First Home at a glance.")).toBeVisible();
+  await expect(inMain(page).getByRole("heading", { level: 1, name: "First Home" })).toBeVisible();
   await expect(page.getByText("Not Yours")).toHaveCount(0);
 });
 

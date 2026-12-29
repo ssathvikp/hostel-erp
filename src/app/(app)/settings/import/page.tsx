@@ -32,7 +32,7 @@ const RESIDENT_TEMPLATE = toCsv([
   ],
 ]);
 
-const card = "rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6";
+const card = "panel p-5 sm:p-6";
 
 /** Moving in from a spreadsheet: rooms first, then residents. Owner only. */
 export default async function ImportPage() {

@@ -7,7 +7,7 @@ import { inMain, signIn } from "./helpers";
 
 /**
  * The owner posts a menu and shares a resident's page; the resident, with no
- * account, reads it, reports a problem and asks a question that staff answer.
+ * account, reads it, reports a problem and writes a message that staff answer.
  */
 const factory = createUserFactory();
 const { admin } = factory;
@@ -78,7 +78,7 @@ test("a resident uses their own page from the owner's link", async ({ page, brow
   const path = new URL(url).pathname;
   await resident.goto(path);
   await expect(resident.getByRole("heading", { name: "Hello Meera" })).toBeVisible();
-  await expect(resident.getByText(/^Room X\d+$/)).toBeVisible();
+  await expect(resident.getByText(/^Room X\d+, bed /)).toBeVisible();
   await expectAccessible(resident);
   await resident.getByRole("link", { name: /^Food menu/ }).click();
   await expect(resident.getByText("Tuesday: poha")).toBeVisible();
@@ -91,22 +91,178 @@ test("a resident uses their own page from the owner's link", async ({ page, brow
   await expect(resident.getByRole("status")).toContainText(/Complaint #\d+ is reported/);
   await expectAccessible(resident);
 
-  await resident.goto(`${path}?view=questions`);
-  await resident.getByLabel(/^Your question/).fill("Can I change rooms next month?");
-  await resident.getByRole("button", { name: "Send question" }).click();
-  await expect(resident.getByText("Waiting")).toBeVisible();
-
-  await page.goto("/questions");
-  await inMain(page)
-    .getByLabel(/^Answer/)
-    .fill("Yes, from the 1st");
-  await inMain(page).getByRole("button", { name: "Send answer" }).click();
-  await expect(inMain(page).getByText("No questions waiting")).toBeVisible();
-  await expectAccessible(page);
-
-  await resident.reload();
-  await expect(resident.getByText("Yes, from the 1st")).toBeVisible();
+  // To the office: staff answer, and the reply is on the resident's page.
+  await resident.goto(`${path}?view=messages`);
+  await resident.getByLabel(/^Your message/).fill("Can I change rooms next month?");
+  await resident.getByLabel(/^Photo/).setInputFiles(PHOTO);
+  await resident.getByRole("button", { name: "Send message" }).click();
+  await expect(resident.getByText("Sent. The reply will appear here.")).toBeVisible();
+  await expect(resident.getByRole("img", { name: "Photo from You" })).toBeVisible();
   await expectAccessible(resident);
+
+  await page.goto("/inbox");
+  await expect(inMain(page).getByRole("img", { name: "Unread" })).toBeVisible();
+  await expectAccessible(page);
+  await inMain(page)
+    .getByRole("link", { name: /Meera Iyer/ })
+    .click();
+  await expect(inMain(page).getByRole("img", { name: "Photo from Meera Iyer" })).toBeVisible();
+  await inMain(page)
+    .getByLabel(/^Reply/)
+    .fill("Yes, from the 1st");
+  await inMain(page).getByRole("button", { name: "Send reply" }).click();
+  await expect(inMain(page).getByText("Sent. It is on their page.")).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/inbox");
+  await expect(inMain(page).getByText("Nobody is waiting for a reply")).toBeVisible();
+
+  await resident.goto(path);
+  await expect(resident.getByText("New reply from the office")).toBeVisible();
+  await resident.getByRole("link", { name: /^Messages/ }).click();
+  await expect(resident.getByText("Yes, from the 1st")).toBeVisible();
+  const { data: sent } = await admin
+    .from("resident_thread_messages")
+    .select("photo_path")
+    .eq("hostel_id", hostel.id)
+    .not("photo_path", "is", null);
+  for (const { photo_path } of sent!) {
+    uploaded.push({ bucket: "message-photos", path: photo_path! });
+  }
+  await context.close();
+});
+
+test("a resident writes to only the owner, behind a PIN", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const owner = await factory.createUser({ fullName: "Private Owner" });
+  const hostel = await factory.createHostel(owner.id, { name: "Quiet PG" });
+  const warden = await factory.createUser({
+    fullName: "Quiet Warden",
+    profile: { role: "staff", hostel_id: hostel.id },
+  });
+  const fees = feeFixtures(admin, () => owner);
+  const residentId = await fees.resident(hostel.id, { full_name: "Nila Das" });
+  await fees.stay(hostel.id, residentId, await fees.bed(hostel.id), monthStart(-1));
+  const { data: token } = await owner.client.rpc("resident_link", { p_resident_id: residentId });
+
+  const context = await browser.newContext();
+  const resident = await context.newPage();
+  await resident.goto(`/home/${token}?view=messages`);
+  await resident.getByRole("link", { name: "Only the owner" }).click();
+  await expect(resident.getByText("Staff cannot see this.", { exact: false })).toBeVisible();
+  await expect(resident.getByRole("link", { name: "112" })).toBeVisible();
+  await expectAccessible(resident);
+  await resident.getByLabel(/^Choose a 4-digit PIN/).fill("1111");
+  await resident.getByRole("button", { name: "Set PIN" }).click();
+  await expect(resident.getByText("That is too easy to guess")).toBeVisible();
+  await resident.getByLabel(/^Choose a 4-digit PIN/).fill("7391");
+  await resident.getByRole("button", { name: "Set PIN" }).click();
+  await resident.getByLabel(/^Your message/).fill("Someone took money from my cupboard");
+  await resident.getByRole("button", { name: "Send message" }).click();
+  await expect(resident.getByText("Sent. The reply will appear here.")).toBeVisible();
+  await expectAccessible(resident);
+
+  // On another phone the link alone is not enough.
+  const elsewhere = await browser.newContext();
+  const other = await elsewhere.newPage();
+  await other.goto(`/home/${token}?view=messages&to=owner`);
+  await expect(other.getByText("Someone took money")).toHaveCount(0);
+  await other.getByLabel(/^Your 4-digit PIN/).fill("0000");
+  await other.getByRole("button", { name: "Open messages" }).click();
+  await expect(other.getByText("That PIN is not right.")).toBeVisible();
+  await other.getByLabel(/^Your 4-digit PIN/).fill("7391");
+  await other.getByRole("button", { name: "Open messages" }).click();
+  await expect(other.getByText("Someone took money")).toBeVisible();
+  await elsewhere.close();
+
+  // Staff see nothing of it, not even that something is waiting.
+  const office = await browser.newContext();
+  const staffPage = await office.newPage();
+  await signIn(staffPage, warden.email, TEST_PASSWORD);
+  await expect(inMain(staffPage).getByText("Nothing is waiting.")).toBeVisible();
+  await staffPage.goto("/inbox?show=all");
+  await expect(inMain(staffPage).getByText("No messages yet")).toBeVisible();
+  const refused = await staffPage.goto(`/inbox/${residentId}?with=owner`);
+  expect(refused!.status()).toBe(404);
+  await office.close();
+
+  await signIn(page, owner.email, TEST_PASSWORD);
+  await inMain(page).getByRole("link", { name: "1 resident waiting for a reply" }).click();
+  await expect(inMain(page).getByText("Only you")).toBeVisible();
+  await inMain(page)
+    .getByRole("link", { name: /Nila Das/ })
+    .click();
+  await inMain(page)
+    .getByLabel(/^Reply/)
+    .fill("I will look into it today");
+  await inMain(page).getByRole("button", { name: "Send reply" }).click();
+  await expect(inMain(page).getByText("Sent. It is on their page.")).toBeVisible();
+  await expectAccessible(page);
+  await resident.reload();
+  await expect(resident.getByText("I will look into it today")).toBeVisible();
+  await context.close();
+});
+
+test("a resident reads the page in their language and translates a reply", async ({ browser }) => {
+  const owner = await factory.createUser({ fullName: "Language Owner" });
+  const hostel = await factory.createHostel(owner.id, { name: "Bhasha PG" });
+  const fees = feeFixtures(admin, () => owner);
+  const residentId = await fees.resident(hostel.id, { full_name: "Ravi Teja" });
+  await fees.stay(hostel.id, residentId, await fees.bed(hostel.id), monthStart(-1));
+  const { data: token } = await owner.client.rpc("resident_link", { p_resident_id: residentId });
+  await owner.client.rpc("message_resident", {
+    p_resident_id: residentId,
+    p_audience: "office",
+    p_body: "Your rent of 9500 is due",
+  });
+
+  // The phone's own language is used until they choose.
+  const context = await browser.newContext({ locale: "hi-IN" });
+  // Playwright's browser has no translation models, so these stand in for them.
+  await context.addInitScript(() => {
+    Object.assign(window, {
+      LanguageDetector: {
+        create: async () => ({ detect: async () => [{ detectedLanguage: "en" }] }),
+      },
+      Translator: {
+        create: async () => ({
+          translate: async (text: string) =>
+            text.includes("9500") ? "మీ అద్దె 9500 చెల్లించాలి" : "తప్పు 1",
+        }),
+      },
+    });
+  });
+  const resident = await context.newPage();
+  await resident.goto(`/home/${token}`);
+  await expect(resident.getByRole("heading", { name: "नमस्ते Ravi" })).toBeVisible();
+  await resident.getByRole("button", { name: "తెలుగు" }).click();
+  await expect(resident.getByRole("heading", { name: "నమస్తే Ravi" })).toBeVisible();
+  await expectAccessible(resident);
+
+  // The choice is kept on every page, and errors follow it too.
+  await resident.getByRole("link", { name: /^సందేశాలు/ }).click();
+  await expect(resident.getByRole("heading", { name: "సందేశాలు" })).toBeVisible();
+  await resident.getByRole("button", { name: "సందేశం పంపండి" }).click();
+  await expect(resident.getByText("సందేశం రాయండి")).toBeVisible();
+
+  await resident.getByRole("button", { name: "అనువదించండి" }).click();
+  await expect(resident.getByText("మీ అద్దె 9500 చెల్లించాలి")).toBeVisible();
+  await resident.getByRole("button", { name: "అసలు సందేశం చూపించండి" }).click();
+  await expect(resident.getByText("Your rent of 9500 is due")).toBeVisible();
+
+  // A translation that changes a number is refused.
+  await owner.client.rpc("message_resident", {
+    p_resident_id: residentId,
+    p_audience: "office",
+    p_body: "Pay by 5 January",
+  });
+  await resident.reload();
+  await resident
+    .getByRole("listitem")
+    .filter({ hasText: "Pay by 5 January" })
+    .getByRole("button", { name: "అనువదించండి" })
+    .click();
+  await expect(resident.getByText("అనువదించలేకపోయాం.")).toBeVisible();
+  await expect(resident.getByText("Pay by 5 January")).toBeVisible();
   await context.close();
 });
 

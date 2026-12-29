@@ -88,10 +88,7 @@ function StatusSummary({ overview }: { overview: BillingOverview }) {
   }
 
   return (
-    <section
-      aria-labelledby="plan-heading"
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-4"
-    >
+    <section aria-labelledby="plan-heading" className="space-y-4 panel p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="plan-heading" className="text-lg font-semibold text-slate-900">
           {plan.name}
@@ -274,7 +271,7 @@ export default async function BillingPage() {
           <h2 id="history-heading" className="text-lg font-semibold text-slate-900">
             History
           </h2>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-100 panel">
             {overview.history.map((event, index) => (
               <li key={`${event.created_at}-${index}`} className="px-4 py-2 text-sm">
                 <span className="text-slate-500">{when.format(new Date(event.created_at))}</span>{" "}

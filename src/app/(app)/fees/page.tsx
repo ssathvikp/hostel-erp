@@ -158,10 +158,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
       {isOwner && (
         <PhoneCollapse title="Bill the month" defaultOpen={!anyInvoices}>
-          <section
-            aria-labelledby="generate-heading"
-            className="mb-6 rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-          >
+          <section aria-labelledby="generate-heading" className="mb-6 panel p-5 sm:p-6">
             <h2 id="generate-heading" className="mb-4 text-base font-semibold text-slate-900">
               Generate monthly invoices
             </h2>
@@ -195,7 +192,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <>
           <section
             aria-label="Totals by status"
-            className="mb-4 grid grid-cols-2 gap-3 md:mb-6 lg:grid-cols-4"
+            className="figures mb-4 grid grid-cols-2 md:mb-6 lg:grid-cols-4"
           >
             {DUE_STATUS_ORDER.map((status) => {
               const bucket = totals[status];
@@ -206,8 +203,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   href={href({ status: active ? null : status, page: null })}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "rounded-lg border bg-white p-3 shadow-xs hover:border-brand-300 md:p-4",
-                    active ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200",
+                    "p-3 hover:bg-brand-50 md:p-4",
+                    active && "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600",
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1">

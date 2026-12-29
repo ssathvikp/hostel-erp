@@ -6,7 +6,7 @@ import { anonClient, createUserFactory, type Client, type TestUser } from "../su
 
 /**
  * The resident's own page: who can post notices, whose link opens what, and
- * complaints and questions that stay with the person who raised them.
+ * complaints that stay with the person who raised them.
  */
 const PERMISSION_DENIED = "42501";
 
@@ -42,7 +42,6 @@ interface Home {
   reporting: boolean;
   notices: { title: string }[];
   complaints: { id: string; status: string }[];
-  queries: { question: string; answer: string | null }[];
 }
 
 async function home(token: string): Promise<Home | null> {
@@ -234,56 +233,8 @@ describe("complaints from the page", () => {
   });
 });
 
-describe("questions", () => {
-  it("are answered by the hostel and seen only by who asked", async () => {
-    const { token } = await residentWithLink();
-    const other = await residentWithLink();
-    const asked = await admin.rpc("resident_home_ask", {
-      p_token: token,
-      p_question: "Can I change rooms next month?",
-    });
-    expect(asked.error).toBeNull();
-    const id = asked.data as string;
-
-    const answer = (client: Client) =>
-      client
-        .from("resident_queries")
-        .update({ answer: "Yes, from the 1st" })
-        .eq("id", id)
-        .select("answered_by_name");
-    expect((await answer(stranger.client)).data).toEqual([]);
-    expect((await answer(staff.client)).data).toEqual([{ answered_by_name: "Home Warden" }]);
-    const rewrite = await staff.client
-      .from("resident_queries")
-      .update({ question: "Something else" })
-      .eq("id", id);
-    expect(rewrite.error?.code).toBe(PERMISSION_DENIED);
-
-    expect((await home(token))!.queries).toMatchObject([{ answer: "Yes, from the 1st" }]);
-    expect((await home(other.token))!.queries).toEqual([]);
-  });
-
-  it("are refused while the owner has reporting turned off", async () => {
-    const { token } = await residentWithLink();
-    const reporting = (on: boolean) =>
-      owner.client.from("hostels").update({ resident_complaints_enabled: on }).eq("id", hostelId);
-    await reporting(false);
-    try {
-      const { error } = await admin.rpc("resident_home_ask", {
-        p_token: token,
-        p_question: "Is anyone there?",
-      });
-      expect(error?.hint).toBe("resident_reporting_off");
-      expect(await home(token)).toMatchObject({ reporting: false });
-    } finally {
-      await reporting(true);
-    }
-  });
-});
-
-it("erasing a resident removes their link and questions", async () => {
-  const { residentId, allocationId, token } = await residentWithLink();
-  await admin.rpc("resident_home_ask", { p_token: token, p_question: "Something personal" });
+it("erasing a resident removes their link", async () => {
+  const { residentId, allocationId } = await residentWithLink();
   const vacated = await owner.client.rpc("vacate_allocation", {
     p_allocation_id: allocationId,
     p_move_out_date: daysFromToday(0),
@@ -296,8 +247,6 @@ it("erasing a resident removes their link and questions", async () => {
     p_reason: "Asked to be forgotten",
   });
   expect(error).toBeNull();
-  for (const table of ["resident_links", "resident_queries"] as const) {
-    const { data } = await admin.from(table).select("id").eq("resident_id", residentId);
-    expect(data).toEqual([]);
-  }
+  const { data } = await admin.from("resident_links").select("id").eq("resident_id", residentId);
+  expect(data).toEqual([]);
 });

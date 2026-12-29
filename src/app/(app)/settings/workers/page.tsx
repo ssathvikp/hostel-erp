@@ -79,7 +79,7 @@ export default async function WorkersPage() {
           </THead>
           <TBody>
             {workers.map((worker) => (
-              <Tr key={worker.id} className={worker.active ? undefined : "text-slate-400"}>
+              <Tr key={worker.id} className={worker.active ? undefined : "text-slate-500"}>
                 <Td phone="title" className="whitespace-normal">
                   <span className="font-medium">{worker.name}</span>
                   <span className="block text-xs text-slate-500">
@@ -149,7 +149,7 @@ export default async function WorkersPage() {
           <h3 id="other-workers-heading" className="text-sm font-semibold text-slate-900">
             Your workers at other hostels
           </h3>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-100 panel">
             {others.map((worker) => (
               <li key={worker.id} className="flex items-center justify-between gap-3 px-4 py-2">
                 <span className="text-sm">

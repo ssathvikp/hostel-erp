@@ -131,7 +131,7 @@ export default async function AdminBillingPage() {
             </THead>
             <TBody>
               {coupons.map((coupon) => (
-                <Tr key={coupon.id} className={coupon.active ? undefined : "text-slate-400"}>
+                <Tr key={coupon.id} className={coupon.active ? undefined : "text-slate-500"}>
                   <Td phone="title" className="font-mono">
                     {coupon.code}
                     {coupon.description && (

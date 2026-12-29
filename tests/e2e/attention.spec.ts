@@ -54,7 +54,12 @@ test("the dashboard lists what is waiting, and nothing else", async ({ page }) =
     });
     expect(error).toBeNull();
   }
-  await admin.rpc("resident_home_ask", { p_token: token!, p_question: "Is lunch at one?" });
+  await admin.rpc("resident_home_send", {
+    p_token: token!,
+    p_audience: "office",
+    p_session: "",
+    p_body: "Is lunch at one?",
+  });
   await admin.rpc("resident_home_claim", {
     p_token: token!,
     p_amount: 800000,
@@ -72,7 +77,7 @@ test("the dashboard lists what is waiting, and nothing else", async ({ page }) =
   for (const line of [
     "1 UPI payment to confirm",
     "4 new complaints",
-    "1 question from residents",
+    "1 resident waiting for a reply",
     "Staff attendance not marked today",
   ]) {
     await expect(section.getByRole("link", { name: line })).toBeVisible();
@@ -107,12 +112,15 @@ test("the dashboard lists what is waiting, and nothing else", async ({ page }) =
     .click();
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(inMain(page).getByText("No UPI payments to confirm")).toBeVisible();
-  await page.goto("/questions");
+  await page.goto("/inbox");
   await inMain(page)
-    .getByLabel(/^Answer/)
+    .getByRole("link", { name: /^(Unread )?Meera Iyer/ })
+    .click();
+  await inMain(page)
+    .getByLabel(/^Reply/)
     .fill("Yes");
-  await inMain(page).getByRole("button", { name: "Send answer" }).click();
-  await expect(inMain(page).getByText("No questions waiting")).toBeVisible();
+  await inMain(page).getByRole("button", { name: "Send reply" }).click();
+  await expect(inMain(page).getByText("Sent. It is on their page.")).toBeVisible();
   await page.goto("/dashboard");
   await expect(section.getByText("Nothing is waiting.")).toBeVisible();
 });

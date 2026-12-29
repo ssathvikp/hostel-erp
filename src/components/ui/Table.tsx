@@ -30,11 +30,7 @@ export function Table({ caption, className, stack = true, children, ...props }: 
       role={caption ? "region" : undefined}
       aria-label={caption}
       tabIndex={0}
-      className={cn(
-        stack && "table-cards",
-        "relative overflow-x-auto rounded-lg border border-slate-200 bg-white",
-        focusRing,
-      )}
+      className={cn(stack && "table-cards", "relative overflow-x-auto panel", focusRing)}
     >
       <table
         role="table"
@@ -68,7 +64,7 @@ export function Th({ className, scope = "col", ...props }: ThHTMLAttributes<HTML
       scope={scope}
       role={scope === "row" ? "rowheader" : "columnheader"}
       className={cn(
-        "px-4 py-2.5 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-slate-600 uppercase",
+        "px-4 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-slate-600",
         className,
       )}
       {...props}

@@ -92,7 +92,7 @@ export function SendList({
           </button>
         </Alert>
       )}
-      <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="space-y-4 panel p-5">
         <div className="space-y-2">
           <p role="status" className="flex justify-between text-sm font-medium text-slate-900">
             <span>Sent or skipped</span>
@@ -141,7 +141,7 @@ export function SendList({
         )}
       </div>
 
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-xs">
+      <ul className="divide-y divide-slate-100 panel">
         {list.map((person) => (
           <li key={person.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
             <span className="min-w-0">

@@ -3,7 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, buttonClass, Table, TBody, Td, Th, THead, Tr, PhoneLink } from "@/components/ui";
+import {
+  Badge,
+  buttonClass,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  PhoneLink,
+  Tile,
+} from "@/components/ui";
 import { ChequeActions } from "@/features/fees/components/ChequeDialogs";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { VoidDialog } from "@/features/fees/components/VoidDialog";
@@ -101,28 +112,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4" aria-label="Amounts">
-        {[
-          ["Amount", invoice.amount],
-          ["Paid", invoice.status === "void" ? 0 : invoice.paid],
-          ["Balance", invoice.balance],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4"
-          >
-            <p className="text-sm text-slate-500">{label}</p>
-            <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">
-              {formatPaise(value as number)}
-            </p>
-          </div>
-        ))}
-        <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-          <p className="text-sm text-slate-500">Due by</p>
-          <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900">
-            {formatDay(invoice.dueDate)}
-          </p>
-        </div>
+      <section className="figures grid grid-cols-2 md:grid-cols-4" aria-label="Amounts">
+        <Tile label="Amount" value={formatPaise(invoice.amount)} />
+        <Tile label="Paid" value={formatPaise(invoice.status === "void" ? 0 : invoice.paid)} />
+        <Tile label="Balance" value={formatPaise(invoice.balance)} />
+        <Tile label="Due by" value={formatDay(invoice.dueDate)} />
       </section>
 
       {invoice.pendingCheques > 0 && (
@@ -182,7 +176,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <h2 id="lines-heading" className="mb-3 text-base font-semibold text-slate-900">
           What it is for
         </h2>
-        <dl className="max-w-md divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+        <dl className="max-w-md divide-y divide-slate-100 panel text-sm">
           {invoice.lines.map((line) => (
             <div key={line.position} className="flex justify-between gap-4 px-4 py-2">
               <dt className="text-slate-700">{line.description}</dt>
@@ -214,7 +208,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </THead>
             <TBody>
               {invoice.payments.map((payment) => (
-                <Tr key={payment.id} className={payment.voidedAt ? "text-slate-400" : undefined}>
+                <Tr key={payment.id} className={payment.voidedAt ? "text-slate-500" : undefined}>
                   <Td phone="title">{formatDay(payment.paidAt)}</Td>
                   <Td label="Mode">
                     {PAYMENT_MODE_LABELS[payment.mode]}

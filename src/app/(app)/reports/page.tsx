@@ -15,6 +15,7 @@ import {
   THead,
   Tr,
   PhoneLink,
+  Tile,
 } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import { parseRange } from "@/features/dashboard/range";
@@ -34,16 +35,6 @@ export const metadata: Metadata = { title: "Reports" };
 
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 const formatDay = (value: string) => day.format(new Date(value));
-
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-xs md:p-4">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold md:text-xl text-slate-900 tabular-nums">{value}</p>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
-    </div>
-  );
-}
 
 /**
  * Collection reports (E13-T12): money received by mode, collector and day,
@@ -99,7 +90,7 @@ export default async function ReportsPage({
         <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
         {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="figures grid grid-cols-2">
           <Tile
             label="Collected"
             value={formatPaise(collections.total)}
@@ -110,7 +101,6 @@ export default async function ReportsPage({
             value={formatPaise(collections.deposits.amount)}
             note="Held for residents, not counted as collected"
           />
-          <Tile label="Range" value={`${formatDay(range.from)} – ${formatDay(range.to)}`} />
         </div>
 
         {collections.count === 0 ? (
@@ -191,7 +181,7 @@ export default async function ReportsPage({
           Dues by age{" "}
           <span className="font-normal text-slate-500">{formatPaise(ageing.total)} owed today</span>
         </h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <div className="figures grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
           {AGEING_BUCKETS.map((bucket) => (
             <Tile
               key={bucket}
@@ -249,10 +239,7 @@ export default async function ReportsPage({
         )}
       </section>
 
-      <section
-        aria-labelledby="register-heading"
-        className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
-      >
+      <section aria-labelledby="register-heading" className="panel p-5 sm:p-6">
         <h2 id="register-heading" className="text-base font-semibold text-slate-900">
           Monthly fee register
         </h2>
