@@ -217,4 +217,25 @@ export const hi: Record<string, string> = {
   "Describe the problem": "समस्या बताएँ",
   "Describe the problem in a few words": "समस्या कुछ शब्दों में बताएँ",
   "Write a message.": "संदेश लिखें।",
+  "Phone notifications": "फ़ोन पर सूचनाएँ",
+  "New notices, replies, complaint updates and rent reminders. Names and amounts are never shown.":
+    "नई सूचनाएँ, जवाब, शिकायत की ख़बर और किराए की याद। नाम और रकम कभी नहीं दिखते।",
+  "On an iPhone, first add this page to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on notifications.":
+    "iPhone पर पहले यह पेज होम स्क्रीन पर जोड़ें: Share दबाएँ, फिर Add to Home Screen। सूचनाएँ चालू करने के लिए पेज वहीं से खोलें।",
+  "Your browser is blocking notifications. Allow them for this site in its settings, then open this page again.":
+    "आपका ब्राउज़र सूचनाएँ रोक रहा है। उसकी सेटिंग में इस साइट को अनुमति दें, फिर यह पेज दोबारा खोलें।",
+  "Notifications are on for this phone.": "इस फ़ोन पर सूचनाएँ चालू हैं।",
+  "That did not work. Try again.": "यह नहीं हो पाया। फिर कोशिश करें।",
+  "Turn on notifications": "सूचनाएँ चालू करें",
+  "Turn off notifications": "सूचनाएँ बंद करें",
+  "New notice": "नई सूचना",
+  "New food menu": "खाने का नया मेन्यू",
+  "New message": "नया संदेश",
+  "Is your complaint fixed? Tell the hostel.": "क्या आपकी शिकायत ठीक हुई? हॉस्टल को बताएँ।",
+  "Your payment is confirmed": "आपके भुगतान की पुष्टि हो गई है",
+  "The hostel has a question about your payment": "हॉस्टल को आपके भुगतान के बारे में कुछ पूछना है",
+  "Your rent is due in 3 days": "आपका किराया 3 दिन में देना है",
+  "Your rent is due today": "आपका किराया आज देना है",
+  "Reminder about your rent": "आपके किराए की याद",
+  "Please wait": "कृपया रुकें",
 };

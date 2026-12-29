@@ -1,9 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { feeFixtures, monthStart } from "../support/fees";
 import { createUserFactory, TEST_PASSWORD } from "../support/supabase";
-import { inMain, signIn } from "./helpers";
+import { expectAccessible, inMain, signIn } from "./helpers";
 
 /**
  * The owner posts a menu and shares a resident's page; the resident, with no
@@ -28,20 +27,6 @@ const PHOTO = {
     "base64",
   ),
 };
-
-async function expectAccessible(page: Page) {
-  // Next.js can stream the title in just after the page.
-  await expect(page).toHaveTitle(/./);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  expect
-    .soft(
-      violations.map((v) => v.id),
-      `accessibility on ${page.url()}`,
-    )
-    .toEqual([]);
-}
 
 test("a resident uses their own page from the owner's link", async ({ page, browser }) => {
   test.setTimeout(120_000);

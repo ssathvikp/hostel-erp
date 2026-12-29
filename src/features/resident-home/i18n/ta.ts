@@ -225,4 +225,27 @@ export const ta: Record<string, string> = {
   "Describe the problem": "பிரச்சினையை விவரியுங்கள்",
   "Describe the problem in a few words": "பிரச்சினையைச் சில வார்த்தைகளில் சொல்லுங்கள்",
   "Write a message.": "செய்தி எழுதுங்கள்.",
+  "Phone notifications": "கைபேசி அறிவிப்புகள்",
+  "New notices, replies, complaint updates and rent reminders. Names and amounts are never shown.":
+    "புதிய அறிவிப்புகள், பதில்கள், புகார் நிலவரம், வாடகை நினைவூட்டல்கள். பெயர்களும் தொகைகளும் ஒருபோதும் காட்டப்படாது.",
+  "On an iPhone, first add this page to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on notifications.":
+    "iPhone-இல் முதலில் இந்தப் பக்கத்தை முகப்புத் திரையில் சேருங்கள்: Share, பிறகு Add to Home Screen அழுத்துங்கள். அறிவிப்புகளை இயக்க அங்கிருந்து திறங்கள்.",
+  "Your browser is blocking notifications. Allow them for this site in its settings, then open this page again.":
+    "உங்கள் உலாவி அறிவிப்புகளைத் தடுக்கிறது. அதன் அமைப்புகளில் இந்தத் தளத்துக்கு அனுமதி கொடுத்து, இந்தப் பக்கத்தை மீண்டும் திறங்கள்.",
+  "Notifications are on for this phone.": "இந்தக் கைபேசியில் அறிவிப்புகள் இயங்குகின்றன.",
+  "That did not work. Try again.": "அது வேலை செய்யவில்லை. மீண்டும் முயலுங்கள்.",
+  "Turn on notifications": "அறிவிப்புகளை இயக்குங்கள்",
+  "Turn off notifications": "அறிவிப்புகளை நிறுத்துங்கள்",
+  "New notice": "புதிய அறிவிப்பு",
+  "New food menu": "புதிய உணவுப் பட்டியல்",
+  "New message": "புதிய செய்தி",
+  "Is your complaint fixed? Tell the hostel.":
+    "உங்கள் புகார் சரியாகிவிட்டதா? விடுதிக்குச் சொல்லுங்கள்.",
+  "Your payment is confirmed": "உங்கள் கட்டணம் உறுதிசெய்யப்பட்டது",
+  "The hostel has a question about your payment":
+    "உங்கள் கட்டணம் பற்றி விடுதிக்கு ஒரு கேள்வி உள்ளது",
+  "Your rent is due in 3 days": "உங்கள் வாடகையை 3 நாட்களில் செலுத்த வேண்டும்",
+  "Your rent is due today": "உங்கள் வாடகையை இன்று செலுத்த வேண்டும்",
+  "Reminder about your rent": "உங்கள் வாடகை பற்றிய நினைவூட்டல்",
+  "Please wait": "காத்திருங்கள்",
 };

@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge, buttonClass, EmptyState, focusRing, pageNumber, Pager } from "@/components/ui";
 import { getInbox, INBOX_PAGE_SIZE } from "@/features/conversations/queries";
 import { timeAgo } from "@/features/dashboard/components/Panels";
+import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushPublicKey } from "@/features/push/config";
 import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +34,7 @@ export default async function InboxPage({
   const result = await getInbox(await createClient(), hostel.id, { waitingOnly: !all, page });
   if (!result) redirect(href(1));
   const { rows, total } = result;
+  const publicKey = pushPublicKey();
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -104,6 +107,12 @@ export default async function InboxPage({
             </li>
           ))}
         </ul>
+      )}
+      {publicKey && (
+        <PhoneNotifications
+          publicKey={publicKey}
+          description="New messages, complaints and payments to confirm, on this phone, for free. Resident names and amounts are never shown."
+        />
       )}
       <Pager page={page} pageSize={INBOX_PAGE_SIZE} total={total} href={href} />
     </div>

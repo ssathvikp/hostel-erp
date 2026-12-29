@@ -375,6 +375,15 @@ security.
 - `export_hostel_data` is built in halves joined with `||`, because one call
   takes at most 100 arguments, which is 50 lists.
 
+## Phone notifications
+
+`private.push_subscriptions` holds one row for each browser, owned by a
+resident's link or by a signed-in session, never both. Only functions touch it:
+`push_on/off/is_on` for signed-in people, and `resident_home_push_*`,
+`push_residents`, `push_members`, `push_rent_reminders` and `push_forget` for
+the service role alone. `private.push_reminder_days` makes the morning
+reminders go out once.
+
 ## Rules added after reading every function
 
 `supabase/migrations/20261226090000_function_fixes.sql`.

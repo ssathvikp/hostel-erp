@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { z } from "zod";
 
+import { notifyMembers } from "@/features/push/send";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -73,6 +75,7 @@ export async function sendFromHome(_previous: FormState, formData: FormData): Pr
   const sent = data as unknown as { message_id: string; hostel_id: string };
   const saved =
     !checked.photo || (await savePhoto(admin, token, { ...sent, audience }, checked.photo));
+  after(() => notifyMembers(sent.hostel_id, audience === "owner" ? "private_message" : "message"));
   revalidatePath(`/home/${token}`);
   return formSuccess(
     saved ? "Sent. The reply will appear here." : "Sent, but the photo could not be saved.",

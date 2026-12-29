@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 
+import { notifyComplaintResolved } from "@/features/push/send";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { checkComplaintFile, checkComplaintHead } from "@/lib/complaints/file-type";
@@ -174,6 +175,8 @@ export async function changeComplaintStatus(
     p_note: parsed.data.note ?? undefined,
   });
   if (error) return failure("changeComplaintStatus", error, values);
+  const { id, status } = parsed.data;
+  if (status === "resolved") after(() => notifyComplaintResolved(id));
 
   revalidateComplaints(parsed.data.id);
   return formSuccess(

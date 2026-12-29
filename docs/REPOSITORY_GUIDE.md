@@ -71,7 +71,7 @@ database level.
 │   │   │                        (incl. billing, payments)
 │   │   ├── (admin)/admin/       platform admin area (MFA required)
 │   │   ├── api/webhooks/        billing (platform Razorpay) and payments/[token] (hostel Razorpay)
-│   │   ├── api/cron/outbox      sends queued SMS and emails
+│   │   ├── api/cron/outbox      sends queued SMS, emails and rent reminders
 │   │   ├── job/[token]          outside worker's job page (no account)
 │   │   ├── r/[token]            resident reports from the room QR code (no account)
 │   │   ├── c/[token]            resident's complaint status link (no account)
@@ -235,7 +235,7 @@ pixels first and gains columns from `md` (768) and the sidebar from `lg`.
   form may be 4 MB at most (`src/lib/uploads.ts`). Photos are shrunk in the
   browser (`shrinkInputFiles`); complaint videos, up to 20 MB, go straight
   to Storage and are checked there afterwards.
-- The app can be added to the home screen (`src/app/manifest.ts`). It does
+- The app can be added to the home screen (`src/lib/manifest.ts`). It does
   not work offline.
 
 ## 9. Environments and what still needs accounts
@@ -253,6 +253,7 @@ The app runs fully on a laptop with only Docker: `npm install`,
 | Resident SMS                         | `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY`, a DLT template id per kind                                               | [resident-complaints.md](resident-complaints.md)          |
 | Platform emails                      | `RESEND_API_KEY`, `EMAIL_FROM`                                                                                   | [resident-complaints.md](resident-complaints.md)          |
 | Scheduled delivery                   | `CRON_SECRET`                                                                                                    | [resident-complaints.md](resident-complaints.md)          |
+| Phone notifications                  | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (generate once; no account)                                              | [notifications.md](notifications.md)                      |
 | Legal pages                          | `LEGAL_*` business details                                                                                       | [billing.md](billing.md)                                  |
 | ClickUp sync                         | `CLICKUP_API_TOKEN` (rotate the one shared in chat)                                                              | [scripts/clickup/README.md](../scripts/clickup/README.md) |
 
@@ -274,6 +275,7 @@ pages and retention periods, and the worker-network option
 | [online-payments.md](online-payments.md)            | Rent collection on each hostel's own Razorpay account      |
 | [resident-complaints.md](resident-complaints.md)    | Room QR codes, SMS codes, status links, SMS setup          |
 | [messages.md](messages.md)                          | What is sent to whom, the rules, SMS setup                 |
+| [notifications.md](notifications.md)                | Free phone notifications: who gets what, setup, safety     |
 | [operations.md](operations.md)                      | Staff, expenses, visitors, food, roll call, import, GST    |
 | [design.md](design.md)                              | How the app looks, and why                                 |
 | [resident-home.md](resident-home.md)                | Residents' own pages, notice board, messages               |
@@ -473,3 +475,18 @@ call accepts, so it would have failed for every owner. It is now built in two
 halves.
 
 **Not tested.** Opening a real UPI app or WhatsApp, which needs a phone.
+
+### 2026-12-29: new look, inbox, languages, notifications (branch `feat/new-look-and-inbox`)
+
+**Built.** A new look ([design.md](design.md)); an inbox where residents and
+the hostel write back and forth, with a conversation that only the owner can
+read; the resident's page in English, Hindi, Telugu and Tamil; free phone
+notifications ([notifications.md](notifications.md)).
+
+**Found on the way.** A page visit asked the sign-in service up to 34 times,
+because links loaded ahead of a click each checked the session. Under load the
+service ran out of connections and the app told signed-in people to sign in.
+A visit now asks twice, and an outage is no longer treated as a sign-out.
+
+**Not tested.** Notifications arriving on a real phone, and the three
+translations, which a speaker of each language should read.

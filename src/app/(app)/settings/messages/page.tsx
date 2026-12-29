@@ -26,6 +26,8 @@ import {
   MESSAGE_STATE_TONES,
 } from "@/features/messages/options";
 import { getMessages, getMessageSettings, MESSAGE_PAGE_SIZE } from "@/features/messages/queries";
+import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushPublicKey } from "@/features/push/config";
 import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { smsProvider } from "@/lib/sms/provider";
@@ -56,6 +58,7 @@ export default async function MessagesPage({
     isOwner ? getMessages(supabase, hostel.id, { problems, page }) : null,
   ]);
   if (isOwner && !log) redirect("/settings/messages");
+  const publicKey = pushPublicKey();
   const filter = problems ? "&show=problems" : "";
 
   return (
@@ -67,6 +70,12 @@ export default async function MessagesPage({
           turn it on.
         </p>
       </div>
+      {publicKey && (
+        <PhoneNotifications
+          publicKey={publicKey}
+          description="New messages, complaints and payments to confirm, on this phone, for free. Resident names and amounts are never shown."
+        />
+      )}
       {!smsProvider() && (
         <Alert tone="warning">
           SMS is not set up on Hostel ERP yet, so no SMS is going out. Your choices are saved for

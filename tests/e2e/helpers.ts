@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 // Next.js renders its own role="alert" route announcer, so page messages are
@@ -37,4 +38,19 @@ export async function unfold(page: Page, title: string) {
   if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") {
     await toggle.click();
   }
+}
+
+/** No WCAG 2.1 A or AA problem that a machine can find. */
+export async function expectAccessible(page: Page) {
+  // Next.js can stream the title in just after the page.
+  await expect(page).toHaveTitle(/./);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect
+    .soft(
+      violations.map((v) => v.id),
+      `accessibility on ${page.url()}`,
+    )
+    .toEqual([]);
 }

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { COMPLAINT_STATUS_LABELS } from "@/features/complaints/options";
 import { MEAL_LABELS } from "@/features/mess/options";
 import { NOTICE_KIND_LABELS } from "@/features/notices/options";
+import { RESIDENT_NOTIFICATIONS } from "@/features/push/messages";
 import {
   dateFormats,
   preferredLanguage,
@@ -66,7 +67,12 @@ describe.each(DICTIONARIES)("the resident's page in %s", (_code, dictionary) => 
     const labels = [MEAL_LABELS, NOTICE_KIND_LABELS, COMPLAINT_STATUS_LABELS].flatMap(
       (map) => Object.values(map) as string[],
     );
-    const needed = [...used, ...messagesFromActions(), ...labels];
+    const notifications = Object.values(RESIDENT_NOTIFICATIONS).map(({ text }) => text);
+    // Text handed to a component, which translates it.
+    const page = readFileSync("src/app/home/[token]/page.tsx", "utf8");
+    const handed = [...page.matchAll(/description="([^"]+)"/g)].map(([, text]) => text);
+    expect(handed).not.toEqual([]);
+    const needed = [...used, ...messagesFromActions(), ...labels, ...notifications, ...handed];
     expect([...new Set(needed)].filter((text) => !(text in dictionary))).toEqual([]);
   });
 

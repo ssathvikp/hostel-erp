@@ -5834,6 +5834,50 @@ export type Database = {
         }[];
       };
       prepare_payment_link: { Args: { p_invoice_id: string }; Returns: Json };
+      push_forget: { Args: { p_ids: string[] }; Returns: undefined };
+      push_is_on: { Args: { p_endpoint: string }; Returns: boolean };
+      push_members: {
+        Args: { p_hostel_id: string; p_owner_only: boolean };
+        Returns: {
+          auth: string;
+          endpoint: string;
+          hostel_name: string;
+          id: string;
+          language: string;
+          p256dh: string;
+          token: string;
+        }[];
+      };
+      push_off: { Args: { p_endpoint: string }; Returns: undefined };
+      push_on: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
+        Returns: undefined;
+      };
+      push_rent_reminders: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          auth: string;
+          due_in: number;
+          endpoint: string;
+          hostel_name: string;
+          id: string;
+          language: string;
+          p256dh: string;
+          token: string;
+        }[];
+      };
+      push_residents: {
+        Args: { p_hostel_id: string; p_resident_id?: string };
+        Returns: {
+          auth: string;
+          endpoint: string;
+          hostel_name: string;
+          id: string;
+          language: string;
+          p256dh: string;
+          token: string;
+        }[];
+      };
       raise_complaint: {
         Args: {
           p_area?: string;
@@ -5958,6 +6002,18 @@ export type Database = {
       };
       resident_home_message_photo: {
         Args: { p_message_id: string; p_path: string; p_token: string };
+        Returns: undefined;
+      };
+      resident_home_push_is_on: { Args: { p_endpoint: string; p_token: string }; Returns: boolean };
+      resident_home_push_off: { Args: { p_endpoint: string; p_token: string }; Returns: undefined };
+      resident_home_push_on: {
+        Args: {
+          p_auth: string;
+          p_endpoint: string;
+          p_language: string;
+          p_p256dh: string;
+          p_token: string;
+        };
         Returns: undefined;
       };
       resident_home_respond: {

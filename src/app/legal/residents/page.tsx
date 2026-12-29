@@ -38,6 +38,11 @@ export default function ResidentNoticePage() {
           Complaints and messages you send, with any photos. What you write to only the owner is not
           shown to the hostel&apos;s staff.
         </li>
+        <li>
+          If you turn on phone notifications: the address your browser gives for this phone. They
+          travel through your browser&apos;s maker (Google, Apple, Mozilla or Microsoft), and never
+          hold your name or an amount.
+        </li>
         <li>Meals you skip or eat, the night roll call and your visitors.</li>
       </ul>
 

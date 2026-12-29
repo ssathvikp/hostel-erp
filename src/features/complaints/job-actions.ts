@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
 import { checkComplaintFile } from "@/lib/complaints/file-type";
+import { notifyJobDone } from "@/features/push/send";
 import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -69,6 +70,7 @@ export async function actOnJob(_previous: FormState, formData: FormData): Promis
   revalidatePath("/complaints", "layout");
   // The worker's step may have queued an SMS to the resident (E15-T4).
   after(deliverOutboxQuietly);
+  if (parsed.data.action === "done") after(() => notifyJobDone(token));
   return formSuccess(SUCCESS[parsed.data.action]);
 }
 

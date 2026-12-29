@@ -5,6 +5,7 @@ import { after } from "next/server";
 
 import { actionContext, ruleFailure } from "@/lib/actions";
 import { formatPaise } from "@/lib/money";
+import { notifyClaimDecided } from "@/features/push/send";
 import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import {
   formFailure,
@@ -74,6 +75,8 @@ export async function confirmClaim(_previous: FormState, formData: FormData): Pr
     p_reference: parsed.data.reference,
   });
   if (error) return ruleFailure("confirmClaim", error, RULES, values);
+  const { id } = parsed.data;
+  after(() => notifyClaimDecided(id, "payment_confirmed"));
   revalidateMoney();
   const { extra } = data as unknown as { extra: number };
   return formSuccess(
@@ -93,6 +96,8 @@ export async function rejectClaim(_previous: FormState, formData: FormData): Pro
     p_reason: parsed.data.reason,
   });
   if (error) return ruleFailure("rejectClaim", error, RULES, values);
+  const { id } = parsed.data;
+  after(() => notifyClaimDecided(id, "payment_rejected"));
   revalidateMoney();
   return formSuccess("Marked not received. The resident can see the reason.");
 }

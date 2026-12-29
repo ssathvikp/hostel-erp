@@ -2,12 +2,13 @@ import { timingSafeEqual } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
+import { sendRentReminders } from "@/features/push/send";
 import { deliverOutbox } from "@/lib/outbox/deliver";
 import { deleteQueuedFiles } from "@/lib/outbox/files";
 import { logUnexpected } from "@/lib/request-context";
 
 /**
- * Sends queued SMS and emails and deletes queued files. Called by Vercel Cron (vercel.json), which
+ * Sends queued SMS and emails, rent reminders to phones, and deletes queued files. Called by Vercel Cron (vercel.json), which
  * sends `Authorization: Bearer <CRON_SECRET>`, or by any external scheduler
  * given the same header (docs/resident-complaints.md).
  */
@@ -25,13 +26,21 @@ export async function GET(request: NextRequest) {
   if (!authorised(request.headers.get("authorization"), secret)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
-  // Neither job may stop the other.
-  const [messages, files] = await Promise.allSettled([deliverOutbox(), deleteQueuedFiles()]);
-  for (const result of [messages, files]) {
+  // No job may stop another.
+  const [messages, files, reminders] = await Promise.allSettled([
+    deliverOutbox(),
+    deleteQueuedFiles(),
+    sendRentReminders(),
+  ]);
+  for (const result of [messages, files, reminders]) {
     if (result.status === "rejected") await logUnexpected("cronOutbox", result.reason);
   }
-  if (messages.status === "rejected" || files.status === "rejected") {
+  if (
+    messages.status === "rejected" ||
+    files.status === "rejected" ||
+    reminders.status === "rejected"
+  ) {
     return new NextResponse("Delivery failed", { status: 500 });
   }
-  return NextResponse.json({ ...messages.value, files: files.value });
+  return NextResponse.json({ ...messages.value, files: files.value, reminders: reminders.value });
 }

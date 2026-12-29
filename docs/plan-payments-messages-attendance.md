@@ -859,6 +859,8 @@ Then set this file's first paragraph to say what was built, or delete the file.
 
 ## Stage 7, optional: free phone notifications
 
+**Done on 29 December 2026**, for owners and staff too, with rent reminders. See [notifications.md](notifications.md).
+
 Do this only after residents are using their pages. It is the one free way to reach everyone
 automatically.
 

@@ -51,23 +51,24 @@ to run again). It prints the demo owner and staff logins.
 
 `.env.example` lists every variable. Names only; values never go in git.
 
-| Variable                        | Exposure      | Purpose                                                        |
-| ------------------------------- | ------------- | -------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`      | browser       | Supabase API URL                                               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser       | Publishable (anon) key; every query runs as RLS                |
-| `SUPABASE_SERVICE_ROLE_KEY`     | server only   | Secret key; bypasses RLS. Trusted jobs only                    |
-| `ID_PROOF_HMAC_KEY`             | server only   | Keys the hash of resident ID numbers; never change it once set |
-| `SUPABASE_DB_URL`               | local tests   | Direct Postgres connection for schema tests                    |
-| `CLICKUP_API_TOKEN`             | local scripts | Only for `scripts/clickup/sync-plan.ps1`                       |
-| `RAZORPAY_KEY_ID` / `_SECRET`   | server only   | Hostel ERP's Razorpay account; optional until it exists        |
-| `RAZORPAY_WEBHOOK_SECRET`       | server only   | Verifies subscription webhooks (`docs/billing.md`)             |
-| `PAYMENT_KEYS_ENCRYPTION_KEY`   | server only   | Encrypts owners' own gateway keys (`docs/online-payments.md`)  |
-| `NEXT_PUBLIC_SITE_URL`          | browser       | Public URL for payment links, QR codes and emails              |
-| `SMS_PROVIDER`, `MSG91_*`       | server only   | Resident SMS (`docs/resident-complaints.md`); `log` locally    |
-| `RESEND_API_KEY`, `EMAIL_FROM`  | server only   | Sends queued platform emails; optional                         |
-| `CRON_SECRET`                   | server only   | Protects `/api/cron/outbox` (SMS and email delivery)           |
-| `LEGAL_*`                       | server only   | Business details on the legal pages; placeholders until set    |
-| `ENABLE_DIAGNOSTICS`            | tests only    | `1` turns on `/diagnostics/error`; never in prod               |
+| Variable                            | Exposure      | Purpose                                                        |
+| ----------------------------------- | ------------- | -------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`          | browser       | Supabase API URL                                               |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`     | browser       | Publishable (anon) key; every query runs as RLS                |
+| `SUPABASE_SERVICE_ROLE_KEY`         | server only   | Secret key; bypasses RLS. Trusted jobs only                    |
+| `ID_PROOF_HMAC_KEY`                 | server only   | Keys the hash of resident ID numbers; never change it once set |
+| `SUPABASE_DB_URL`                   | local tests   | Direct Postgres connection for schema tests                    |
+| `CLICKUP_API_TOKEN`                 | local scripts | Only for `scripts/clickup/sync-plan.ps1`                       |
+| `RAZORPAY_KEY_ID` / `_SECRET`       | server only   | Hostel ERP's Razorpay account; optional until it exists        |
+| `RAZORPAY_WEBHOOK_SECRET`           | server only   | Verifies subscription webhooks (`docs/billing.md`)             |
+| `PAYMENT_KEYS_ENCRYPTION_KEY`       | server only   | Encrypts owners' own gateway keys (`docs/online-payments.md`)  |
+| `NEXT_PUBLIC_SITE_URL`              | browser       | Public URL for payment links, QR codes and emails              |
+| `SMS_PROVIDER`, `MSG91_*`           | server only   | Resident SMS (`docs/resident-complaints.md`); `log` locally    |
+| `RESEND_API_KEY`, `EMAIL_FROM`      | server only   | Sends queued platform emails; optional                         |
+| `CRON_SECRET`                       | server only   | Protects `/api/cron/outbox` (SMS and email delivery)           |
+| `VAPID_PUBLIC_KEY` / `_PRIVATE_KEY` | server only   | Free phone notifications (`docs/notifications.md`)             |
+| `LEGAL_*`                           | server only   | Business details on the legal pages; placeholders until set    |
+| `ENABLE_DIAGNOSTICS`                | tests only    | `1` turns on `/diagnostics/error`; never in prod               |
 
 The app refuses to build or start when a required variable is missing.
 

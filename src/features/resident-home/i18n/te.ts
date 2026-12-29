@@ -218,4 +218,25 @@ export const te: Record<string, string> = {
   "Describe the problem": "సమస్యను వివరించండి",
   "Describe the problem in a few words": "సమస్యను కొన్ని మాటల్లో చెప్పండి",
   "Write a message.": "సందేశం రాయండి.",
+  "Phone notifications": "ఫోన్ నోటిఫికేషన్లు",
+  "New notices, replies, complaint updates and rent reminders. Names and amounts are never shown.":
+    "కొత్త ప్రకటనలు, జవాబులు, ఫిర్యాదుల సమాచారం, అద్దె గుర్తింపులు. పేర్లు, మొత్తాలు ఎప్పుడూ కనిపించవు.",
+  "On an iPhone, first add this page to your Home Screen: tap Share, then Add to Home Screen. Open it from there to turn on notifications.":
+    "iPhoneలో ముందుగా ఈ పేజీని హోమ్ స్క్రీన్‌కు చేర్చండి: Share నొక్కి, తర్వాత Add to Home Screen నొక్కండి. నోటిఫికేషన్లు ఆన్ చేయడానికి అక్కడి నుండి తెరవండి.",
+  "Your browser is blocking notifications. Allow them for this site in its settings, then open this page again.":
+    "మీ బ్రౌజర్ నోటిఫికేషన్లను ఆపుతోంది. దాని సెట్టింగ్‌లలో ఈ సైట్‌కు అనుమతి ఇచ్చి, ఈ పేజీని మళ్లీ తెరవండి.",
+  "Notifications are on for this phone.": "ఈ ఫోన్‌లో నోటిఫికేషన్లు ఆన్‌లో ఉన్నాయి.",
+  "That did not work. Try again.": "అది పని చేయలేదు. మళ్లీ ప్రయత్నించండి.",
+  "Turn on notifications": "నోటిఫికేషన్లు ఆన్ చేయండి",
+  "Turn off notifications": "నోటిఫికేషన్లు ఆఫ్ చేయండి",
+  "New notice": "కొత్త ప్రకటన",
+  "New food menu": "కొత్త భోజనం మెనూ",
+  "New message": "కొత్త సందేశం",
+  "Is your complaint fixed? Tell the hostel.": "మీ సమస్య పరిష్కారమైందా? హాస్టల్‌కు చెప్పండి.",
+  "Your payment is confirmed": "మీ చెల్లింపు నిర్ధారణ అయింది",
+  "The hostel has a question about your payment": "మీ చెల్లింపు గురించి హాస్టల్‌కు ఒక ప్రశ్న ఉంది",
+  "Your rent is due in 3 days": "మీ అద్దె 3 రోజుల్లో చెల్లించాలి",
+  "Your rent is due today": "మీ అద్దె ఈరోజు చెల్లించాలి",
+  "Reminder about your rent": "మీ అద్దె గురించి గుర్తు చేస్తున్నాం",
+  "Please wait": "దయచేసి వేచి ఉండండి",
 };

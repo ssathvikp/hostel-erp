@@ -62,6 +62,11 @@ money records. Screenshots can show a bank balance or another person's name,
 so only the hostel's owner and staff can open them, through links that expire.
 The export lists them but does not contain the pictures.
 
+A phone that turned on notifications is remembered by the address its browser
+gave, until the link is replaced or erased, or the person signs out. Messages
+pass through Google, Apple, Mozilla or Microsoft, encrypted, and hold no names
+or amounts.
+
 Staff attendance is personal data about employees. Only the owner sees the
 month, and it is part of the export.
 

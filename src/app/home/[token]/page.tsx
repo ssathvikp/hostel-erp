@@ -34,18 +34,28 @@ import {
 } from "@/features/resident-home/i18n";
 import { LanguagePicker, LanguageProvider } from "@/features/resident-home/i18n/client";
 import { getLanguage } from "@/features/resident-home/i18n/server";
+import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
+import { pushPublicKey } from "@/features/push/config";
 import { rentDetail, RentPanel } from "@/features/upi/components/RentPanel";
 import { cn } from "@/lib/cn";
 import { addDays, isoWeekday } from "@/lib/days";
 import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 import { todayIst } from "@/lib/validation";
 
-export const metadata: Metadata = {
-  title: "Your hostel",
-  // The URL is the resident's key: keep it out of search engines and referrers.
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return {
+    title: "Your hostel",
+    // The URL is the resident's key: keep it out of search engines and referrers.
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+    manifest: `/home/${(await params).token}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: "My hostel" },
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -320,6 +330,7 @@ function MainMenu({
     },
   ];
   const pinned = home.notices.filter((notice) => notice.pinned);
+  const publicKey = pushPublicKey();
 
   return (
     <>
@@ -353,6 +364,13 @@ function MainMenu({
           ))}
         </ul>
       </nav>
+      {publicKey && (
+        <PhoneNotifications
+          publicKey={publicKey}
+          token={token}
+          description="New notices, replies, complaint updates and rent reminders. Names and amounts are never shown."
+        />
+      )}
       <LanguagePicker />
       {home.consent_version !== RESIDENT_NOTICE_VERSION && (
         <Panel title={t("Your personal data")}>

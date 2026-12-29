@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 
+import { notifyMembersOfComplaint } from "@/features/push/send";
 import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { smsProvider } from "@/lib/sms/provider";
@@ -215,6 +216,7 @@ export async function raiseResidentComplaint(
   }
 
   after(deliverOutboxQuietly);
+  after(() => notifyMembersOfComplaint(raised.id, "complaint"));
   const lost = saved < checked.photos.length ? "&photos=lost" : "";
   redirect(`/c/${raised.status_token}?raised=${raised.number}${lost}`);
 }
@@ -265,6 +267,8 @@ export async function respondToFix(_previous: FormState, formData: FormData): Pr
   );
   if (error) return failure("respondToFix", error, values);
   after(deliverOutboxQuietly);
+  const { complaint_id } = parsed.data;
+  if (!fixed) after(() => notifyMembersOfComplaint(complaint_id, "complaint_reopened"));
   // Their own page shows the new status at once.
   if (parsed.data.via === "home") revalidatePath(`/home/${parsed.data.token}`);
   return formSuccess(

@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { MEALS } from "@/features/mess/options";
+import { notifyMembers } from "@/features/push/send";
 import { checkPhotos, savePhotos } from "@/features/resident-complaints/photos";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { AuthorizationError } from "@/lib/auth/roles";
@@ -83,6 +85,7 @@ export async function raiseFromHome(_previous: FormState, formData: FormData): P
         p_path: path,
       }),
   );
+  after(() => notifyMembers(raised.hostel_id, "complaint"));
   const lost = saved < checked.photos.length ? "&photos=lost" : "";
   redirect(`/home/${token}?view=complaints&raised=${raised.number}${lost}`);
 }

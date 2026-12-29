@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 
 import { defineConfig, devices } from "@playwright/test";
+import { generateVAPIDKeys } from "web-push";
 
 // Test helpers create fixtures with the local Supabase keys from .env.local.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -14,6 +15,8 @@ const ORIGIN = `http://localhost:${PORT}`;
  * Browser tests against a production build and the local Supabase stack.
  * Run with `npm run test:e2e` after `npm run db:start` and `npm run env:local`.
  */
+const vapid = generateVAPIDKeys();
+
 export default defineConfig({
   testDir: "tests/e2e",
   // Turns charging on for the run, because billing.spec.ts tests it.
@@ -52,7 +55,13 @@ export default defineConfig({
     url: `${ORIGIN}/login`,
     reuseExistingServer: !process.env.CI,
     // Turns on /diagnostics/error, which throws on purpose (E9-T5).
-    env: { ENABLE_DIAGNOSTICS: "1", NEXT_PUBLIC_SITE_URL: ORIGIN },
+    // The keys show the notifications switch. Fresh ones each run: no phone knows them.
+    env: {
+      ENABLE_DIAGNOSTICS: "1",
+      NEXT_PUBLIC_SITE_URL: ORIGIN,
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
+    },
     timeout: 300_000,
   },
 });

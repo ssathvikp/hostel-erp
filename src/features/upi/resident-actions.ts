@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
+import { notifyMembers } from "@/features/push/send";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { ruleFailure } from "@/lib/actions";
 import { formatPaise } from "@/lib/money";
@@ -55,6 +57,7 @@ export async function claimPayment(_previous: FormState, formData: FormData): Pr
   }
   const claim = data as unknown as { id: string; hostel_id: string };
   const saved = !checked.proof || (await saveProof(admin, token, claim, checked.proof));
+  after(() => notifyMembers(claim.hostel_id, "claim"));
   // A redirect, so that refreshing the page does not send it twice.
   redirect(`/home/${token}?view=rent&sent=1${saved ? "" : "&proof=lost"}`);
 }

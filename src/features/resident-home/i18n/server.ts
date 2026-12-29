@@ -15,6 +15,8 @@ import { te } from "./te";
 
 const DICTIONARIES: Record<Language, Dictionary> = { en: {}, hi, te, ta };
 
+export const dictionaryFor = (language: Language) => DICTIONARIES[language];
+
 /** What the resident chose on this phone, or the phone's own language. */
 export async function getLanguage(): Promise<{ language: Language; dictionary: Dictionary }> {
   const chosen = (await cookies()).get(LANGUAGE_COOKIE)?.value;

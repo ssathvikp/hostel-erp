@@ -12,6 +12,8 @@ import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+import { generateVAPIDKeys } from "web-push";
+
 const ENV_FILE = ".env.local";
 
 let status;
@@ -46,6 +48,7 @@ for (const [name, value] of Object.entries(managed)) {
 // kept: regenerating it would make existing hashes unmatchable.
 const ID_PROOF_KEY = "ID_PROOF_HMAC_KEY";
 const existing = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8") : "";
+const vapid = generateVAPIDKeys();
 const generated = [
   ...(/^ID_PROOF_HMAC_KEY=\S+/m.test(existing)
     ? []
@@ -58,6 +61,11 @@ const generated = [
   // Resident complaints work locally without an SMS account: messages go to
   // the server log (E15-T3).
   ...(/^SMS_PROVIDER=\S*/m.test(existing) ? [] : ["SMS_PROVIDER=log"]),
+  // Signs phone notifications. Kept once generated, or phones that turned
+  // them on would have to do it again.
+  ...(/^VAPID_PRIVATE_KEY=\S+/m.test(existing)
+    ? []
+    : [`VAPID_PUBLIC_KEY=${vapid.publicKey}`, `VAPID_PRIVATE_KEY=${vapid.privateKey}`]),
   // Links, QR codes and emails point here.
   ...(/^NEXT_PUBLIC_SITE_URL=\S+/m.test(existing)
     ? []

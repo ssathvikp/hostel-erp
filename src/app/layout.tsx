@@ -40,6 +40,7 @@ const fonts = [latin, devanagari, telugu, tamil, kannada, malayalam, bangla, odi
 export const metadata: Metadata = {
   title: { default: "Hostel ERP", template: "%s · Hostel ERP" },
   description: "Hostel and PG management: rooms, residents, occupancy and fees.",
+  manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Hostel ERP" },
 };
 

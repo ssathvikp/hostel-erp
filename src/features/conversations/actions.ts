@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
+import { notifyResidents } from "@/features/push/send";
 import { actionContext, ruleFailure } from "@/lib/actions";
 import { logUnexpected } from "@/lib/request-context";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +49,11 @@ export async function sendToResident(_previous: FormState, formData: FormData): 
     p_body: parsed.data.body,
   });
   if (error) return ruleFailure("sendToResident", error, RULES, values);
+  const { resident_id, audience } = parsed.data;
+  const hostelId = context.hostel.id;
+  after(() =>
+    notifyResidents(hostelId, audience === "owner" ? "private_message" : "message", resident_id),
+  );
   revalidatePath("/inbox", "layout");
   revalidatePath("/dashboard");
   return formSuccess("Sent. It is on their page.");

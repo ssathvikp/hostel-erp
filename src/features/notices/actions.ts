@@ -3,8 +3,10 @@
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
+import { notifyResidents } from "@/features/push/send";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
@@ -96,6 +98,7 @@ export async function postNotice(_previous: FormState, formData: FormData): Prom
     if (error.hint === "account_read_only") return formFailure(error.message, values);
     return unexpectedFailure("postNotice", error, values);
   }
+  after(() => notifyResidents(active.id, kind === "menu" ? "menu" : "notice"));
   revalidatePath("/notices");
   return formSuccess("Posted. Residents see it on their page now.");
 }
