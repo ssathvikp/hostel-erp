@@ -764,6 +764,34 @@ async function ensureOperations(hostelId: string, owner: SupabaseClient) {
 // Rent by UPI, a message to residents, staff attendance
 // ---------------------------------------------------------------------------
 
+/** Three people asking about a bed: one to call today, one late, one later. */
+async function ensureEnquiries(hostelId: string, owner: SupabaseClient) {
+  const known = check(
+    await admin.from("enquiries").select("id").eq("hostel_id", hostelId).limit(1),
+    "reading enquiries",
+  );
+  if (known.length > 0) return;
+  const rows = [
+    ["Ramesh Babu", "9848012345", "double", 0, 12, "For his son. Told him Rs 7,500 with food."],
+    ["Sneha Kulkarni", "9848012346", "single", -2, 5, null],
+    ["Imran Sheikh", "9848012347", null, 6, null, "Exams until next week, then decides."],
+  ] as const;
+  for (const [full_name, phone, sharing_type, call, move, note] of rows) {
+    check(
+      await owner.from("enquiries").insert({
+        hostel_id: hostelId,
+        full_name,
+        phone,
+        sharing_type,
+        note,
+        follow_up_on: addDays(today, call),
+        move_in_on: move === null ? null : addDays(today, move),
+      }),
+      "adding an enquiry",
+    );
+  }
+}
+
 /** A made-up UPI ID and two payments waiting to be confirmed. */
 async function ensureUpi(hostelId: string, owner: SupabaseClient) {
   const accounts = check(
@@ -954,6 +982,7 @@ await ensureBilling(hostelId, ownerClient);
 await ensureMoneyExtras(hostelId, ownerClient);
 await ensureComplaints(hostelId, ownerId, ownerClient);
 await ensureOperations(hostelId, ownerClient);
+await ensureEnquiries(hostelId, ownerClient);
 await ensureUpi(hostelId, ownerClient);
 await ensureMessage(hostelId, ownerClient);
 await ensureConversations(hostelId, ownerClient);

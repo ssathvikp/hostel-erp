@@ -92,6 +92,7 @@ not refuse a resident who has not agreed. The text is a draft for the lawyer.
 | Email log                                  | 180 days, or until the resident it names is erased       | For checking what was sent                      |
 | Payment screenshots                        | 90 days after the hostel's decision                      | For settling a dispute about a payment          |
 | Messages to many residents                 | 90 days, or until the resident is erased                 | For checking what was sent                      |
+| Enquiries about a bed                      | 90 days after closing, 180 days if nothing changes       | For calling people back                         |
 | Staff attendance                           | While the hostel's account is open                       | Working out pay; labour record rules            |
 | Admin audit log                            | 8 years                                                  | Accountability for access to customer data      |
 | Closed accounts                            | Deleted 30 days after the request, except money records  | Notice period for a final export                |

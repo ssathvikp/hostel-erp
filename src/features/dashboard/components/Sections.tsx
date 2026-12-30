@@ -10,6 +10,7 @@ import {
 import { BedBoard } from "@/features/occupancy/components/BedBoard";
 import { getOccupancySnapshot, occupancyPercent } from "@/features/occupancy/queries";
 import { countWaitingThreads } from "@/features/conversations/queries";
+import { countEnquiriesToCall } from "@/features/enquiries/queries";
 import { getLeaving } from "@/features/leaving/queries";
 import { getAttendanceSheet } from "@/features/staff-attendance/queries";
 import { countWaitingClaims } from "@/features/upi/queries";
@@ -49,13 +50,14 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  */
 export async function AttentionSection({ hostelId, today }: { hostelId: string; today: string }) {
   const supabase = await createClient();
-  const [claims, complaints, late, messages, attendance, leaving] = await Promise.all([
+  const [claims, complaints, late, messages, attendance, leaving, calls] = await Promise.all([
     countWaitingClaims(supabase, hostelId),
     getNewComplaints(supabase, hostelId, NEWEST_SHOWN),
     countOverdueComplaints(supabase, hostelId),
     countWaitingThreads(supabase, hostelId),
     getAttendanceSheet(supabase, hostelId, today),
     getLeaving(supabase, hostelId),
+    countEnquiriesToCall(supabase, hostelId, today),
   ]);
   const unmarked = attendance.length > 0 && attendance.every((row) => row.status === null);
   const toConfirm = leaving.filter((notice) => !notice.confirmed).length;
@@ -93,6 +95,11 @@ export async function AttentionSection({ hostelId, today }: { hostelId: string; 
       n: dueOut,
       label: dueOut === 1 ? "bed to vacate today" : "beds to vacate today",
       href: "/occupancy#leaving",
+    },
+    calls > 0 && {
+      n: calls,
+      label: calls === 1 ? "person to call about a bed" : "people to call about a bed",
+      href: "/enquiries",
     },
     unmarked && { label: "Staff attendance not marked today", href: "/staff-attendance" },
   ].filter((line) => line !== false);

@@ -18,6 +18,7 @@ const PROTECTED_PREFIXES = [
   "/messages",
   "/expenses",
   "/visitors",
+  "/enquiries",
   "/mess",
   "/attendance",
   "/staff-attendance",

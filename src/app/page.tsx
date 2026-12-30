@@ -71,7 +71,7 @@ const REST = [
   },
   {
     name: "Every day",
-    does: "Food menu and who will not eat, night roll call, visitors at the gate, staff attendance and pay.",
+    does: "Food menu and who will not eat, night roll call, visitors at the gate, calling back people who ask about a bed, staff attendance and pay.",
   },
 ];
 

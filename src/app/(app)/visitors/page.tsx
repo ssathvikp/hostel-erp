@@ -113,6 +113,15 @@ export default async function VisitorsPage({
                 <Td label="Why" className="whitespace-normal">
                   {VISITOR_PURPOSE_LABELS[row.purpose]}
                   {row.note && <span className="block text-xs text-slate-500">{row.note}</span>}
+                  {row.purpose === "enquiry" && (
+                    <Link
+                      href={`/enquiries?visitor=${row.id}`}
+                      aria-label={`Add ${row.name} to enquiries`}
+                      className="flex min-h-11 items-center text-brand-700 hover:underline md:min-h-0"
+                    >
+                      Add to enquiries
+                    </Link>
+                  )}
                 </Td>
                 <Td label="Visiting">
                   {row.visiting ? (

@@ -1476,6 +1476,73 @@ export type Database = {
         };
         Relationships: [];
       };
+      enquiries: {
+        Row: {
+          closed_at: string | null;
+          created_at: string;
+          follow_up_on: string;
+          full_name: string;
+          hostel_id: string;
+          id: string;
+          move_in_on: string | null;
+          note: string | null;
+          outcome: string | null;
+          phone: string;
+          recorded_by: string | null;
+          recorded_by_name: string | null;
+          sharing_type: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          created_at?: string;
+          follow_up_on: string;
+          full_name: string;
+          hostel_id: string;
+          id?: string;
+          move_in_on?: string | null;
+          note?: string | null;
+          outcome?: string | null;
+          phone: string;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          sharing_type?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          created_at?: string;
+          follow_up_on?: string;
+          full_name?: string;
+          hostel_id?: string;
+          id?: string;
+          move_in_on?: string | null;
+          note?: string | null;
+          outcome?: string | null;
+          phone?: string;
+          recorded_by?: string | null;
+          recorded_by_name?: string | null;
+          sharing_type?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "enquiries_hostel_id_fkey";
+            columns: ["hostel_id"];
+            isOneToOne: false;
+            referencedRelation: "hostels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "enquiries_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       expenses: {
         Row: {
           amount: number;

@@ -189,6 +189,12 @@ test("every signed-in screen with data on it", async ({ page }) => {
     spent_on: todayIst(),
     mode: "cash",
   });
+  await owner.client.from("enquiries").insert({
+    hostel_id: hostel.id,
+    full_name: "Asking",
+    phone: "9876543211",
+    follow_up_on: todayIst(),
+  });
   await owner.client.from("visitors").insert({
     hostel_id: hostel.id,
     full_name: "Uncle",
@@ -244,6 +250,7 @@ test("every signed-in screen with data on it", async ({ page }) => {
     "/reports/complaints",
     "/reports/branches",
     "/expenses",
+    "/enquiries",
     "/visitors",
     "/visitors?show=all",
     "/mess",

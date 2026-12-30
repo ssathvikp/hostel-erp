@@ -40,6 +40,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       { label: "Rooms & beds", href: "/rooms" },
       { label: "Occupancy", href: "/occupancy" },
+      { label: "Enquiries", href: "/enquiries" },
     ],
   },
   {

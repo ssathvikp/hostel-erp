@@ -67,7 +67,7 @@ database level.
 │   │   ├── (app)/               the hostel app: dashboard, rooms, residents, occupancy,
 │   │   │                        fees, expenses, complaints, inbox, notices, food,
 │   │   │                        messages, staff attendance,
-│   │   │                        roll call, visitors, reports, settings
+│   │   │                        roll call, visitors, enquiries, reports, settings
 │   │   │                        (incl. billing, payments)
 │   │   ├── (admin)/admin/       platform admin area (MFA required)
 │   │   ├── api/webhooks/        billing (platform Razorpay) and payments/[token] (hostel Razorpay)
@@ -485,7 +485,9 @@ notifications ([notifications.md](notifications.md)); photos in the hostel's
 replies; a front page for visitors (`src/app/page.tsx`); erasure that also
 takes a name out of complaints ([data-protection.md](data-protection.md));
 receipts that residents print from their page; leaving notices, confirmed by
-the office, with a list of beds opening soon ([resident-home.md](resident-home.md)).
+the office, with a list of beds opening soon ([resident-home.md](resident-home.md));
+enquiries: people asking about a bed, with a day to call them
+([operations.md](operations.md)). A review of this work found eight faults, all fixed.
 
 **Found on the way.** A page visit asked the sign-in service up to 34 times,
 because links loaded ahead of a click each checked the session. Under load the

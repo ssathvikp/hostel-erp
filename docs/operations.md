@@ -5,6 +5,7 @@
 | Settings → Staff            | Owner        | Sign-ins, invitations, and a record of everyone on the payroll                     |
 | Expenses                    | Owner, staff | Money out, by category and date, with a CSV; the owner also sees what is left over |
 | Visitors                    | Owner, staff | Who came, whom they visited, when they left                                        |
+| Enquiries                   | Owner, staff | People asking about a bed, and the day to call each of them                        |
 | Food                        | Owner, staff | Weekly menu, how many to cook for, who ate                                         |
 | Night roll call             | Owner, staff | Present, absent or on leave, per night                                             |
 | Staff attendance            | Owner, staff | Who came to work, per day; the owner also sees and downloads the month             |
@@ -47,6 +48,18 @@
 - Payments to vendors are recorded on their complaints. Reports add them
   under their own heading, so do not enter them again.
 
+## Enquiries
+
+- Add anyone who asks about a bed, or press "Add to enquiries" beside a
+  visitor who came for one. A number can be on the open list once.
+- On the day set for the call, the dashboard shows it under "Needs you today"
+  until the day is moved or the enquiry is closed.
+- "Register as resident" fills in the name, number and move-in day. Saving a
+  resident with the same number closes the enquiry; if they register with
+  another number, press "Moved in".
+- Closed enquiries are deleted after 90 days, and open ones after 180 days
+  with no change. Erasing a resident deletes theirs at once.
+
 ## Food
 
 - A meal is served on the weekdays it has a menu for. Everyone with a bed is
@@ -75,6 +88,7 @@ never change. **Ask a chartered accountant which rates apply**; the app has
 no opinion and starts at none.
 
 Tests: `tests/integration/staff-expenses.test.ts`,
-`staff-attendance.test.ts`, `visitors-mess.test.ts`,
+`staff-attendance.test.ts`, `visitors-mess.test.ts`, `enquiries.test.ts`,
 `import-consent-gst.test.ts`,
-`tests/unit/import.test.ts` and `tests/e2e/operations.spec.ts`.
+`tests/unit/import.test.ts`, `tests/e2e/operations.spec.ts` and
+`tests/e2e/enquiries.spec.ts`.

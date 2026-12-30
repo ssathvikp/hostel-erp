@@ -54,7 +54,14 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
  * last-4 plus a keyed hash on the server, and never echoed back or saved in
  * the browser.
  */
-export function ResidentForm({ resident }: { resident?: ResidentFormValues }) {
+export function ResidentForm({
+  resident,
+  start,
+}: {
+  resident?: ResidentFormValues;
+  /** What an enquiry already told us about a new resident. */
+  start?: { full_name?: string; phone?: string; joining_date?: string };
+}) {
   const [state, action, pending] = useActionState(
     resident ? updateResident : registerResident,
     initialState,
@@ -63,7 +70,12 @@ export function ResidentForm({ resident }: { resident?: ResidentFormValues }) {
   const errors = state.fieldErrors;
 
   const value = (name: keyof ResidentFormValues) =>
-    state.values?.[name] ?? (resident ? (resident[name] ?? undefined) : undefined);
+    state.values?.[name] ??
+    (resident
+      ? (resident[name] ?? undefined)
+      : name === "full_name" || name === "phone"
+        ? start?.[name]
+        : undefined);
   const today = todayIst();
   const format = ID_PROOF_FORMATS[idType as IdProofType];
 
@@ -224,7 +236,7 @@ export function ResidentForm({ resident }: { resident?: ResidentFormValues }) {
             label="Joining date"
             type="date"
             required
-            defaultValue={state.values?.joining_date ?? today}
+            defaultValue={state.values?.joining_date ?? start?.joining_date ?? today}
             error={errors.joining_date?.[0]}
           />
         )}

@@ -340,6 +340,13 @@ security.
 - `expenses` are append-only: users may update only `void_reason`. Policies
   hide the `salary` category from staff.
 - `visitors.left_at` is stamped by a trigger, once.
+- `enquiries` (`20261230140000_enquiries.sql`): one open row per hostel and
+  number. Registering a resident with that number closes it (`joined`), and
+  erasing the resident deletes it, both by trigger. Users may change only
+  `follow_up_on` and `outcome`. The cron job `purge-enquiries` deletes old rows.
+- `confirm_leaving(notice)` refuses a leaving notice that has since been
+  replaced (`leave_changed`). `resident_pin_is_set(resident)` is the owner's
+  only; `message_resident` refuses a private message until a PIN exists.
 - `meal_attendance` has a row only when something is known; everyone with a
   bed is expected otherwise.
 
