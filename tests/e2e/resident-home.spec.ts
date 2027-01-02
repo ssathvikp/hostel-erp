@@ -68,7 +68,7 @@ test("a resident uses their own page from the owner's link", async ({ page, brow
   await resident.getByRole("link", { name: /^Food menu/ }).click();
   await expect(resident.getByText("Tuesday: poha")).toBeVisible();
 
-  await resident.getByRole("link", { name: "← Main menu" }).click();
+  await resident.getByRole("link", { name: "Main menu" }).click();
   await resident.getByRole("link", { name: /^Complaints/ }).click();
   await resident.getByLabel(/^What is it about/).selectOption({ label: "Plumbing" });
   await resident.getByLabel(/^What is wrong/).fill("The bathroom tap leaks all night");
@@ -181,7 +181,6 @@ test("a resident writes to only the owner, behind a PIN", async ({ page, browser
   const office = await browser.newContext();
   const staffPage = await office.newPage();
   await signIn(staffPage, warden.email, TEST_PASSWORD);
-  await expect(inMain(staffPage).getByText("Nothing is waiting.")).toBeVisible();
   await staffPage.goto("/inbox?show=all");
   await expect(inMain(staffPage).getByText("No messages yet")).toBeVisible();
   const refused = await staffPage.goto(`/inbox/${residentId}?with=owner`);
@@ -189,7 +188,7 @@ test("a resident writes to only the owner, behind a PIN", async ({ page, browser
   await office.close();
 
   await signIn(page, owner.email, TEST_PASSWORD);
-  await inMain(page).getByRole("link", { name: "1 resident waiting for a reply" }).click();
+  await page.goto("/inbox");
   await expect(inMain(page).getByText("Only you")).toBeVisible();
   await inMain(page)
     .getByRole("link", { name: /Nila Das/ })
@@ -361,4 +360,55 @@ test("files, photos, confirming a fix and replacing a link", async ({ page, brow
 test("a dead personal link shows nothing", async ({ page }) => {
   await page.goto(`/home/${"0".repeat(48)}`);
   await expect(page.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+});
+
+test("a resident agrees to the privacy notice, withdraws, and agrees again", async ({
+  page,
+  browser,
+}) => {
+  const owner = await factory.createUser();
+  const hostel = await factory.createHostel(owner.id);
+  const fees = feeFixtures(admin, () => owner);
+  const residentId = await fees.resident(hostel.id, { full_name: "Uma Nair" });
+  await fees.stay(hostel.id, residentId, await fees.bed(hostel.id), monthStart(-1));
+  const { data: token } = await owner.client.rpc("resident_link", { p_resident_id: residentId });
+  const context = await browser.newContext({ locale: "en-IN" });
+  const resident = await context.newPage();
+  await resident.goto(`/home/${token}`);
+  const panel = resident.getByRole("region", { name: "Your personal data" });
+  const withdraw = panel.getByRole("button", { name: "Withdraw my consent" });
+  await expect(withdraw).toHaveCount(0);
+  await panel.getByRole("button", { name: "I have read it and I agree" }).click();
+  await expect(panel.getByText(/^You agreed on .+ to the privacy notice of/)).toBeVisible();
+
+  // It asks first, and keeping it changes nothing.
+  await withdraw.click();
+  await expect(panel.getByRole("heading", { name: "Withdraw your consent?" })).toBeFocused();
+  await expect(panel.getByText(/^Your stay does not change/)).toBeVisible();
+  await expectAccessible(resident);
+  await panel.getByRole("button", { name: "Keep my consent" }).click();
+  await withdraw.click();
+  await panel.getByRole("button", { name: "Yes, withdraw" }).click();
+  await expect(panel.getByText(/^You withdrew your consent on/)).toBeVisible();
+  await expect(withdraw).toHaveCount(0);
+  await expectAccessible(resident);
+
+  // The office is told, until they agree again.
+  await signIn(page, owner.email, TEST_PASSWORD);
+  await page.goto(`/residents/${residentId}`);
+  const told = inMain(page).getByText(/^Withdrew their privacy consent on/);
+  await expect(told).toBeVisible();
+
+  await panel.getByRole("button", { name: "I have read it and I agree" }).click();
+  await expect(panel.getByText(/^You agreed on/)).toBeVisible();
+  await page.reload();
+  await expect(inMain(page).getByRole("heading", { name: "Username and password" })).toBeVisible();
+  await expect(told).toHaveCount(0);
+  const { data: rows } = await admin
+    .from("resident_consents")
+    .select("withdrawn_at")
+    .eq("resident_id", residentId)
+    .order("given_at");
+  expect(rows!.map((row) => row.withdrawn_at !== null)).toEqual([true, false]);
+  await context.close();
 });

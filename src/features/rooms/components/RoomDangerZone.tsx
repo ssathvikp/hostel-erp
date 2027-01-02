@@ -22,7 +22,7 @@ export function RoomDangerZone({ room }: { room: { id: string; number: string } 
 
   return (
     <section aria-labelledby="danger-heading" className="space-y-4">
-      <h2 id="danger-heading" className="text-base font-semibold text-slate-900">
+      <h2 id="danger-heading" className="text-lg font-semibold text-slate-900">
         Archive or delete
       </h2>
       {error && <Alert tone="error">{error}</Alert>}

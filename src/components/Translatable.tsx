@@ -82,7 +82,10 @@ export function Translatable({
         <button
           type="button"
           disabled={state === "working"}
-          className={cn("min-h-8 rounded text-xs font-medium text-brand-700 underline", focusRing)}
+          className={cn(
+            "min-h-11 rounded text-sm font-medium text-brand-700 max-md:-my-1 md:min-h-8",
+            focusRing,
+          )}
           onClick={async () => {
             if (state === "translated") return setState("original");
             setState("working");

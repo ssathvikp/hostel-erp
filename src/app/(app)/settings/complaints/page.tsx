@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { Alert, Badge, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { Alert, Badge, SectionHeader, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import {
   AddCategoryForm,
   CategoryToggle,
@@ -34,19 +35,20 @@ export default async function ComplaintSettingsPage() {
   const isOwner = user.role === "owner";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
+      <PageHeader
+        title="Complaint settings"
+        description={`How problems at ${hostel.name} are reported, who fixes them and how soon.`}
+      />
       {!isOwner && <Alert tone="info">Only the owner can change these settings.</Alert>}
 
-      <section aria-labelledby="residents-heading" className="space-y-4">
-        <div>
-          <h2 id="residents-heading" className="text-lg font-semibold text-slate-900">
-            Residents
-          </h2>
-          <p className="text-sm text-slate-600">
-            Residents report problems by scanning the QR code in their room (print it from the
-            room&apos;s page) and follow them from a link sent by SMS.
-          </p>
-        </div>
+      <section aria-labelledby="residents-heading" className="panel space-y-4 p-5 sm:p-6">
+        <SectionHeader
+          inside
+          id="residents-heading"
+          title="Residents"
+          description="Residents report problems by scanning the QR code in their room (print it from the room's page) and follow them from a link sent by SMS."
+        />
         {isOwner ? (
           <ResidentReportingForm
             enabled={reporting.resident_complaints_enabled}
@@ -60,15 +62,11 @@ export default async function ComplaintSettingsPage() {
       </section>
 
       <section aria-labelledby="categories-heading" className="space-y-4">
-        <div>
-          <h2 id="categories-heading" className="text-lg font-semibold text-slate-900">
-            Categories
-          </h2>
-          <p className="text-sm text-slate-600">
-            Each category goes to workers of one trade. Turn off automatic routing for categories
-            you prefer to assign yourself.
-          </p>
-        </div>
+        <SectionHeader
+          id="categories-heading"
+          title="Categories"
+          description="Each category goes to workers of one trade. Turn off automatic routing for categories you prefer to assign yourself."
+        />
         <Table caption="Complaint categories">
           <THead>
             <tr>
@@ -121,15 +119,11 @@ export default async function ComplaintSettingsPage() {
       </section>
 
       <section aria-labelledby="targets-heading" className="space-y-4">
-        <div>
-          <h2 id="targets-heading" className="text-lg font-semibold text-slate-900">
-            Response targets
-          </h2>
-          <p className="text-sm text-slate-600">
-            Complaints close to or past their target are highlighted, and overdue ones are flagged
-            to you. Time on hold does not count.
-          </p>
-        </div>
+        <SectionHeader
+          id="targets-heading"
+          title="Response targets"
+          description="How soon each complaint should be answered and fixed. Reports shows how many were late. Time on hold does not count."
+        />
         {isOwner ? (
           targets.map((target) => <TargetForm key={target.priority} {...target} />)
         ) : (

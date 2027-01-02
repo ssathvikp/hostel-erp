@@ -5,10 +5,12 @@ export interface NavItem {
 
 /** A section with its own tab at the bottom of a phone. */
 export interface TabItem extends NavItem {
-  /** The tab's name, short enough for a fifth of the screen. */
+  /** The tab's name, short enough for six to share a small phone. */
   tab: string;
   /** An SVG path on a 24px grid. */
   icon: string;
+  /** Other sections the tab stands for. */
+  also?: readonly string[];
 }
 
 export interface NavGroup {
@@ -65,7 +67,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         tab: "Complaints",
         icon: "M4.5 4.5h15v11.25H12L7.5 19.5v-3.75h-3ZM12 7.5v3M12 12.75v.01",
       },
-      { label: "Inbox", href: "/inbox" },
+      {
+        label: "Inbox",
+        href: "/inbox",
+        tab: "Messages",
+        also: ["/messages"],
+        icon: "M3.75 6h16.5v12H3.75ZM3.75 6.75 12 12.75l8.25-6",
+      },
       { label: "Message residents", href: "/messages" },
       { label: "Notice board", href: "/notices" },
     ],

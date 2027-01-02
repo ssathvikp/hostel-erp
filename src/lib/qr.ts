@@ -12,7 +12,7 @@ export async function qrSvg(text: string, { label }: { label: string }): Promise
     type: "svg",
     errorCorrectionLevel: "M",
     margin: 2,
-    color: { dark: "#0f172a", light: "#ffffff" },
+    color: { dark: "#111111", light: "#ffffff" },
   });
   // Name it for screen readers; the markup comes from the library, the
   // label is escaped.

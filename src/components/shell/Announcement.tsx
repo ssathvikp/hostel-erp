@@ -5,8 +5,8 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "../ui";
 
 const TONES: Record<CurrentAnnouncement["severity"], string> = {
-  info: "border-brand-100 bg-brand-50 text-slate-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
+  info: "border-slate-200 bg-white text-slate-700",
+  warning: "border-slate-900 bg-white text-slate-900",
   critical: "border-red-200 bg-red-50 text-red-800",
 };
 
@@ -32,7 +32,10 @@ export function Announcements({ items }: { items: readonly CurrentAnnouncement[]
             <input type="hidden" name="id" value={item.id} />
             <button
               type="submit"
-              className={cn("rounded px-1 text-xs font-medium underline", focusRing)}
+              className={cn(
+                "min-h-11 rounded px-2 text-sm font-medium underline max-md:-my-3 md:min-h-0",
+                focusRing,
+              )}
             >
               Dismiss
             </button>

@@ -1,25 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, type ReactNode } from "react";
 
 import { Alert, Button, buttonClass, Input, Select, Textarea } from "@/components/ui";
-import { ID_PROOF_FORMATS } from "@/lib/validation/schemas";
 import { todayIst } from "@/lib/validation/fields";
-import type { IdProofType } from "@/types";
 
 import { registerResident, updateResident, type ResidentFormState } from "../actions";
-import { GENDER_LABELS, GENDER_OPTIONS, ID_PROOF_LABELS, ID_PROOF_OPTIONS } from "../options";
+import { GENDER_LABELS, GENDER_OPTIONS } from "../options";
 
 const initialState: ResidentFormState = { id: "initial", status: "idle", fieldErrors: {} };
+
+const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
 export interface ResidentFormValues {
   id: string;
   full_name: string;
   gender: string;
   dob: string;
-  id_proof_type: string;
-  id_proof_last4: string;
   phone: string;
   alt_phone: string | null;
   email: string | null;
@@ -31,7 +29,7 @@ export interface ResidentFormValues {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-5 border-t border-slate-200 pt-6 first:border-t-0 first:pt-0">
+    <section className="space-y-5 border-t border-slate-200 pt-6 first-of-type:border-t-0 first-of-type:pt-0">
       <h2 className="text-base font-semibold text-slate-900">{title}</h2>
       <div className="grid gap-5 sm:grid-cols-2">{children}</div>
     </section>
@@ -48,11 +46,9 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Registers a resident (E5-T2) or edits one. Identity (name, gender, date of
- * birth and ID proof) is fixed at registration; editing covers contact,
- * address, guardian and notes. The full ID number is sent once, turned into
- * last-4 plus a keyed hash on the server, and never echoed back or saved in
- * the browser.
+ * Registers a resident (E5-T2) or edits one. Identity (name, gender and date
+ * of birth) is fixed at registration; editing covers contact, address,
+ * guardian and notes.
  */
 export function ResidentForm({
   resident,
@@ -66,7 +62,6 @@ export function ResidentForm({
     resident ? updateResident : registerResident,
     initialState,
   );
-  const [idType, setIdType] = useState<string>(state.values?.id_proof_type ?? "");
   const errors = state.fieldErrors;
 
   const value = (name: keyof ResidentFormValues) =>
@@ -77,17 +72,13 @@ export function ResidentForm({
         ? start?.[name]
         : undefined);
   const today = todayIst();
-  const format = ID_PROOF_FORMATS[idType as IdProofType];
 
   return (
     <form key={state.id} action={action} noValidate className="space-y-6">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.existing && (
         <Alert tone="error" title="Already registered">
-          {state.existing.match === "phone"
-            ? "This phone number belongs to "
-            : "This ID proof belongs to "}
-          <span className="font-medium">{state.existing.name}</span>.{" "}
+          This phone number belongs to <span className="font-medium">{state.existing.name}</span>.{" "}
           <Link
             href={`/residents/${state.existing.id}`}
             className="font-medium text-brand-700 underline"
@@ -106,11 +97,7 @@ export function ResidentForm({
               label="Gender"
               value={GENDER_LABELS[resident.gender as keyof typeof GENDER_LABELS]}
             />
-            <ReadOnly label="Date of birth" value={resident.dob} />
-            <ReadOnly
-              label="ID proof"
-              value={`${ID_PROOF_LABELS[resident.id_proof_type as IdProofType]} ending ${resident.id_proof_last4}`}
-            />
+            <ReadOnly label="Date of birth" value={day.format(new Date(resident.dob))} />
           </>
         ) : (
           <>
@@ -121,7 +108,6 @@ export function ResidentForm({
                 required
                 autoComplete="off"
                 defaultValue={value("full_name")}
-                hint="As written on the ID proof."
                 error={errors.full_name?.[0]}
               />
             </div>
@@ -142,29 +128,6 @@ export function ResidentForm({
               max={today}
               defaultValue={value("dob")}
               error={errors.dob?.[0]}
-            />
-            <Select
-              id="id_proof_type"
-              label="ID proof type"
-              required
-              placeholder="Choose a document"
-              options={ID_PROOF_OPTIONS}
-              value={idType}
-              onChange={(event) => setIdType(event.currentTarget.value)}
-              error={errors.id_proof_type?.[0]}
-            />
-            <Input
-              id="id_proof_number"
-              label="ID proof number"
-              required
-              autoComplete="off"
-              spellCheck={false}
-              hint={
-                format
-                  ? `Format: ${format.example}. Only the last 4 characters are kept.`
-                  : "Only the last 4 characters are kept."
-              }
-              error={errors.id_proof_number?.[0]}
             />
           </>
         )}

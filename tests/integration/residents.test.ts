@@ -135,6 +135,15 @@ describe("registering residents", () => {
     ]);
   });
 
+  it("registers people without an ID proof, but never with half of one", async () => {
+    const none = { id_proof_type: null, id_proof_last4: null, id_proof_hash: null };
+    for (let i = 0; i < 2; i++) expect((await register(owner, none)).error).toBeNull();
+    const half = await register(owner, { ...none, id_proof_type: "pan" });
+    expect(half.error?.code).toBe(CHECK_VIOLATION);
+    const noAddress = await register(owner, { ...none, permanent_address: null });
+    expect(noAddress.error?.code).toBe(CHECK_VIOLATION);
+  });
+
   it("keeps ID proof files inside the resident's own folder", async () => {
     const { data } = await register(owner);
     const outside = await owner.client

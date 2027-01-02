@@ -9,11 +9,11 @@ export interface Figure {
   value: string;
   note?: string;
   href?: string;
-  /** Marigold for something waiting, red for something late. */
-  tone?: "waiting" | "late";
+  /** Green for money in, red for money still to come. */
+  tone?: "paid" | "late";
 }
 
-const TONES = { waiting: "text-amber-800", late: "text-red-700" } as const;
+export const TONES = { paid: "text-green-700", late: "text-red-700" } as const;
 
 /**
  * A row of numbers on one sheet, read like a line in a register. Two to a

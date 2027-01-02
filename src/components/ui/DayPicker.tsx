@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { cn } from "@/lib/cn";
 import { addDays, dayLabel } from "@/lib/days";
 
 import { Button, buttonClass } from "./Button";
@@ -22,13 +23,13 @@ export function DayPicker({
   const link = buttonClass({ variant: "secondary" });
   return (
     <div className="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
-      <Link href={href(addDays(day, -1))} className={link}>
+      <Link href={href(addDays(day, -1))} className={cn(link, day >= max && "max-md:col-span-2")}>
         Day before
       </Link>
       <form
         action={path}
         method="get"
-        className="order-last col-span-2 flex items-end gap-2 *:first-of-type:min-w-0 md:order-none"
+        className="order-first col-span-2 flex items-end gap-2 [&>div]:min-w-0 [&>div]:flex-1 md:order-none"
       >
         {Object.entries(extra).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

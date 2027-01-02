@@ -38,9 +38,6 @@ describe("import", () => {
     phone: randomMobile(),
     gender: "female",
     dob: "2003-08-15",
-    id_proof_type: "aadhaar",
-    id_proof_last4: "9012",
-    id_proof_hash: fakeIdHash(),
     permanent_address: "12 Example Street",
     joining_date: monthStart(-3),
     ...extra,
@@ -73,10 +70,21 @@ describe("import", () => {
     const { data, error } = await people(owner, [
       person(2, { room_number: "101", rent: 700000 }),
       person(3, { room_number: "101" }),
-      person(4),
+      person(4, {
+        full_name: "Older file",
+        id_proof_type: "aadhaar",
+        id_proof_last4: "9012",
+        id_proof_hash: fakeIdHash(),
+      }),
     ]);
     expect(error).toBeNull();
     expect(data).toEqual({ residents: 3, stays: 2 });
+    const { data: withIdProof } = await admin
+      .from("residents")
+      .select("full_name, id_proof_last4")
+      .eq("hostel_id", hostelId)
+      .not("id_proof_type", "is", null);
+    expect(withIdProof).toEqual([{ full_name: "Older file", id_proof_last4: "9012" }]);
     expect(await count("deposit_ledger")).toBe(0);
     expect(await count("resident_charges")).toBe(0);
     const { count: sms } = await admin

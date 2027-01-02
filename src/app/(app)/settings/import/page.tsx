@@ -17,8 +17,6 @@ const RESIDENT_TEMPLATE = toCsv([
     "9876543210",
     "female",
     "15/08/2003",
-    "aadhaar",
-    "1234 5678 9012",
     "12 Example Street, Pune",
     "01/06/2026",
     "101",
@@ -61,7 +59,7 @@ export default async function ImportPage() {
         </h2>
         <div className="mt-1 mb-4 space-y-2 text-sm text-slate-600">
           <p>
-            One line per person. Dates can be 15/08/2003 or 2003-08-15. The first eight columns must
+            One line per person. Dates can be 15/08/2003 or 2003-08-15. The first six columns must
             be filled in; the rest can be empty.
           </p>
           <p>
@@ -69,7 +67,10 @@ export default async function ImportPage() {
             date. Fill in rent only if they pay a different amount from the room&apos;s usual rent.
             Admission fees and deposits are not charged again for imported residents.
           </p>
-          <p>Only the last four characters of an ID number are kept.</p>
+          <p>
+            Older files with ID proof columns still work. Only the last four characters of an ID
+            number are kept.
+          </p>
         </div>
         <ImportForm kind="residents" template={RESIDENT_TEMPLATE} />
       </section>

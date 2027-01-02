@@ -30,7 +30,6 @@ export interface ResidentRent {
     id: string;
     amount: number;
     paid_on: string;
-    reference_end: string;
     status: ClaimStatus;
     reject_reason: string | null;
     receipt_number: string | null;
@@ -226,10 +225,7 @@ export async function RentPanel({
                   <Badge tone={STATUS[claim.status].tone}>{t(STATUS[claim.status].label)}</Badge>
                 </div>
                 <p className="text-slate-600">
-                  {t("Paid {date}, reference ending {end}", {
-                    date: dates.day(claim.paid_on),
-                    end: claim.reference_end,
-                  })}
+                  {t("Paid {date}", { date: dates.day(claim.paid_on) })}
                 </p>
                 {claim.receipt_number && (
                   <p className="text-slate-600">

@@ -8,7 +8,6 @@ import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
 import { detectIdProofType } from "@/lib/residents/file-type";
-import { protectIdProof } from "@/lib/residents/id-proof";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -16,21 +15,20 @@ import {
   formSuccess,
   formValues,
   residentSchema,
-  residentStatusSchema,
+  residentLeftSchema,
   residentUpdateSchema,
   uuid,
   validateFormData,
   type FormState,
 } from "@/lib/validation";
-import type { ResidentStatus } from "@/types";
 
-import { ID_PROOF_MAX_BYTES, RESIDENT_STATUS_LABELS } from "./options";
+import { ID_PROOF_MAX_BYTES } from "./options";
 
 const NO_HOSTEL = "Finish setting up your hostel first.";
 const NOT_FOUND = "This resident could not be found.";
 const BUCKET = "id-proofs";
 
-/** Everything the registration form echoes back. The ID number is never echoed. */
+/** Everything the registration form echoes back. */
 const CREATE_FIELDS = [
   "full_name",
   "phone",
@@ -38,7 +36,6 @@ const CREATE_FIELDS = [
   "email",
   "gender",
   "dob",
-  "id_proof_type",
   "guardian_name",
   "guardian_phone",
   "permanent_address",
@@ -58,13 +55,12 @@ const UPDATE_FIELDS = [
 const RULE_MESSAGES: Record<string, string> = {
   resident_status_transition:
     "That status change is not allowed from the resident's current status.",
-  resident_has_allocation:
-    "This resident still holds a bed. Vacate the bed first, then mark the resident as vacated.",
+  resident_has_allocation: "This resident still holds a bed. Vacate the bed first.",
 };
 
 /** A form state that can point at an existing record instead of creating a duplicate. */
 export interface ResidentFormState extends FormState {
-  existing?: { id: string; name: string; match: "phone" | "id_proof" };
+  existing?: { id: string; name: string };
 }
 
 function authorizationFailure(error: unknown, values?: Record<string, string>): FormState {
@@ -86,13 +82,8 @@ async function failure(action: string, error: PostgrestError, values?: Record<st
   return message ? formFailure(message, values) : unexpectedFailure(action, error, values);
 }
 
-/** Which unique key a duplicate insert or update hit, if any. */
-function duplicateKind(error: PostgrestError): "phone" | "id_proof" | null {
-  if (error.code !== "23505") return null;
-  if (error.message.includes("residents_hostel_phone_key")) return "phone";
-  if (error.message.includes("residents_hostel_id_proof_key")) return "id_proof";
-  return null;
-}
+const isDuplicatePhone = (error: PostgrestError) =>
+  error.code === "23505" && error.message.includes("residents_hostel_phone_key");
 
 // ---------------------------------------------------------------------------
 // Registration (E5-T2, E5-T3)
@@ -115,38 +106,27 @@ export async function registerResident(
   const hostelId = await activeHostelId();
   if (!hostelId) return formFailure(NO_HOSTEL, values);
 
-  // The full ID number goes no further than this line.
-  const { id_proof_number, id_proof_type, ...resident } = parsed.data;
-  const fingerprint = protectIdProof(id_proof_type, id_proof_number);
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("residents")
-    .insert({ ...resident, ...fingerprint, hostel_id: hostelId })
+    .insert({ ...parsed.data, hostel_id: hostelId })
     .select("id")
     .single();
 
   if (error) {
-    const kind = duplicateKind(error);
-    if (kind) {
+    if (isDuplicatePhone(error)) {
       // Offer the existing record instead of inserting a second one.
-      let lookup = supabase.from("residents").select("id, full_name").eq("hostel_id", hostelId);
-      lookup =
-        kind === "phone"
-          ? lookup.eq("phone", resident.phone)
-          : lookup
-              .eq("id_proof_type", fingerprint.id_proof_type)
-              .eq("id_proof_hash", fingerprint.id_proof_hash);
-      const { data: existing } = await lookup.maybeSingle();
-      const message =
-        kind === "phone"
-          ? "A resident with this phone number is already registered."
-          : "A resident with this ID proof is already registered.";
+      const { data: existing } = await supabase
+        .from("residents")
+        .select("id, full_name")
+        .eq("hostel_id", hostelId)
+        .eq("phone", parsed.data.phone)
+        .maybeSingle();
       return {
         ...formFailure(undefined, values, {
-          [kind === "phone" ? "phone" : "id_proof_number"]: [message],
+          phone: ["A resident with this phone number is already registered."],
         }),
-        existing: existing ? { id: existing.id, name: existing.full_name, match: kind } : undefined,
+        existing: existing ? { id: existing.id, name: existing.full_name } : undefined,
       };
     }
     return unexpectedFailure("registerResident", error, values);
@@ -195,7 +175,7 @@ export async function updateResident(
     .maybeSingle();
 
   if (error) {
-    if (duplicateKind(error) === "phone") {
+    if (isDuplicatePhone(error)) {
       const { data: existing } = await supabase
         .from("residents")
         .select("id, full_name")
@@ -206,9 +186,7 @@ export async function updateResident(
         ...formFailure(undefined, values, {
           phone: ["Another resident already uses this phone number."],
         }),
-        existing: existing
-          ? { id: existing.id, name: existing.full_name, match: "phone" }
-          : undefined,
+        existing: existing ? { id: existing.id, name: existing.full_name } : undefined,
       };
     }
     return unexpectedFailure("updateResident", error, values);
@@ -220,10 +198,11 @@ export async function updateResident(
 }
 
 // ---------------------------------------------------------------------------
-// Status lifecycle (E5-T6)
+// Left, or back again (E5-T6)
 // ---------------------------------------------------------------------------
 
-export async function changeResidentStatus(
+/** The database allows leaving only from notice, so an active resident passes through it. */
+export async function setResidentLeft(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -233,28 +212,39 @@ export async function changeResidentStatus(
     return authorizationFailure(error);
   }
 
-  const parsed = validateFormData(residentStatusSchema, formData);
+  const parsed = validateFormData(residentLeftSchema, formData);
   if (!parsed.ok) return formFailure(NOT_FOUND);
 
   const hostelId = await activeHostelId();
   if (!hostelId) return formFailure(NO_HOSTEL);
 
+  const left = parsed.data.left === "yes";
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("residents")
-    .update({ status: parsed.data.status })
-    .eq("id", parsed.data.resident_id)
-    .eq("hostel_id", hostelId)
-    .select("full_name, status")
-    .maybeSingle();
+  const move = (status: "active" | "notice" | "vacated") =>
+    supabase
+      .from("residents")
+      .update({ status })
+      .eq("id", parsed.data.resident_id)
+      .eq("hostel_id", hostelId);
 
-  if (error) return failure("changeResidentStatus", error);
+  if (left) {
+    const { error } = await move("notice").eq("status", "active");
+    if (error) return failure("setResidentLeft", error);
+  }
+  const { data, error } = await move(left ? "vacated" : "active")
+    .select("full_name")
+    .maybeSingle();
+  if (error) {
+    // Never leave someone on notice because the second step was refused.
+    if (left) await move("active").eq("status", "notice");
+    return failure("setResidentLeft", error);
+  }
   if (!data) return formFailure(NOT_FOUND);
 
   revalidatePath("/residents");
   revalidatePath(`/residents/${parsed.data.resident_id}`);
   return formSuccess(
-    `${data.full_name} is now ${RESIDENT_STATUS_LABELS[data.status as ResidentStatus].toLowerCase()}.`,
+    left ? `${data.full_name} has left.` : `${data.full_name} is back. You can give them a bed.`,
   );
 }
 

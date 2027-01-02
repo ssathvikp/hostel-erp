@@ -55,7 +55,7 @@ export function HostelBasicsForm({
         error={state.fieldErrors.name?.[0]}
         hint={
           nameWarning ? (
-            <span className="text-amber-700" role="status">
+            <span className="text-slate-900" role="status">
               {nameWarning}
             </span>
           ) : (

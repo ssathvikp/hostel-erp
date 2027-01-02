@@ -1,5 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import {
+  getDashboardMoney,
+  getPartPaid,
+  getPendingResidents,
+  getRecentActivity,
+  getWeeklyComplaints,
+} from "@/features/dashboard/queries";
+import { paymentStatus } from "@/features/fees/options";
+import { getFeeSummary } from "@/features/fees/queries";
+import { addDays, isoWeekday } from "@/lib/days";
 import { todayIst } from "@/lib/validation";
 
 import { residentRow } from "../support/residents";
@@ -238,7 +248,77 @@ describe("occupancy trend", () => {
       expect(data!.length).toBeGreaterThan(granularity === "day" ? 360 : 11);
       expect(elapsed, `${granularity} trend took ${elapsed.toFixed(0)} ms`).toBeLessThan(1500);
     }
+
+    // The bed board asks who still needs a bill: here, all 500.
+    const started = performance.now();
+    const { data, error } = await owner.client.rpc("unbilled_resident_ids", {
+      p_hostel_id: hostelId,
+      p_period_month: daysFromToday(-40),
+    });
+    const elapsed = performance.now() - started;
+    expect(error).toBeNull();
+    expect(data!.length).toBeGreaterThanOrEqual(500);
+    expect(elapsed, `took ${elapsed.toFixed(0)} ms`).toBeLessThan(1500);
   }, 60_000);
+});
+
+describe("recent activity", () => {
+  it("marks a cheque until it clears, and leaves out bounced and voided payments", async () => {
+    const { hostelId } = await hostelWithBeds(1);
+    const { data: resident } = await admin
+      .from("residents")
+      .insert(residentRow(hostelId))
+      .select("id")
+      .single();
+    const { data: invoice } = await admin
+      .from("invoices")
+      .insert({
+        hostel_id: hostelId,
+        resident_id: resident!.id,
+        period_month: monthStart(0),
+        amount: 800000,
+        due_date: monthStart(0),
+      })
+      .select("id")
+      .single();
+    const pay = async (amount: number, cheque = false) => {
+      const { data, error } = await owner.client
+        .from("payments")
+        .insert({
+          hostel_id: hostelId,
+          invoice_id: invoice!.id,
+          amount,
+          paid_at: todayIst(),
+          ...(cheque
+            ? { mode: "cheque", reference: String(100000 + amount / 100), cheque_bank: "SBI" }
+            : { mode: "cash" }),
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data.id;
+    };
+    await pay(100000);
+    await pay(110000, true);
+    const cleared = await pay(120000, true);
+    const bounced = await pay(130000, true);
+    const voided = await pay(140000);
+    const changes = await Promise.all([
+      owner.client.from("payments").update({ cleared_on: todayIst() }).eq("id", cleared),
+      owner.client.rpc("bounce_cheque", { p_payment_id: bounced, p_reason: "No funds" }),
+      owner.client.from("payments").update({ void_reason: "Mistake" }).eq("id", voided),
+    ]);
+    for (const change of changes) expect(change.error).toBeNull();
+
+    const payments = (await getRecentActivity(owner.client, hostelId)).flatMap((item) =>
+      item.kind === "payment" ? [[item.amount, item.uncleared]] : [],
+    );
+    expect(payments.sort()).toEqual([
+      [100000, false],
+      [110000, true],
+      [120000, false],
+    ]);
+  });
 });
 
 describe("dashboard money", () => {
@@ -314,6 +394,141 @@ describe("dashboard money", () => {
     expect(thisMonth.data![0].outstanding).toBe(listOutstanding);
   });
 
+  it("equals the Fees page through part payments, voided payments and cheques", async () => {
+    const { hostelId } = await hostelWithBeds(1);
+    const bill = async (name: string, amount: number, monthsAgo = 0, residentId?: string) => {
+      const resident =
+        residentId ??
+        (
+          await admin
+            .from("residents")
+            .insert(residentRow(hostelId, { full_name: name }))
+            .select("id")
+            .single()
+        ).data!.id;
+      const month = monthStart(-monthsAgo);
+      const { data, error } = await admin
+        .from("invoices")
+        .insert({
+          hostel_id: hostelId,
+          resident_id: resident,
+          period_month: month,
+          amount,
+          due_date: `${month.slice(0, 8)}05`,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { id: data.id, residentId: resident };
+    };
+    const pay = async (invoiceId: string, amount: number) => {
+      const { data, error } = await owner.client
+        .from("payments")
+        .insert({
+          hostel_id: hostelId,
+          invoice_id: invoiceId,
+          amount,
+          paid_at: todayIst(),
+          mode: "cash",
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data.id;
+    };
+    const cheque = async (invoiceId: string, amount: number) => {
+      const { data, error } = await owner.client.rpc("record_cheque", {
+        p_invoice_id: invoiceId,
+        p_amount: amount,
+        p_paid_at: todayIst(),
+        p_cheque_number: "004512",
+        p_bank: "State Bank of India",
+      });
+      if (error) throw error;
+      return data;
+    };
+    const check = async (expected: {
+      paid: number;
+      pending: number;
+      left: number;
+      bills: number;
+    }) => {
+      const range = {
+        preset: "custom",
+        from: monthStart(-3),
+        to: todayIst(),
+        granularity: "month",
+        error: null,
+      } as const;
+      const [money, part, fees, rows] = await Promise.all([
+        getDashboardMoney(owner.client, hostelId, range),
+        getPartPaid(owner.client, hostelId),
+        getFeeSummary(owner.client, hostelId),
+        owner.client
+          .from("invoice_balances")
+          .select("status, paid, balance")
+          .eq("hostel_id", hostelId),
+      ]);
+      expect(money).toMatchObject({ collected: expected.paid, outstanding: expected.pending });
+      expect(money.collected).toBe(fees.paid.amount);
+      expect(money.outstanding).toBe(fees.pending.amount);
+      // The bills the Fees page calls "Partial pending", and a part of pending.
+      const partial = rows.data!.filter(
+        (row) =>
+          paymentStatus({ status: row.status!, paid: row.paid!, balance: row.balance! }) ===
+          "partial",
+      );
+      expect(part).toEqual({ bills: expected.bills, left: expected.left });
+      expect(part.bills).toBe(partial.length);
+      expect(part.left).toBe(partial.reduce((sum, row) => sum + row.balance!, 0));
+      expect(part.left).toBeLessThanOrEqual(money.outstanding);
+    };
+
+    await check({ paid: 0, pending: 0, left: 0, bills: 0 });
+
+    const paid = await bill("Paid In Full", 500000);
+    await pay(paid.id, 500000);
+    const part = await bill("Part Paid", 800000);
+    await pay(part.id, 300000);
+    // An older bill with nothing paid is pending, but not partial.
+    await bill("Part Paid", 700000, 1, part.residentId);
+    const wrong = await bill("Voided Payment", 600000);
+    const mistake = await pay(wrong.id, 100000);
+    const waiting = await bill("Cheque Waiting", 900000);
+    const chequeId = await cheque(waiting.id, 400000);
+    await check({ paid: 900000, pending: 2600000, left: 1000000, bills: 2 });
+
+    const voided = await owner.client
+      .from("payments")
+      .update({ void_reason: "Mistake" })
+      .eq("id", mistake)
+      .select("id");
+    expect(voided.data).toHaveLength(1);
+    await check({ paid: 800000, pending: 2700000, left: 500000, bills: 1 });
+
+    const partPaid = async () =>
+      (await getPendingResidents(owner.client, hostelId)).residents
+        .filter((resident) => resident.partPaid)
+        .map((resident) => resident.name)
+        .sort();
+    const pending = await getPendingResidents(owner.client, hostelId);
+    expect(pending.total).toBe(3);
+    expect(pending.residents.reduce((sum, resident) => sum + resident.pending, 0)).toBe(2700000);
+    expect(await partPaid()).toEqual(["Part Paid"]);
+
+    // A cheque is money only once it clears.
+    const cleared = await owner.client
+      .from("payments")
+      .update({ cleared_on: todayIst() })
+      .eq("id", chequeId)
+      .select("id");
+    expect(cleared.data).toHaveLength(1);
+    await check({ paid: 1200000, pending: 2300000, left: 1000000, bills: 2 });
+    expect(await partPaid()).toEqual(["Cheque Waiting", "Part Paid"]);
+
+    expect(await getPartPaid(other.client, hostelId)).toEqual({ bills: 0, left: 0 });
+  });
+
   it("rejects a reversed range", async () => {
     const { hostelId } = await hostelWithBeds(1);
     const { error } = await owner.client.rpc("dashboard_money", {
@@ -347,5 +562,63 @@ describe("dashboard money", () => {
       p_to: todayIst(),
     });
     expect(anon.error?.code).toBe("42501");
+  });
+});
+
+describe("weekly complaints", () => {
+  it("counts from Monday midnight in India, and everything still in progress", async () => {
+    const hostelId = (await createHostel(owner.id)).id;
+    const monday = addDays(todayIst(), 1 - isoWeekday(todayIst()));
+    const thisWeek = `${monday}T00:00:00+05:30`;
+    const lastWeek = `${addDays(monday, -1)}T23:59:59+05:30`;
+    const week = (user = owner) => getWeeklyComplaints(user.client, hostelId, todayIst());
+    expect(await week()).toEqual({ raised: 0, finished: 0, inProgress: 0 });
+
+    const { data: category } = await admin
+      .from("complaint_categories")
+      .select("id")
+      .eq("hostel_id", hostelId)
+      .eq("name", "Plumbing")
+      .single();
+    const raise = async (createdAt: string) => {
+      const { data, error } = await owner.client.rpc("raise_complaint", {
+        p_hostel_id: hostelId,
+        p_category_id: category!.id,
+        p_title: "Tap leaks",
+        p_priority: "normal",
+        p_area: "Terrace",
+      });
+      if (error) throw error;
+      const moved = await admin.from("complaints").update({ created_at: createdAt }).eq("id", data);
+      if (moved.error) throw moved.error;
+      return data;
+    };
+    const finish = async (id: string, resolvedAt: string) => {
+      const { error } = await owner.client.rpc("set_complaint_status", {
+        p_complaint_id: id,
+        p_status: "resolved",
+      });
+      if (error) throw error;
+      const moved = await admin.from("complaints").update({ resolved_at: resolvedAt }).eq("id", id);
+      if (moved.error) throw moved.error;
+    };
+
+    await raise(thisWeek);
+    const old = await raise(lastWeek);
+    await finish(await raise(lastWeek), lastWeek);
+    expect(await week()).toEqual({ raised: 1, finished: 0, inProgress: 2 });
+
+    await finish(old, thisWeek);
+    expect(await week()).toEqual({ raised: 1, finished: 1, inProgress: 1 });
+
+    // Opened again, it is no longer finished.
+    const { error } = await owner.client.rpc("set_complaint_status", {
+      p_complaint_id: old,
+      p_status: "reopened",
+      p_note: "Still leaking",
+    });
+    expect(error).toBeNull();
+    expect(await week()).toEqual({ raised: 1, finished: 0, inProgress: 2 });
+    expect(await week(other)).toEqual({ raised: 0, finished: 0, inProgress: 0 });
   });
 });

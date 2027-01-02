@@ -43,3 +43,6 @@ Thumbs.db
 # logs
 *.log
 npm-debug.log*
+
+# copies of live data: personal details, never commit
+backups/

@@ -113,7 +113,7 @@ function BulkRoomRound({ onReset }: { onReset: () => void }) {
             {preview.roomNumbers.length === 1 ? "room" : "rooms"} and {preview.bedCount}{" "}
             {preview.bedCount === 1 ? "bed" : "beds"}
           </h2>
-          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
             <dt className="text-slate-600">Rooms</dt>
             <dd className="font-medium text-slate-900">{summariseRange(preview.roomNumbers)}</dd>
             <dt className="text-slate-600">Floor</dt>

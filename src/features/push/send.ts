@@ -42,9 +42,11 @@ interface Message {
   tag: string;
 }
 
-async function send(targets: readonly Target[], message: (target: Target) => Message) {
+/** Returns the ids that a push service took. That is not proof anyone saw it. */
+async function send<T extends Target>(targets: readonly T[], message: (target: T) => Message) {
   const keys = pushKeys();
-  if (!keys || targets.length === 0) return;
+  const taken = new Set<string>();
+  if (!keys || targets.length === 0) return taken;
   const gone: string[] = [];
   let failed = 0;
   for (let start = 0; start < targets.length; start += AT_ONCE) {
@@ -57,6 +59,7 @@ async function send(targets: readonly Target[], message: (target: Target) => Mes
             JSON.stringify(message(target)),
             { vapidDetails: keys, TTL: DAY_SECONDS, timeout: TIMEOUT_MS },
           );
+          taken.add(target.id);
         } catch (error) {
           // The browser was removed, or notifications were turned off in it.
           if (error instanceof WebPushError && [404, 410].includes(error.statusCode)) {
@@ -71,6 +74,7 @@ async function send(targets: readonly Target[], message: (target: Target) => Mes
   if (gone.length > 0) await createAdminClient().rpc("push_forget", { p_ids: gone });
   // Never the address: it is the key to that phone.
   if (failed > 0) logger.warn("Some notifications were not sent", { failed, of: targets.length });
+  return taken;
 }
 
 const toResident = (kind: ResidentNotification) => (target: Target) => {
@@ -106,6 +110,24 @@ export const notifyResidents = (
     });
     if (error) throw error;
     await send(data, toResident(kind));
+  });
+
+/** Everyone a mass message was put on the page of, and who was reached. */
+export const notifyMassMessage = (messageId: string) =>
+  quietly(async () => {
+    const admin = createAdminClient();
+    const { data, error } = await admin.rpc("mass_message_push_start", {
+      p_message_id: messageId,
+    });
+    if (error) throw error;
+    if (data.length === 0) return;
+    const taken = await send(data, toResident("message"));
+    const reached = data.filter((target) => taken.has(target.id));
+    const done = await admin.rpc("mass_message_push_done", {
+      p_message_id: messageId,
+      p_reached: [...new Set(reached.map((target) => target.resident_id))],
+    });
+    if (done.error) throw done.error;
   });
 
 /** The owner and the staff. A private message reaches the owner alone. */

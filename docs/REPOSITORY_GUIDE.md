@@ -17,23 +17,23 @@ Hostel ERP is a multi-tenant web application for running hostels and PG
 hostels; each hostel's data is isolated from every other hostel at the
 database level.
 
-| Area                     | What it does                                                                                                | Epic(s)          |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------- |
-| Accounts                 | Owner sign-up with email confirmation, login, password reset, staff accounts, role checks                   | EP-02            |
-| Hostels                  | Two-step onboarding, settings, a switcher for owners with several hostels, suspension                       | EP-03, E10-T6    |
-| Rooms and beds           | Rooms with capacity, beds generated automatically, bulk room ranges, bed status (blocked, maintenance)      | EP-04            |
-| Residents                | Records with KYC (ID number never stored in full), duplicate detection, lifecycle, ID proof files           | EP-05            |
-| Allocation and occupancy | Allocate, transfer and vacate with no double booking, occupancy views and trend                             | EP-06            |
-| Fees                     | Rates, monthly invoices, fee heads, charges, discounts, late fees, credit, deposits, cheques, electricity   | EP-07, EP-13     |
-| Online rent              | Payment links and QR codes on the hostel's own Razorpay account, webhook-recorded, reconciliation           | E13-T10          |
-| Dashboard and reports    | KPIs, occupancy trend, work queue, collections, dues ageing, CSV exports                                    | EP-08, E13-T12   |
-| Complaints               | Complaints by room or area, routing to staff or vendors, job links for outside workers, targets, costs      | EP-15            |
-| Resident self-service    | Report a problem from a QR code in the room, SMS code, status link, confirm or reopen the fix               | E15-T3, T4       |
-| Messages                 | Fee reminders, receipts, bed changes and overdue-complaint alerts, chosen by the owner, with a log          | EP-11            |
-| Running the hostel       | Staff sign-ins and records, expenses, visitors, food, night roll call, all hostels side by side, import     | EP-12            |
-| Platform admin           | MFA-only admin area: customers, read-only support view, suspension, audit log, announcements, data requests | EP-10            |
-| Subscription billing     | Plans, trial, limits, Razorpay subscriptions, GST invoices, dunning, read-only mode, coupons, revenue       | EP-14, E10-T7    |
-| Data protection (DPDP)   | Data export, resident erasure, consent, account closure, legal pages                                        | E10-T10, E14-T11 |
+| Area                     | What it does                                                                                                     | Epic(s)          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Accounts                 | Owner sign-up with email confirmation, login, password reset, staff accounts, role checks                        | EP-02            |
+| Hostels                  | Two-step onboarding, settings, a switcher for owners with several hostels, suspension                            | EP-03, E10-T6    |
+| Rooms and beds           | Rooms with capacity, beds generated automatically, bulk room ranges, bed status (blocked, maintenance)           | EP-04            |
+| Residents                | Records, fee status at a glance, duplicate detection, lifecycle. ID details saved earlier are kept until erasure | EP-05            |
+| Allocation and occupancy | Allocate, transfer and vacate with no double booking, occupancy views and trend                                  | EP-06            |
+| Fees                     | Rates, monthly invoices, fee heads, charges, discounts, late fees, credit, deposits, cheques, electricity        | EP-07, EP-13     |
+| Online rent              | Payment links and QR codes on the hostel's own Razorpay account, webhook-recorded, reconciliation                | E13-T10          |
+| Dashboard and reports    | KPIs, occupancy trend, work queue, collections, dues ageing, CSV exports                                         | EP-08, E13-T12   |
+| Complaints               | Complaints by room or area, routing to staff or vendors, job links for outside workers, targets, costs           | EP-15            |
+| Resident self-service    | Report a problem from a QR code in the room; a page of their own, by private link or username and password       | E15-T3, T4       |
+| Messages                 | Fee reminders, receipts, bed changes and overdue-complaint alerts, chosen by the owner, with a log               | EP-11            |
+| Running the hostel       | Staff sign-ins and records, expenses, visitors, food, night roll call, all hostels side by side, import          | EP-12            |
+| Platform admin           | MFA-only admin area: customers, read-only support view, suspension, audit log, announcements, data requests      | EP-10            |
+| Subscription billing     | Plans, trial, limits, Razorpay subscriptions, GST invoices, dunning, read-only mode, coupons, revenue            | EP-14, E10-T7    |
+| Data protection (DPDP)   | Data export, resident erasure, consent, account closure, legal pages                                             | E10-T10, E14-T11 |
 
 ## 2. Technology
 
@@ -148,7 +148,7 @@ Migration groups, in order:
 | Migrations (2026-10-…)                   | Content                                                                     |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
 | 07: foundation, profiles, hostels        | Helpers, roles, tenancy root, onboarding                                    |
-| 08: rooms/beds, residents, allocations   | Inventory, KYC, stays, ID proof storage                                     |
+| 08: rooms/beds, residents, allocations   | Inventory, ID details (optional since January 2027), stays                  |
 | 10–12: allocation flows, fees, dashboard | Allocate/transfer/vacate, invoices and payments, read models, audit fixes   |
 | 13: document numbers … reports           | EP-13 fee structure: heads, charges, credit, deposits, cheques, electricity |
 | 14: complaints, jobs, maintenance        | EP-15 complaints, routing, job links, schedules, reports                    |
@@ -160,6 +160,7 @@ Migration groups, in order:
 | 24 December: GST, messages, operations   | GST lines, EP-11, EP-12, import and consent                                 |
 | 27: free, UPI, messages, attendance      | Free switch, rent by UPI, writing to residents, staff attendance            |
 | 29: conversations                        | Residents and the hostel write back and forth; private to the owner by PIN  |
+| 2 January 2027: mass messages, accounts  | Months not billed, ID optional, fee messages to many, residents sign in     |
 
 Scheduled jobs (pg_cron): late fees (daily), complaint escalation (15 min),
 billing transitions and reminders (hourly), closing unconfirmed resident
@@ -468,7 +469,8 @@ was covered only by its browser tests, not looked at.
 **Built**, from [the work plan](plan-payments-messages-attendance.md), stages 0
 to 6: free for everyone behind one switch; rent by UPI with a screenshot that a
 person confirms; writing to many residents and sending by hand on WhatsApp;
-staff attendance; "Needs you today" on the dashboard.
+staff attendance; a list of what is waiting on the dashboard (since
+replaced by "To Do & important info", which shows complaints only).
 
 **Found on the way.** The hostel export passed the 100 arguments one database
 call accepts, so it would have failed for every owner. It is now built in two
@@ -496,3 +498,24 @@ A visit now asks twice, and an outage is no longer treated as a sign-out.
 
 **Not tested.** Notifications arriving on a real phone, and the three
 translations, which a speaker of each language should read.
+
+### 2027-01-02: simpler screens, resident sign-in, launch tools (branch `feat/new-look-and-inbox`)
+
+**Built.** One set of page styles ([design.md](design.md)); a dashboard with
+paid, pending and partial money and the week's complaints; residents' pages
+with a fee status (Paid, Partial, Fees Due) and only the everyday actions;
+complaints as two lists, in progress and finished;
+a page of extra charges the owner can stop (`/fees/charges`) and a notice when a
+month is not billed; fee reminders to many
+residents at once ([messages.md](messages.md)); usernames and passwords for
+residents ([resident-accounts.md](resident-accounts.md)); a launch checklist,
+a settings check, a backup command and `/api/health`
+([launch.md](launch.md)).
+
+**Taken off the screens, kept in the database:** ID proof, deposits, credit,
+one-off charges, discounts and consent recorded by staff. Residents agree and
+withdraw on their own page. A deposit still held for someone who has left can
+be settled from their record.
+
+**Not tested.** A hosted project, real email, SMS, a real phone's
+notifications, and the translations.

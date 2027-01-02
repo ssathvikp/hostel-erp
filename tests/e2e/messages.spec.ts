@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { feeFixtures, monthStart } from "../support/fees";
+import { daysFromToday, feeFixtures, monthStart } from "../support/fees";
 import { createUserFactory, TEST_PASSWORD } from "../support/supabase";
 import { inMain, signIn } from "./helpers";
 
-/** Messages sent by hand. WhatsApp itself is never loaded: only its links are checked. */
+/** Messages to many residents. WhatsApp itself is never loaded: only its links are checked. */
 const factory = createUserFactory();
 const { admin } = factory;
 
@@ -26,83 +26,151 @@ async function expectAccessible(page: Page) {
     .toEqual([]);
 }
 
-test("a reminder goes out one by one, and a notice to everyone", async ({ page, context }) => {
-  test.setTimeout(120_000);
+test("a pending fee message reaches those who still owe, once", async ({ page, context }) => {
+  test.setTimeout(150_000);
   await context.route(/wa\.me|whatsapp/, (route) => route.abort());
   const owner = await factory.createUser({ fullName: "Message Owner" });
   const hostel = await factory.createHostel(owner.id, { name: "Lotus PG" });
   const fees = feeFixtures(admin, () => owner);
   await fees.setRate(hostel.id, "single", 800000, monthStart(-3));
-  const people = [
+  const ids: string[] = [];
+  for (const person of [
     { full_name: "Arun Kumar", phone: "9811111111" },
     { full_name: "Meera Iyer", phone: "9822222222" },
-  ];
-  for (const person of people) {
+  ]) {
     const id = await fees.resident(hostel.id, person);
     await fees.stay(hostel.id, id, await fees.bed(hostel.id), monthStart(-1));
+    ids.push(id);
   }
   await fees.generate(hostel.id, monthStart(-1));
-  // Owes nothing: moved in this month.
-  const paid = await fees.resident(hostel.id, { full_name: "Paid Up" });
-  await fees.stay(hostel.id, paid, await fees.bed(hostel.id), monthStart(0));
+  // Owes nothing: no bill yet.
+  const free = await fees.resident(hostel.id, { full_name: "Free Now" });
+  await fees.stay(hostel.id, free, await fees.bed(hostel.id), monthStart(0));
+  const { data: token } = await owner.client.rpc("resident_link", { p_resident_id: ids[0] });
 
   await signIn(page, owner.email, TEST_PASSWORD);
   await page.goto("/messages");
   const main = inMain(page);
-  await expect(main.getByText("3 people")).toBeVisible();
-  await main.getByRole("button", { name: "Fee reminder" }).click();
-  await expect(main.getByText("2 people")).toBeVisible();
-  await expect(main.getByText(/^Hello Arun, ₹8,000 is due/)).toBeVisible();
+  await expect(main.getByRole("link", { name: /Send fee reminder.*Nobody now/ })).toBeVisible();
+  await expectAccessible(page);
+  await main.getByRole("link", { name: /Send pending fee message.*2 people/ }).click();
+  await expect(main.getByText("2 people chosen")).toBeVisible();
+  await expect(main.getByText(/^Hello Arun, ₹8,000 of your fee at Lotus PG/)).toBeVisible();
+  await expect(main.getByText("Free Now")).toHaveCount(0);
   await expectAccessible(page);
 
   // A field it cannot fill in is named, and nothing typed is lost.
   await main.getByLabel(/^Message/).fill("Hello {nmae}");
-  await main.getByRole("button", { name: "Next: how to send it" }).click();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
   await expect(main.getByText(/\{nmae\} is not something we can fill in/)).toBeVisible();
-  await expect(main.getByLabel(/^Who/)).toHaveValue("owing");
-  await main.getByLabel(/^Message/).fill("Hello {name}, {amount} is due.\n{link}");
-  await main.getByRole("button", { name: "Next: how to send it" }).click();
-
-  await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
-  await expect(
-    main.getByText("This message is personal, so it cannot go to a group"),
-  ).toBeVisible();
-  await expect(main.getByRole("link", { name: "Share to WhatsApp group" })).toHaveCount(0);
-  await expect(main.getByText("0 of 2")).toBeVisible();
+  await main.getByLabel(/^Message/).fill("Hello {name}, {amount} is pending.");
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await expect(main.getByRole("heading", { name: "Send this to 2 people?" })).toBeVisible();
+  await expect(main.getByText("1 person has not been given a link")).toBeVisible();
   await expectAccessible(page);
 
+  // Meera pays while the owner is looking at the list.
+  const invoice = await fees.invoiceFor(ids[1], monthStart(-1));
+  const paid = await owner.client.rpc("record_payment", {
+    p_invoice_id: invoice!.id,
+    p_amount: 800000,
+    p_paid_at: daysFromToday(0),
+    p_mode: "cash",
+  });
+  expect(paid.error).toBeNull();
+  // Development only writes SMS to a log, and says so.
+  await expect(main.getByText(/Test mode: written to the test log, not sent/)).toBeVisible();
+  await main.getByRole("checkbox", { name: /Also send an SMS/ }).check();
+  await main.getByRole("button", { name: "Send now" }).dblclick();
+  await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
+  const arun = main.getByRole("listitem").filter({ hasText: "Arun Kumar" });
+  const meera = main.getByRole("listitem").filter({ hasText: "Meera Iyer" });
+  await expect(arun).toContainText("On their page");
+  await expect(arun).toContainText("SMS written to the test log, not sent", { timeout: 30_000 });
+  await expect(main.getByText("SMS sent")).toHaveCount(0);
+  await expect(main.getByText(/no SMS left the app/)).toBeVisible();
+  await expect(meera).toContainText("Not sent: has paid");
+  await expect(meera.getByRole("link")).toHaveCount(0);
+  await expect(main.getByRole("link", { name: "Share to WhatsApp group" })).toHaveCount(0);
+  await expectAccessible(page);
+  const kept = await admin.from("resident_messages").select("id").eq("hostel_id", hostel.id);
+  expect(kept.data).toHaveLength(1);
+
+  // WhatsApp on top, one by one, with the link to their page.
   const open = main.getByRole("link", { name: "Open WhatsApp", exact: true });
   const url = new URL((await open.getAttribute("href"))!);
   expect(url.origin + url.pathname).toBe("https://wa.me/919811111111");
   expect(url.searchParams.get("text")).toMatch(
-    /^Hello Arun, ₹8,000 is due\.\nhttp:\/\/localhost:\d+\/home\/[0-9a-f]{48}$/,
+    /^Hello Arun, ₹8,000 is pending\.\nYour page: http:\/\/localhost:\d+\/home\/[0-9a-f]{48}$/,
   );
   const popup = page.waitForEvent("popup");
   const saved = page.waitForResponse((response) => response.request().method() === "POST");
   await open.click();
-  // The tap opened Arun's chat, not the next person's.
-  const request = await popup;
-  await request.close();
+  await (await popup).close();
   await saved;
-  await expect(main.getByText("1 of 2")).toBeVisible();
-  await expect(open).toHaveAttribute("href", /919822222222/);
-
   await page.reload();
-  await expect(main.getByText("1 of 2")).toBeVisible();
-  await expect(main.getByText("✓ Opened by Message Owner")).toBeVisible();
-  await main.getByRole("button", { name: "Skip Meera Iyer" }).click();
-  await expect(main.getByText("That is everyone.")).toBeVisible();
+  await expect(arun).toContainText("✓ Opened in WhatsApp by Message Owner");
+
+  // Nobody is reminded twice in a day by accident.
+  await page.goto("/messages?send=fee_pending");
+  await expect(main.getByText("1 person already got a fee message today")).toBeVisible();
+  await expect(main.getByText("0 people chosen")).toBeVisible();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await expect(main.getByText("Choose at least one person")).toBeVisible();
+
+  // The inbox is for conversations: a message to many is not one.
+  await page.goto("/inbox?show=all");
+  await expect(main.getByText("No messages yet")).toBeVisible();
+
+  await page.goto(`/home/${token}?view=messages`);
+  await expect(page.getByText("Hello Arun, ₹8,000 is pending.")).toBeVisible();
+});
+
+test("one message goes to chosen residents, and a notice to everyone", async ({ page }) => {
+  test.setTimeout(120_000);
+  const owner = await factory.createUser();
+  const hostel = await factory.createHostel(owner.id, { name: "Lily PG" });
+  const fees = feeFixtures(admin, () => owner);
+  for (const full_name of ["Kiran Das", "Lata Sen"]) {
+    const id = await fees.resident(hostel.id, { full_name });
+    await fees.stay(hostel.id, id, await fees.bed(hostel.id), monthStart(0));
+  }
+  await signIn(page, owner.email, TEST_PASSWORD);
+  await page.goto("/messages");
+  const main = inMain(page);
+  await main.getByLabel(/^Message/).fill("Please come to the office.");
+  await main.getByLabel(/^Who/).selectOption("chosen");
+  await expect(main.getByText("0 people chosen")).toBeVisible();
+  await main.getByRole("checkbox", { name: /Lata Sen/ }).check();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await expect(main.getByRole("heading", { name: "Send this to 1 person?" })).toBeVisible();
+  await expect(main.getByText("Kiran Das")).toHaveCount(0);
+  await main.getByRole("button", { name: "Send now" }).click();
+  await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
+  await expect(main.getByRole("heading", { name: "Please come to the office." })).toBeVisible();
+  await expect(main.getByText("On their page, no link given yet")).toBeVisible();
+  await expect(main.getByText("Kiran Das")).toHaveCount(0);
+
+  // The same words again so soon need a second yes.
+  await page.goto("/messages");
+  await main.getByLabel(/^Message/).fill("Please come to the office.");
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await main.getByRole("button", { name: "Send now" }).click();
+  await expect(main.getByText("You sent this same message a few minutes ago.")).toBeVisible();
+  await main.getByRole("button", { name: "Send it again" }).click();
+  await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
 
   // The same text for everyone can go to a group and the notice board.
   await page.goto("/messages");
   await main.getByRole("button", { name: "Water or power cut" }).click();
-  await main.getByRole("button", { name: "Next: how to send it" }).click();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await main.getByRole("button", { name: "Send now" }).click();
   await expect(main.getByRole("link", { name: "Share to WhatsApp group" })).toHaveAttribute(
     "href",
-    /^https:\/\/wa\.me\/\?text=Lotus%20PG%3A%20there%20will%20be%20no%20water/,
+    /^https:\/\/wa\.me\/\?text=Lily%20PG%3A%20there%20will%20be%20no%20water/,
   );
   await main.getByRole("link", { name: "Post on the notice board" }).click();
-  await expect(main.getByLabel(/^Message/)).toHaveValue(/^Lotus PG: there will be no water/);
+  await expect(main.getByLabel(/^Message/)).toHaveValue(/^Lily PG: there will be no water/);
   await main.getByRole("button", { name: "Post to residents" }).click();
   await expect(main.getByText("Posted. Residents see it")).toBeVisible();
 });

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import {
   buttonClass,
   EmptyState,
+  FilterTabs,
   focusRing,
   pageNumber,
   Pager,
@@ -65,7 +66,7 @@ function EnquiryItem({ row, hostel, today }: { row: Enquiry; hostel: string; tod
           <p className="text-sm text-slate-700">{wants(row)}</p>
         </div>
         {!row.outcome && (
-          <p className={cn("text-sm", due ? "font-medium text-red-700" : "text-slate-600")}>
+          <p className={cn("text-sm", due ? "font-semibold text-slate-900" : "text-slate-600")}>
             {callDay(row.followUpOn, today)}
           </p>
         )}
@@ -178,7 +179,7 @@ export default async function EnquiriesPage({
           `: ${freeTypes.map((type) => `${free[type]} in ${SHARING_TYPE_LABELS[type].toLowerCase()}`).join(", ")} sharing.`}
         {lastOpening &&
           ` ${beds(opening.length)} more ${opening.length === 1 ? "opens" : "open"} by ${formatDay(lastOpening.leaveOn)}.`}{" "}
-        <Link href="/occupancy" className="font-medium text-brand-700 underline">
+        <Link href="/occupancy" className="tap font-medium text-brand-700 underline">
           See the beds
         </Link>
       </p>
@@ -195,25 +196,13 @@ export default async function EnquiriesPage({
           </PhoneCollapse>
         </div>
         <div className="mt-6 min-w-0 space-y-4 lg:col-start-1 lg:row-start-1 lg:mt-0">
-          <nav aria-label="Filter enquiries" className="flex gap-4 text-sm font-medium">
-            {[
+          <FilterTabs
+            label="Filter enquiries"
+            items={[
               { href: "/enquiries", label: "To call", active: !closed },
               { href: "/enquiries?show=closed", label: "Closed", active: closed },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded md:min-h-0",
-                  focusRing,
-                  item.active ? "text-slate-900 underline" : "text-brand-700 hover:underline",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+            ]}
+          />
 
           {closed && (
             <p className="text-sm text-slate-600">

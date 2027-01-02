@@ -3,19 +3,18 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { Alert, Button, Input } from "@/components/ui";
-import { addDays } from "@/lib/days";
+import { Button } from "@/components/ui";
 import { todayIst } from "@/lib/validation";
 import { initialFormState } from "@/lib/validation/result";
 
-import { cancelLeaving, confirmLeaving, setLeaving } from "../actions";
+import { cancelLeaving, confirmLeaving } from "../actions";
 import type { LeavingNotice } from "../queries";
 
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 const formatDay = (value: string) => day.format(new Date(value));
 
 /** Agrees to the day the resident gave. Shows nothing once it is confirmed. */
-export function ConfirmLeaving({ notice }: { notice: LeavingNotice }) {
+function ConfirmLeaving({ notice }: { notice: LeavingNotice }) {
   const [state, action, pending] = useActionState(confirmLeaving, initialFormState);
   if (notice.confirmed) return null;
   return (
@@ -38,65 +37,27 @@ export function ConfirmLeaving({ notice }: { notice: LeavingNotice }) {
   );
 }
 
-/** On a resident's record: when they leave, and setting or changing the day. */
-export function LeavingPanel({
-  resident,
-  notice,
-}: {
-  resident: { id: string; name: string };
-  notice: LeavingNotice | undefined;
-}) {
-  const [state, action, pending] = useActionState(setLeaving, initialFormState);
-  const [cancelled, cancel, cancelling] = useActionState(cancelLeaving, initialFormState);
-  const today = todayIst();
+/** They changed their mind. Once a day is confirmed, only the office can undo it. */
+function StayingAfterAll({ notice }: { notice: LeavingNotice }) {
+  const [state, action, pending] = useActionState(cancelLeaving, initialFormState);
   return (
-    <div className="space-y-3">
-      {notice && (
-        <div className="space-y-3 border-l-[3px] border-amber-400 pl-3 text-sm text-slate-800">
-          <p>
-            {notice.confirmed
-              ? `Leaving on ${formatDay(notice.leaveOn)}. Vacate the bed that day.`
-              : `${resident.name} says they are leaving on ${formatDay(notice.leaveOn)}. Confirm it to put them on notice.`}
-          </p>
-          {notice.note && (
-            <p className="break-words whitespace-pre-line text-slate-600">“{notice.note}”</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <ConfirmLeaving notice={notice} />
-            <form action={cancel}>
-              <input type="hidden" name="resident_id" value={resident.id} />
-              <Button type="submit" size="sm" variant="secondary" loading={cancelling}>
-                They are staying
-              </Button>
-            </form>
-          </div>
-        </div>
-      )}
-      {cancelled.formError && <Alert tone="error">{cancelled.formError}</Alert>}
-      <form
-        key={`${notice?.id}:${state.id}`}
-        action={action}
-        noValidate
-        className="flex flex-wrap items-end gap-2"
+    <form action={action}>
+      <input type="hidden" name="resident_id" value={notice.residentId} />
+      <Button
+        type="submit"
+        size="sm"
+        variant="secondary"
+        loading={pending}
+        aria-label={`${notice.residentName} is staying`}
       >
-        <input type="hidden" name="resident_id" value={resident.id} />
-        <Input
-          id="leave_on"
-          name="leave_on"
-          type="date"
-          label={notice ? "Change the day" : "Day they move out"}
-          min={today}
-          max={addDays(today, 365)}
-          required
-          defaultValue={state.values?.leave_on ?? notice?.leaveOn ?? ""}
-          error={state.fieldErrors.leave_on?.[0]}
-        />
-        <Button type="submit" variant="secondary" loading={pending}>
-          {notice ? "Save the day" : "Record leaving day"}
-        </Button>
-      </form>
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
-    </div>
+        They are staying
+      </Button>
+      {state.formError && (
+        <p role="alert" className="mt-1 text-sm text-red-700">
+          {state.formError}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -124,15 +85,23 @@ export function LeavingList({
                 {notice.residentName}
               </Link>
             </p>
-            <p className={notice.leaveOn <= today ? "text-red-700" : "text-slate-600"}>
+            <p
+              className={notice.leaveOn <= today ? "font-medium text-slate-900" : "text-slate-600"}
+            >
               {notice.leaveOn < today
                 ? `Was leaving on ${formatDay(notice.leaveOn)}. Vacate the bed if they have gone.`
                 : notice.leaveOn === today
                   ? "Leaving today"
                   : `Leaving on ${formatDay(notice.leaveOn)}`}
             </p>
+            {notice.note && (
+              <p className="break-words whitespace-pre-line text-slate-600">“{notice.note}”</p>
+            )}
           </div>
-          <ConfirmLeaving notice={notice} />
+          <div className="flex flex-wrap items-start gap-2">
+            <ConfirmLeaving notice={notice} />
+            <StayingAfterAll notice={notice} />
+          </div>
         </li>
       ))}
     </ul>

@@ -54,20 +54,11 @@ export default async function ElectricityPage({
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <Link
-          href="/fees"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All fees
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title="Electricity"
-            description="Each room's sub-meter, split between its residents by the nights they stayed."
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/settings/fees", label: "Fee settings" }}
+        title="Electricity"
+        description="Each room's sub-meter, split between its residents by the nights they stayed."
+      />
 
       {isOwner && (
         <section aria-labelledby="rate-heading" className="panel p-5 sm:p-6">
@@ -90,7 +81,7 @@ export default async function ElectricityPage({
       ) : (
         <section aria-labelledby="readings-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="readings-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="readings-heading" className="text-lg font-semibold text-slate-900">
               Readings for {monthLabel}{" "}
               <span className="font-normal text-slate-500">at {formatPaise(unitRate)} a unit</span>
             </h2>
@@ -99,21 +90,21 @@ export default async function ElectricityPage({
                 href={`/fees/electricity?month=${previous.slice(0, 7)}`}
                 className={buttonClass({ variant: "secondary", size: "sm" })}
               >
-                ← {formatMonth(previous, { short: true })}
+                Month before
               </Link>
               {hasNext && (
                 <Link
                   href={`/fees/electricity?month=${next.slice(0, 7)}`}
                   className={buttonClass({ variant: "secondary", size: "sm" })}
                 >
-                  {formatMonth(next, { short: true })} →
+                  Month after
                 </Link>
               )}
             </nav>
           </div>
 
           {missing.length > 0 && (
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p className="rounded-md border border-slate-900 bg-white px-4 py-3 text-sm text-slate-900">
               {missing.length === 1 ? "Room" : "Rooms"}{" "}
               {missing.map((room) => room.roomNumber).join(", ")} had residents in {monthLabel} but
               no reading. Record {missing.length === 1 ? "it" : "them"} before generating next

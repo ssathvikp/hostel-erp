@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { AllocationEventAction } from "@/features/allocations/options";
+import { getResidentFeeStatuses } from "@/features/fees/queries";
+import { addDays, isoWeekday } from "@/lib/days";
 import { fetchAllPages } from "@/lib/pagination";
 import type { createClient } from "@/lib/supabase/server";
 import type { PaymentMode } from "@/types";
@@ -17,15 +19,8 @@ export interface DashboardMoney {
   /** Live payments received in the range. */
   collected: number;
   payments: number;
-  /** Issued invoices for billing months starting in the range. */
-  billed: number;
-  invoices: number;
-  /** Still owed today, whatever the range; matches the fee list. */
+  /** Still owed today, whatever the range; matches the Fees page. */
   outstanding: number;
-  overdue: number;
-  overdueResidents: number;
-  /** Refundable deposits held now; never part of collected. */
-  depositsHeld: number;
 }
 
 export async function getDashboardMoney(
@@ -43,12 +38,65 @@ export async function getDashboardMoney(
   return {
     collected: row?.collected ?? 0,
     payments: row?.payments ?? 0,
-    billed: row?.billed ?? 0,
-    invoices: row?.invoices ?? 0,
     outstanding: row?.outstanding ?? 0,
-    overdue: row?.overdue ?? 0,
-    overdueResidents: row?.overdue_residents ?? 0,
-    depositsHeld: row?.deposits_held ?? 0,
+  };
+}
+
+export interface PartPaid {
+  bills: number;
+  /** What is left on those bills, in paise. Part of `outstanding`, never on top of it. */
+  left: number;
+}
+
+/** Bills with some money in and some still to come: "Partial pending" on the Fees page. */
+export async function getPartPaid(supabase: Supabase, hostelId: string): Promise<PartPaid> {
+  const rows = await fetchAllPages((from, to) =>
+    supabase
+      .from("invoice_balances")
+      .select("id, balance")
+      .eq("hostel_id", hostelId)
+      .eq("status", "issued")
+      .gt("paid", 0)
+      .gt("balance", 0)
+      .order("id")
+      .range(from, to),
+  );
+  return { bills: rows.length, left: rows.reduce((sum, row) => sum + (row.balance ?? 0), 0) };
+}
+
+// ---------------------------------------------------------------------------
+// Complaints this week
+// ---------------------------------------------------------------------------
+
+export interface WeeklyComplaints {
+  /** Since Monday, India time. */
+  raised: number;
+  finished: number;
+  /** Not finished yet, whenever they were raised; matches the Complaints page. */
+  inProgress: number;
+}
+
+export async function getWeeklyComplaints(
+  supabase: Supabase,
+  hostelId: string,
+  today: string,
+): Promise<WeeklyComplaints> {
+  const monday = `${addDays(today, 1 - isoWeekday(today))}T00:00:00+05:30`;
+  const complaints = () =>
+    supabase
+      .from("complaints")
+      .select("id", { count: "exact", head: true })
+      .eq("hostel_id", hostelId);
+  const [raised, finished, inProgress] = await Promise.all([
+    complaints().gte("created_at", monday),
+    complaints().in("status", ["resolved", "closed"]).gte("resolved_at", monday),
+    complaints().not("status", "in", "(resolved,closed)"),
+  ]);
+  for (const result of [raised, finished, inProgress]) if (result.error) throw result.error;
+  return {
+    raised: raised.count ?? 0,
+    finished: finished.count ?? 0,
+    inProgress: inProgress.count ?? 0,
   };
 }
 
@@ -106,6 +154,8 @@ export type ActivityItem =
       at: string;
       amount: number;
       mode: PaymentMode;
+      /** A cheque the bank has not cleared: not money received yet. */
+      uncleared: boolean;
       invoiceId: string;
       residentId: string;
       residentName: string;
@@ -129,7 +179,7 @@ export async function getRecentActivity(
     supabase
       .from("payments")
       .select(
-        "id, amount, mode, created_at, invoice_id, invoices!payments_invoice_fkey(resident_id, residents!invoices_resident_fkey(full_name))",
+        "id, amount, mode, cleared_on, created_at, invoice_id, invoices!payments_invoice_fkey(resident_id, residents!invoices_resident_fkey(full_name))",
       )
       .eq("hostel_id", hostelId)
       .is("voided_at", null)
@@ -155,6 +205,7 @@ export async function getRecentActivity(
       at: payment.created_at,
       amount: payment.amount,
       mode: payment.mode as PaymentMode,
+      uncleared: payment.mode === "cheque" && payment.cleared_on === null,
       invoiceId: payment.invoice_id,
       residentId: payment.invoices?.resident_id ?? "",
       residentName: payment.invoices?.residents?.full_name ?? "",
@@ -164,62 +215,66 @@ export async function getRecentActivity(
 }
 
 // ---------------------------------------------------------------------------
-// Overdue residents (E8-T3)
+// Who still has to pay (E8-T3)
 // ---------------------------------------------------------------------------
 
-export interface OverdueResident {
+export interface PendingResident {
   residentId: string;
   name: string;
   phone: string;
-  overdue: number;
-  oldestDueDate: string;
+  pending: number;
+  /** Some money is in on a bill that is not fully paid. */
+  partPaid: boolean;
+  /** The oldest due date that has passed; null when nothing is late yet. */
+  lateSince: string | null;
 }
 
-/** Residents with overdue money, largest amount first, and how many there are in all. */
-export async function getOverdueResidentIds(
+/** What each resident who has ever been billed still owes, in paise; 0 once all is paid. */
+export async function getOwedByResident(
   supabase: Supabase,
   hostelId: string,
-): Promise<Set<string>> {
+): Promise<Map<string, number>> {
   const rows = await fetchAllPages((from, to) =>
     supabase
       .from("resident_balances")
-      .select("resident_id")
+      .select("resident_id, outstanding")
       .eq("hostel_id", hostelId)
-      .gt("overdue", 0)
       .order("resident_id")
       .range(from, to),
   );
-  return new Set(rows.map((row) => row.resident_id!));
+  return new Map(rows.map((row) => [row.resident_id!, row.outstanding ?? 0]));
 }
 
-export async function getOverdueResidents(
+/** Residents who still owe money, longest late first, and how many there are in all. */
+export async function getPendingResidents(
   supabase: Supabase,
   hostelId: string,
   limit = 8,
-): Promise<{ residents: OverdueResident[]; total: number }> {
+): Promise<{ residents: PendingResident[]; total: number }> {
   const {
     data: balances,
     count,
     error,
   } = await supabase
     .from("resident_balances")
-    .select("resident_id, overdue, oldest_overdue_due_date", { count: "exact" })
+    .select("resident_id, outstanding, oldest_overdue_due_date", { count: "exact" })
     .eq("hostel_id", hostelId)
-    .gt("overdue", 0)
-    .order("overdue", { ascending: false })
-    .order("oldest_overdue_due_date")
+    .gt("outstanding", 0)
+    .order("oldest_overdue_due_date", { nullsFirst: false })
+    .order("outstanding", { ascending: false })
     .limit(limit);
   if (error) throw error;
   if (!balances?.length) return { residents: [], total: 0 };
 
-  const { data: residents, error: residentsError } = await supabase
-    .from("residents")
-    .select("id, full_name, phone")
-    .eq("hostel_id", hostelId)
-    .in(
-      "id",
-      balances.map((row) => row.resident_id!),
-    );
+  const ids = balances.map((row) => row.resident_id!);
+  const [{ data: residents, error: residentsError }, statuses] = await Promise.all([
+    supabase
+      .from("residents")
+      .select("id, full_name, phone")
+      .eq("hostel_id", hostelId)
+      .in("id", ids),
+    getResidentFeeStatuses(supabase, hostelId, ids),
+  ]);
   if (residentsError) throw residentsError;
   const byId = new Map((residents ?? []).map((resident) => [resident.id, resident]));
 
@@ -228,8 +283,9 @@ export async function getOverdueResidents(
       residentId: row.resident_id!,
       name: byId.get(row.resident_id!)?.full_name ?? "",
       phone: byId.get(row.resident_id!)?.phone ?? "",
-      overdue: row.overdue ?? 0,
-      oldestDueDate: row.oldest_overdue_due_date!,
+      pending: row.outstanding ?? 0,
+      partPaid: statuses.get(row.resident_id!) === "partial",
+      lateSince: row.oldest_overdue_due_date,
     })),
     total: count ?? balances.length,
   };

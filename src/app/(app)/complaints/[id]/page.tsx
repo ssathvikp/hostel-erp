@@ -12,16 +12,13 @@ import {
   JobLinkPanel,
   PayoutDialog,
   PriorityForm,
-  StatusButtons,
   UploadForm,
 } from "@/features/complaints/components/ComplaintActions";
-import {
-  ComplaintStatusBadge,
-  PriorityBadge,
-  TargetBadge,
-} from "@/features/complaints/components/ComplaintTable";
+import { FinishButton } from "@/features/complaints/components/ComplaintCards";
 import { ComplaintTimeline } from "@/features/complaints/components/ComplaintTimeline";
 import {
+  isConfirmed,
+  isFinished,
   PAYOUT_MODE_LABELS,
   TRADE_LABELS,
   WORKER_KIND_LABELS,
@@ -46,7 +43,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   const id = `${title.toLowerCase().replace(/\W+/g, "-")}-heading`;
   return (
     <section aria-labelledby={id} className="space-y-3 panel p-4 sm:p-5">
-      <h2 id={id} className="text-sm font-semibold text-slate-900">
+      <h2 id={id} className="text-base font-semibold text-slate-900">
         {title}
       </h2>
       {children}
@@ -64,8 +61,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * One complaint (E15-T2): what and where, its worker and job link, targets,
- * photos, costs and the full history, with the actions each role may take.
+ * One complaint (E15-T2): what and where, whether it is finished, its worker
+ * and job link, photos, costs, comments and history.
  */
 export default async function ComplaintPage({
   params,
@@ -104,7 +101,11 @@ export default async function ComplaintPage({
   if (!complaint) notFound();
 
   const isOwner = user.role === "owner";
-  const finished = complaint.status === "resolved" || complaint.status === "closed";
+  const finished = isFinished(complaint);
+  const confirmed = isConfirmed({
+    ...complaint,
+    confirmedAt: residentView?.resident_confirmed_at,
+  });
   const worker = workers.find((w) => w.id === complaint.workerId) ?? null;
   const workerOptions = workers
     .filter((w) => w.active || w.id === complaint.workerId)
@@ -118,37 +119,34 @@ export default async function ComplaintPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href="/complaints"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All complaints
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={`#${complaint.number} ${complaint.title}`}
-            description={
-              <>
-                {complaint.categoryName} · {complaint.where}
-                {complaint.kind === "scheduled" && " · Preventive maintenance"}
-              </>
-            }
+        <PageHeader
+          back={{ href: "/complaints", label: "All complaints" }}
+          title={`#${complaint.number} ${complaint.title}`}
+          description={
+            <>
+              {complaint.categoryName} · {complaint.where}
+              {complaint.kind === "scheduled" && " · Preventive maintenance"}
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge tone={finished ? "neutral" : "info"}>
+            {finished ? "Finished" : "In progress"}
+          </Badge>
+          {!finished && complaint.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
+          <FinishButton
+            key={complaint.status}
+            id={complaint.id}
+            title={complaint.title}
+            finished={finished}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ComplaintStatusBadge status={complaint.status} />
-          <PriorityBadge priority={complaint.priority} />
-          <TargetBadge state={complaint.targetState} />
-          {complaint.needsWorker && !complaint.workerId && (
-            <Badge tone="danger">Needs a worker</Badge>
-          )}
         </div>
         {raised && (
           <Alert tone="success" className="mt-4">
             Complaint raised.{" "}
             {complaint.workerName
               ? `It went to ${complaint.workerName}.`
-              : "Nobody was available for it, so assign a worker below."}
+              : "Nobody was free for it, so choose a worker below."}
           </Alert>
         )}
         {complaint.status === "on_hold" && complaint.holdReason && (
@@ -176,7 +174,7 @@ export default async function ComplaintPage({
                   </span>
                 )}
               </Fact>
-              {residentView?.resident_confirmed_at && (
+              {confirmed && residentView?.resident_confirmed_at && (
                 <Fact label="Resident confirmed the fix">
                   {at.format(new Date(residentView.resident_confirmed_at))}
                   {residentView.resident_rating && (
@@ -191,25 +189,14 @@ export default async function ComplaintPage({
                   )}
                 </Fact>
               )}
-              <Fact label="Respond by">
-                {complaint.respondedAt ? (
-                  <>Responded {at.format(new Date(complaint.respondedAt))}</>
-                ) : (
-                  at.format(new Date(complaint.respondDue))
-                )}
-              </Fact>
-              <Fact label="Fix by">
-                {complaint.resolvedAt ? (
-                  <>Fixed {at.format(new Date(complaint.resolvedAt))}</>
-                ) : (
-                  at.format(new Date(complaint.resolveDue))
-                )}
-              </Fact>
+              {complaint.resolvedAt && finished && (
+                <Fact label="Finished">{at.format(new Date(complaint.resolvedAt))}</Fact>
+              )}
               {complaint.roomId && (
                 <Fact label="Room">
                   <Link
                     href={`/rooms/${complaint.roomId}`}
-                    className="font-medium text-brand-700 hover:underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline md:min-h-0"
                   >
                     Room {complaint.roomNumber}
                   </Link>
@@ -220,14 +207,13 @@ export default async function ComplaintPage({
                 <Fact label="Reported by">
                   <Link
                     href={`/residents/${complaint.residentId}`}
-                    className="font-medium text-brand-700 hover:underline"
+                    className="wrap-anywhere inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline md:min-h-0"
                   >
                     {complaint.residentName}
                   </Link>
                 </Fact>
               )}
             </dl>
-            <StatusButtons id={complaint.id} status={complaint.status} />
           </Card>
 
           <Card title="Photos and videos">
@@ -267,9 +253,9 @@ export default async function ComplaintPage({
             {!finished && <UploadForm id={complaint.id} />}
           </Card>
 
-          <Card title="History">
-            <ComplaintTimeline events={complaint.events} />
+          <Card title="Comments and history">
             <CommentForm id={complaint.id} />
+            <ComplaintTimeline events={complaint.events} />
           </Card>
         </div>
 
@@ -300,42 +286,33 @@ export default async function ComplaintPage({
             />
             {workers.length === 0 && isOwner && (
               <p className="text-sm text-slate-600">
-                <Link href="/settings/workers" className="text-brand-700 hover:underline">
+                <Link href="/settings/workers" className="tap text-brand-700 hover:underline">
                   Add your electrician, plumber and other workers
                 </Link>{" "}
                 so complaints reach them on their own.
               </p>
             )}
-          </Card>
-
-          {isOwner && worker?.kind === "vendor" && !finished && (
-            <Card title="Job link">
-              {complaint.jobLink && (
-                <p className="text-xs text-slate-500">
-                  Shared {at.format(new Date(complaint.jobLink.createdAt))}
-                  {complaint.jobLink.acceptedAt
-                    ? ` · accepted ${at.format(new Date(complaint.jobLink.acceptedAt))}`
-                    : complaint.jobLink.lastSeenAt
-                      ? ` · opened ${at.format(new Date(complaint.jobLink.lastSeenAt))}`
-                      : " · not opened yet"}
-                </p>
-              )}
-              <JobLinkPanel
-                id={complaint.id}
-                workerName={worker.name}
-                workerPhone={worker.phone}
-                hasLink={Boolean(complaint.jobLink)}
-              />
-            </Card>
-          )}
-
-          <Card title="Priority">
-            <PriorityForm
-              id={complaint.id}
-              priority={complaint.priority}
-              shareResidentPhone={complaint.shareResidentPhone}
-              hasResident={Boolean(complaint.residentId)}
-            />
+            {isOwner && worker?.kind === "vendor" && !finished && (
+              <div className="space-y-2 border-t border-slate-200 pt-3">
+                <h3 className="text-sm font-medium text-slate-900">Job link</h3>
+                {complaint.jobLink && (
+                  <p className="text-xs text-slate-500">
+                    Shared {at.format(new Date(complaint.jobLink.createdAt))}
+                    {complaint.jobLink.acceptedAt
+                      ? ` · accepted ${at.format(new Date(complaint.jobLink.acceptedAt))}`
+                      : complaint.jobLink.lastSeenAt
+                        ? ` · opened ${at.format(new Date(complaint.jobLink.lastSeenAt))}`
+                        : " · not opened yet"}
+                  </p>
+                )}
+                <JobLinkPanel
+                  id={complaint.id}
+                  workerName={worker.name}
+                  workerPhone={worker.phone}
+                  hasLink={Boolean(complaint.jobLink)}
+                />
+              </div>
+            )}
           </Card>
 
           <Card title="Costs">
@@ -382,6 +359,22 @@ export default async function ComplaintPage({
               </div>
             )}
           </Card>
+
+          {!finished && (
+            <details className="panel px-4 sm:px-5">
+              <summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-slate-900">
+                More options
+              </summary>
+              <div className="pb-4">
+                <PriorityForm
+                  id={complaint.id}
+                  priority={complaint.priority}
+                  shareResidentPhone={complaint.shareResidentPhone}
+                  hasResident={Boolean(complaint.residentId)}
+                />
+              </div>
+            </details>
+          )}
         </div>
       </div>
     </div>

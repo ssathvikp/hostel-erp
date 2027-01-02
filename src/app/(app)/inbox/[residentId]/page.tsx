@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, FilterTabs } from "@/components/ui";
 import {
   FinishForm,
   KeepFresh,
@@ -58,6 +58,7 @@ export default async function ConversationPage({
         <MarkRead threadId={threadId} latest={messages.at(-1)?.id ?? ""} />
       )}
       <PageHeader
+        back={{ href: "/inbox", label: "Inbox" }}
         title={name}
         description={
           resident.data.room_number
@@ -71,21 +72,21 @@ export default async function ConversationPage({
         }
       />
       {isOwner && (
-        <nav aria-label="Who reads this" className="flex gap-2">
-          {[
-            { label: "Office", on: audience === "office", to: "office" },
-            { label: "Only you", on: audience === "owner", to: "owner" },
-          ].map((tab) => (
-            <Link
-              key={tab.to}
-              href={`/inbox/${residentId}?with=${tab.to}`}
-              aria-current={tab.on ? "page" : undefined}
-              className={buttonClass({ variant: tab.on ? "primary" : "secondary", size: "sm" })}
-            >
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
+        <FilterTabs
+          label="Who reads this"
+          items={[
+            {
+              label: "Office",
+              active: audience === "office",
+              href: `/inbox/${residentId}?with=office`,
+            },
+            {
+              label: "Only you",
+              active: audience === "owner",
+              href: `/inbox/${residentId}?with=owner`,
+            },
+          ]}
+        />
       )}
       <p className="text-sm text-slate-600">
         {audience === "owner"

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Alert, Badge, buttonClass, focusRing } from "@/components/ui";
+import { Alert, BackLink, Badge, buttonClass, focusRing } from "@/components/ui";
 import {
   HomeSendForm,
   KeepFresh,
@@ -15,11 +15,21 @@ import { LeavingForm, StayingForm } from "@/features/leaving/components/HomeLeav
 import { MEAL_LABELS } from "@/features/mess/options";
 import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
+import {
+  PasswordForm,
+  SignOutButton,
+} from "@/features/resident-accounts/components/ResidentSignInForms";
+import {
+  getHomeAccount,
+  signedInHome,
+  type HomeAccount,
+} from "@/features/resident-accounts/session";
 import { ResidentComplaintList } from "@/features/resident-complaints/components/ResidentComplaintList";
 import {
   ConsentForm,
   HomeComplaintForm,
   SkipMealForm,
+  WithdrawConsentForm,
 } from "@/features/resident-home/components/HomeForms";
 import {
   getResidentHome,
@@ -48,12 +58,15 @@ export async function generateMetadata({
 }: {
   params: Promise<{ token: string }>;
 }): Promise<Metadata> {
+  const { token } = await params;
+  const signedIn = (await signedInHome()) === `/home/${token}`;
   return {
     title: "Your hostel",
     // The URL is the resident's key: keep it out of search engines and referrers.
     robots: { index: false, follow: false },
     referrer: "no-referrer",
-    manifest: `/home/${(await params).token}/manifest.webmanifest`,
+    // Signed in, the address lasts only as long as the sign-in does.
+    manifest: signedIn ? "/resident/manifest.webmanifest" : `/home/${token}/manifest.webmanifest`,
     appleWebApp: { capable: true, title: "My hostel" },
   };
 }
@@ -67,7 +80,16 @@ interface Words {
   language: Language;
 }
 
-const VIEWS = ["home", "rent", "menu", "notices", "complaints", "messages", "leaving"] as const;
+const VIEWS = [
+  "home",
+  "rent",
+  "menu",
+  "notices",
+  "complaints",
+  "messages",
+  "leaving",
+  "account",
+] as const;
 type View = (typeof VIEWS)[number];
 
 const isView = (value: unknown): value is View => VIEWS.includes(value as View);
@@ -75,7 +97,7 @@ const isView = (value: unknown): value is View => VIEWS.includes(value as View);
 /** Links sent before questions became messages. */
 const RENAMED: Record<string, View> = { questions: "messages" };
 
-/** The painted top of the page, then the page itself on whitewash. */
+/** The dark top of the page, then the page itself on light grey. */
 function Shell({
   header,
   language = "en",
@@ -88,7 +110,7 @@ function Shell({
   return (
     <div lang={language} className="min-h-dvh bg-slate-50">
       {header && (
-        <header className="dado bg-brand-800 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 text-white">
+        <header className="border-b border-brand-900 bg-brand-800 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 text-white">
           <div className="mx-auto max-w-md">{header}</div>
         </header>
       )}
@@ -192,7 +214,10 @@ async function Messages({
           {t(
             "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.",
           )}{" "}
-          <a href="tel:112" className="font-semibold text-red-700 underline">
+          <a
+            href="tel:112"
+            className="flex min-h-11 w-fit items-center font-semibold text-red-700 underline"
+          >
             {t("Call 112")}
           </a>
         </p>
@@ -335,13 +360,108 @@ function Leaving({
   );
 }
 
+/** Their username, and the password that goes with it. */
+function Account({
+  account,
+  token,
+  changed,
+  words: { t, dates },
+}: {
+  account: HomeAccount;
+  token: string;
+  changed: boolean;
+  words: Words;
+}) {
+  const signedIn = account.via === "session";
+  return (
+    <>
+      {changed && (
+        <Alert tone="success">{t("Password changed. Other phones were signed out.")}</Alert>
+      )}
+      <Panel title={t("Your username")}>
+        <p className="font-mono text-lg break-all text-slate-900">{account.username}</p>
+        <p className="text-sm text-slate-600">
+          {t("Use it with your password to open this page from any phone.")}
+        </p>
+        <p className="text-sm text-slate-600">
+          {account.password_set_at
+            ? t("Password last changed {date}", { date: dates.time(account.password_set_at) })
+            : t("You have not chosen a password yet.")}
+        </p>
+      </Panel>
+      <Panel title={t(account.password_set_at ? "Change your password" : "Choose a password")}>
+        <PasswordForm token={token} username={account.username ?? ""} askCurrent={signedIn} />
+        {signedIn && (
+          <p className="text-sm text-slate-600">
+            {t("Forgot it? Ask the hostel office for a new set-up link.")}
+          </p>
+        )}
+      </Panel>
+      {signedIn && <SignOutButton />}
+    </>
+  );
+}
+
+/** Agreeing to the privacy notice, what was agreed to, and taking it back. */
+function PersonalData({
+  home,
+  account,
+  token,
+  words: { t, dates },
+}: {
+  home: ResidentHome;
+  account: HomeAccount | null;
+  token: string;
+  words: Words;
+}) {
+  const consent = account?.consent;
+  const withdrawn = !consent && account?.consent_withdrawn_at;
+  return (
+    <Panel title={t("Your personal data")}>
+      {consent?.version !== RESIDENT_NOTICE_VERSION && (
+        <p className="text-sm text-slate-600">
+          {t(
+            "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.",
+            { hostel: home.hostel_name },
+          )}
+        </p>
+      )}
+      {consent && (
+        <p className="text-sm text-slate-600">
+          {t("You agreed on {date} to the privacy notice of {version}.", {
+            date: dates.postedOn(consent.given_at),
+            version: /^\d{4}-\d\d-\d\d$/.test(consent.version)
+              ? dates.day(consent.version)
+              : consent.version,
+          })}
+        </p>
+      )}
+      {withdrawn && (
+        <p role="status" className="text-sm text-slate-800">
+          {t("You withdrew your consent on {date}.", { date: dates.postedOn(withdrawn) })}
+        </p>
+      )}
+      <Link
+        href="/legal/residents"
+        className="inline-flex min-h-11 items-center text-sm text-brand-700 underline"
+      >
+        {t("Privacy notice for residents (in English)")}
+      </Link>
+      {consent?.version !== RESIDENT_NOTICE_VERSION && <ConsentForm token={token} />}
+      {consent && <WithdrawConsentForm token={token} />}
+    </Panel>
+  );
+}
+
 function MainMenu({
   home,
+  account,
   base,
   token,
   words,
 }: {
   home: ResidentHome;
+  account: HomeAccount | null;
   base: string;
   token: string;
   words: Words;
@@ -389,8 +509,16 @@ function MainMenu({
           : t("Waiting for the hostel to confirm"),
     },
   ];
+  if (account?.username) {
+    items.push({
+      view: "account",
+      label: t("Username and password"),
+      detail: account.password_set_at ? account.username : t("You have not chosen a password yet."),
+    });
+  }
   const pinned = home.notices.filter((notice) => notice.pinned);
   const publicKey = pushPublicKey();
+  const agreed = account?.consent?.version === RESIDENT_NOTICE_VERSION;
 
   return (
     <>
@@ -432,21 +560,10 @@ function MainMenu({
         />
       )}
       <LanguagePicker />
-      {home.consent_version !== RESIDENT_NOTICE_VERSION && (
-        <Panel title={t("Your personal data")}>
-          <p className="text-sm text-slate-600">
-            {t(
-              "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.",
-              { hostel: home.hostel_name },
-            )}
-          </p>
-          <Link href="/legal/residents" className="block text-sm text-brand-700 underline">
-            {t("Privacy notice for residents (in English)")}
-          </Link>
-          <ConsentForm token={token} />
-        </Panel>
-      )}
+      {account?.via === "session" && <SignOutButton />}
+      {!agreed && <PersonalData home={home} account={account} token={token} words={words} />}
       {pinned.length > 0 && <Notices notices={pinned} empty="" words={words} />}
+      {agreed && <PersonalData home={home} account={account} token={token} words={words} />}
     </>
   );
 }
@@ -454,7 +571,7 @@ function MainMenu({
 /**
  * A resident's own page: a main menu, then the food menu, notices, their
  * complaints and their messages. Opened from the personal link the hostel
- * shares; no account and no SMS.
+ * shares, or by signing in at /resident.
  */
 export default async function ResidentHomePage({
   params,
@@ -464,8 +581,8 @@ export default async function ResidentHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token } = await params;
-  const { view: requested, raised, photos, sent, proof, to } = await searchParams;
-  const home = await getResidentHome(token);
+  const { view: requested, raised, photos, sent, proof, to, changed } = await searchParams;
+  const [home, account] = await Promise.all([getResidentHome(token), getHomeAccount(token)]);
 
   if (!home) {
     return (
@@ -476,6 +593,12 @@ export default async function ResidentHomePage({
             Links stop when a resident leaves their bed or the hostel makes a new one. Ask the
             hostel office.
           </p>
+          <Link
+            href="/resident"
+            className={buttonClass({ variant: "secondary", className: "mt-4 w-full" })}
+          >
+            Sign in with your username
+          </Link>
         </div>
       </Shell>
     );
@@ -484,9 +607,10 @@ export default async function ResidentHomePage({
   const { language, dictionary } = await getLanguage();
   const words: Words = { t: translator(dictionary), dates: dateFormats(language), language };
   const { t, dates } = words;
-  const view: View = isView(requested)
+  const asked: View = isView(requested)
     ? requested
     : (typeof requested === "string" && RENAMED[requested]) || "home";
+  const view: View = asked === "account" && !account?.username ? "home" : asked;
   const base = `/home/${token}`;
   const heading = {
     home: t("Hello {name}", { name: home.resident_name }),
@@ -496,6 +620,7 @@ export default async function ResidentHomePage({
     complaints: t("Your complaints"),
     messages: t("Messages"),
     leaving: t("Leaving the hostel"),
+    account: t("Username and password"),
   }[view];
 
   return (
@@ -505,12 +630,10 @@ export default async function ResidentHomePage({
         header={
           <>
             {view !== "home" && (
-              <Link
-                href={base}
-                className="-mt-2 mb-1 inline-flex min-h-11 items-center rounded text-sm font-medium text-brand-100 underline focus-visible:outline-2 focus-visible:outline-white"
-              >
-                ← {t("Main menu")}
-              </Link>
+              // Light on the dark header; elsewhere it stands on white.
+              <div className="-mt-2 mb-1 [&_a]:text-brand-100 [&_a:focus-visible]:outline-white [&_a:hover]:text-white">
+                <BackLink href={base}>{t("Main menu")}</BackLink>
+              </div>
             )}
             <p className="text-sm text-brand-100">{home.hostel_name}</p>
             <h1 className="text-2xl font-semibold">{heading}</h1>
@@ -526,7 +649,12 @@ export default async function ResidentHomePage({
           </>
         }
       >
-        {view === "home" && <MainMenu home={home} base={base} token={token} words={words} />}
+        {view === "home" && (
+          <MainMenu home={home} account={account} base={base} token={token} words={words} />
+        )}
+        {view === "account" && account && (
+          <Account account={account} token={token} changed={changed === "1"} words={words} />
+        )}
         {view === "rent" && (
           <RentPanel
             rent={home.rent}
@@ -560,7 +688,7 @@ export default async function ResidentHomePage({
             {typeof raised === "string" && /^\d+$/.test(raised) && (
               <p
                 role="status"
-                className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+                className="rounded-md border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-900"
               >
                 {t("Complaint #{number} is reported. Come back to this page to follow it.", {
                   number: raised,

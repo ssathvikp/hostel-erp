@@ -100,10 +100,10 @@ test("rent paid by UPI is confirmed by staff, or refused with a reason", async (
   }
   await expectAccessible(resident);
 
-  await resident.getByLabel(/^UPI reference/).fill("123");
+  // No number to copy out of the UPI app: the screenshot is all it asks for.
+  await expect(resident.getByLabel(/reference/i)).toHaveCount(0);
   await resident.getByRole("button", { name: "I have paid" }).click();
-  await expect(resident.getByText("The UPI reference is 12 digits. Your UPI app")).toBeVisible();
-  await resident.getByLabel(/^UPI reference/).fill("4123 4567 8901");
+  await expect(resident.getByText("Add the screenshot of your payment")).toBeVisible();
   await resident.getByLabel(/^Screenshot/).setInputFiles({
     ...SCREENSHOT,
     buffer: Buffer.from("<script>alert(1)</script>"),
@@ -121,9 +121,8 @@ test("rent paid by UPI is confirmed by staff, or refused with a reason", async (
   const desk = await staffContext.newPage();
   await signIn(desk, staff.email, TEST_PASSWORD);
   await desk.goto("/fees");
-  await inMain(desk).getByRole("link", { name: "UPI to confirm (1)" }).click();
-  const list = inMain(desk);
-  await expect(list.getByText("412345678901")).toBeVisible();
+  const list = inMain(desk).getByRole("region", { name: /^Payments to confirm/ });
+  await expect(list.getByRole("heading", { name: "Payments to confirm (1)" })).toBeVisible();
   const picture = list.getByRole("img", { name: /^Screenshot from Meera Iyer/ });
   await expect(picture).toBeVisible();
   // It really loads through its signed link.
@@ -132,25 +131,24 @@ test("rent paid by UPI is confirmed by staff, or refused with a reason", async (
     .toBeGreaterThan(0);
   await expectAccessible(desk);
   await list.getByRole("button", { name: /^Not received/ }).click();
-  await desk.getByRole("button", { name: "The reference is wrong" }).click();
+  await desk.getByRole("button", { name: "The screenshot is not clear" }).click();
   await desk.getByRole("button", { name: "Mark not received" }).click();
-  await expect(list.getByText("No UPI payments to confirm")).toBeVisible();
+  await expect(list.getByText("All confirmed")).toBeVisible();
 
   // The resident reads why and sends it again.
   await resident.goto(`/home/${token}?view=rent`);
-  await expect(resident.getByText("The reference is wrong")).toBeVisible();
-  await resident.getByLabel(/^UPI reference/).fill("412345678902");
+  await expect(resident.getByText("The screenshot is not clear")).toBeVisible();
   await resident.getByLabel(/^Screenshot/).setInputFiles(SCREENSHOT);
   await resident.getByRole("button", { name: "I have paid" }).click();
   await expect(resident.getByText("Sent. The hostel will check its bank")).toBeVisible();
 
-  await desk.goto("/fees/upi");
+  await desk.goto("/fees");
   await expect(list.getByText("This screenshot was sent before.")).toBeVisible();
   await list.getByRole("button", { name: /^Received: ₹8,000 from Meera Iyer/ }).click();
   await desk.getByRole("button", { name: "Record payment" }).click();
-  await expect(list.getByText("No UPI payments to confirm")).toBeVisible();
-  await list.getByRole("link", { name: "Received", exact: true }).click();
-  await expect(list.getByText(/Received: Suresh Warden/)).toBeVisible();
+  await expect(list.getByText("All confirmed")).toBeVisible();
+  await list.getByRole("link", { name: "Earlier UPI payments" }).click();
+  await expect(inMain(desk).getByText(/Received: Suresh Warden/)).toBeVisible();
 
   await resident.goto(`/home/${token}?view=rent`);
   await expect(resident.getByText(/RCT\//)).toBeVisible();

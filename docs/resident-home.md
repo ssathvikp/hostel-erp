@@ -1,7 +1,9 @@
 # The resident's own page
 
 Each resident gets a page of their own, opened from a personal link. It
-needs no account, password or SMS provider.
+needs no account, password or SMS provider. A resident can also have a username
+and password that open the same page from any phone:
+[resident-accounts.md](resident-accounts.md).
 
 | Main menu  | What is there                                                                                |
 | ---------- | -------------------------------------------------------------------------------------------- |
@@ -12,6 +14,7 @@ needs no account, password or SMS provider.
 | Complaints | Report a problem in their room with photos, follow it, then confirm the fix or say it is not |
 | Messages   | Write to the hostel office, or to only the owner, with a photo; replies appear there         |
 | Leaving    | Tell the hostel the day they move out, and see when it is confirmed                          |
+| Username   | Their username, and choosing or changing the password; only if the office made an account    |
 
 ## For the hostel
 
@@ -20,7 +23,8 @@ needs no account, password or SMS provider.
 - **Sharing a page**: on a resident's record, "Resident's own page" makes
   the link. Send it on WhatsApp, copy it, or let them scan the QR code.
 - **Replace link** if a phone is lost or a link was passed around: the old
-  one stops at once.
+  one stops at once. It also signs them out on every phone, and removes a
+  password that was chosen from the old link.
 - **Inbox** (`/inbox`): one conversation per resident with the office, which
   all staff read, and one marked "Only you" that only the owner sees. Those
   waiting for a reply come first, longest waiting at the top. "Mark as
@@ -46,11 +50,10 @@ It does not show the owner's PAN, which the app does not hold.
 
 The resident picks the day they move out (today to a year ahead) and may add a
 note. Until the office confirms, they can change the day or say they are
-staying. Confirming, on the resident's record or under "Beds opening soon" on
-the occupancy page, puts them on notice. It confirms the notice on the screen,
+staying. Confirming, under "Beds opening soon" on the occupancy page, puts them on notice. It confirms the notice on the screen,
 so it is refused if the resident has changed the day since. From then on only the office can
-change it, because the bed may be promised to someone. Staff can also record a
-day they were told in person. Nothing is vacated by itself: the dashboard says
+undo it ("They are staying", in the same place), because the bed may be promised
+to someone. The resident can then give a new day. Nothing is vacated by itself: the dashboard says
 when a bed is due to be vacated, and vacating it finishes the notice. The app
 does not enforce a notice period; the page tells residents to ask.
 
@@ -92,15 +95,18 @@ service and is not built ([the plan](plan-payments-messages-attendance.md)).
 
 ## Security
 
-- The link is the only proof of who someone is, so **whoever holds it can
+- The link alone proves who someone is, so **whoever holds it can
   see that resident's page, including what they owe and the payments they
   sent, and report in their name**. Receipts show their full
   name and payment references. The page shows no phone number of theirs, no ID
   and no other residents. A screenshot cannot be opened again from it.
-- It is 24 random bytes, works only while the resident holds a bed in an
+- The link is 24 random bytes, works only while the resident holds a bed in an
   active hostel, and is kept out of search engines and referrers.
 - The page asks for consent to the privacy notice until it is given
-  ([data-protection.md](data-protection.md)).
+  ([data-protection.md](data-protection.md)). It then shows when they agreed,
+  with "Withdraw my consent" and a step that says what that changes: the
+  withdrawal is recorded, and the stay and its records go on. They can agree
+  again. Every consent keeps both dates in `resident_consents`.
 - `resident_home*` functions run only with the service role from the
   server, and check the link on every call. Members of the hostel can read
   its links (to share them again); nobody else can.
@@ -108,7 +114,8 @@ service and is not built ([the plan](plan-payments-messages-attendance.md)).
   payments per resident a day.
 - Notice files are private and served by links that last an hour. Their real
   type is checked from their contents.
-- Erasing a resident deletes their links, conversations, photos and PIN.
+- Erasing a resident deletes their links, username and
+  password, conversations, photos and PIN.
 
 No SMS is sent for complaints raised here, because the resident follows them
 on the page. The room QR code with SMS codes

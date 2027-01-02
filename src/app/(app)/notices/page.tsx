@@ -54,7 +54,7 @@ export default async function NoticesPage({
       )}
 
       <section aria-labelledby="board-heading" className="space-y-3">
-        <h2 id="board-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="board-heading" className="text-lg font-semibold text-slate-900">
           On the board
         </h2>
         {notices.length === 0 ? (

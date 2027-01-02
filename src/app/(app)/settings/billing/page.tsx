@@ -47,14 +47,11 @@ function UsageMeter({ label, used, limit }: { label: string; used: number; limit
           aria-valuenow={Math.min(used, limit)}
           className="mt-1 h-2 rounded-full bg-slate-100"
         >
-          <div
-            className={warn ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-brand-600"}
-            style={{ width: `${share}%` }}
-          />
+          <div className="h-2 rounded-full bg-brand-600" style={{ width: `${share}%` }} />
         </div>
       )}
       {warn && (
-        <p className="mt-1 text-xs text-amber-800">
+        <p className="mt-1 text-xs text-slate-900">
           {used >= limit! ? "Limit reached." : "Over 80% of your limit."} Upgrade to add more.
         </p>
       )}
@@ -88,7 +85,7 @@ function StatusSummary({ overview }: { overview: BillingOverview }) {
   }
 
   return (
-    <section aria-labelledby="plan-heading" className="space-y-4 panel p-4">
+    <section aria-labelledby="plan-heading" className="panel space-y-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="plan-heading" className="text-lg font-semibold text-slate-900">
           {plan.name}
@@ -277,7 +274,7 @@ export default async function BillingPage() {
                 <span className="text-slate-500">{when.format(new Date(event.created_at))}</span>{" "}
                 <span className="text-slate-900">
                   {event.from_status && event.from_status !== event.to_status
-                    ? `${STATUS_LABELS[event.from_status]} → ${STATUS_LABELS[event.to_status]}`
+                    ? `${STATUS_LABELS[event.from_status]} to ${STATUS_LABELS[event.to_status]}`
                     : STATUS_LABELS[event.to_status]}
                   {event.plan && ` · ${event.plan}`}
                 </span>{" "}

@@ -29,13 +29,13 @@ export function InviteStaffForm({ hostelName }: { hostelName: string }) {
       {link && (
         <div
           role="status"
-          className="space-y-3 rounded-md border border-emerald-200 bg-emerald-50 p-4"
+          className="space-y-3 rounded-md border border-slate-300 bg-slate-100 p-4"
         >
-          <p className="text-sm text-emerald-900">
+          <p className="text-sm text-slate-900">
             Invitation ready. Send them this link now: it is not shown again. It works once, for 7
             days, and whoever has it can join, so send it only to them.
           </p>
-          <p className="font-mono text-xs break-all text-emerald-900">{link}</p>
+          <p className="font-mono text-xs break-all text-slate-900">{link}</p>
           <div className="flex flex-wrap gap-2">
             <CopyButton text={link} />
             <a

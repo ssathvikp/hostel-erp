@@ -18,7 +18,13 @@ export interface SendPerson {
   state: "waiting" | "opened" | "skipped";
   openedBy: string | null;
   /** Why this person is passed over unless the sender decides otherwise. */
-  passOver: "Paid since" | "Left" | null;
+  passOver: string | null;
+  /** Has left, or owes nothing any more: WhatsApp is not offered. */
+  closed: boolean;
+  /** What the app itself did for them, e.g. "On their page". */
+  done: readonly string[];
+  /** The app could not reach them, so they come first. */
+  first: boolean;
 }
 
 const NEXT: Record<MarkState, SendPerson["state"]> = {
@@ -26,6 +32,17 @@ const NEXT: Record<MarkState, SendPerson["state"]> = {
   skipped: "skipped",
   undo: "waiting",
 };
+
+/** "Opened" is all we know: nobody can tell us whether it was then sent. */
+function onWhatsApp(person: SendPerson): string | null {
+  if (person.state === "opened") {
+    return `✓ Opened in WhatsApp${person.openedBy ? ` by ${person.openedBy}` : ""}`;
+  }
+  if (person.passOver) return person.passOver;
+  if (!person.phone) return "No phone number";
+  if (person.state === "skipped") return "Skipped on WhatsApp";
+  return person.done.length > 0 ? null : "Waiting";
+}
 
 /**
  * Works through a message one person at a time: one tap opens their chat
@@ -79,7 +96,8 @@ export function SendList({
     (person) => person.phone && (!person.passOver || person.state === "opened"),
   );
   const done = sendable.filter((person) => person.state !== "waiting").length;
-  const next = sendable.find((person) => person.state === "waiting");
+  const waiting = sendable.filter((person) => person.state === "waiting");
+  const next = waiting.find((person) => person.first) ?? waiting[0];
   const percent = sendable.length === 0 ? 0 : Math.round((done / sendable.length) * 100);
 
   return (
@@ -95,7 +113,7 @@ export function SendList({
       <div className="space-y-4 panel p-5">
         <div className="space-y-2">
           <p role="status" className="flex justify-between text-sm font-medium text-slate-900">
-            <span>Sent or skipped</span>
+            <span>Opened or skipped</span>
             <span>
               {done} of {sendable.length}
             </span>
@@ -106,7 +124,7 @@ export function SendList({
             aria-valuenow={percent}
             className="h-2 overflow-hidden rounded-full bg-slate-100"
           >
-            <div className="h-full bg-emerald-600" style={{ width: `${percent}%` }} />
+            <div className="h-full bg-brand-600" style={{ width: `${percent}%` }} />
           </div>
         </div>
         {next ? (
@@ -152,17 +170,13 @@ export function SendList({
               <span
                 className={cn(
                   "text-xs",
-                  person.state === "opened" ? "text-emerald-700" : "text-slate-600",
+                  person.state === "opened" ? "text-slate-900" : "text-slate-600",
                 )}
               >
-                {person.state === "opened"
-                  ? `✓ Opened${person.openedBy ? ` by ${person.openedBy}` : ""}`
-                  : !person.phone
-                    ? "No number"
-                    : (person.passOver ?? (person.state === "skipped" ? "Skipped" : "Waiting"))}
+                {[...person.done, onWhatsApp(person)].filter(Boolean).join(" · ")}
               </span>
             </span>
-            {person.phone && person.passOver !== "Left" && (
+            {person.phone && !person.closed && (
               <span className="flex shrink-0 gap-1">
                 {person.state !== "waiting" && (
                   <Button

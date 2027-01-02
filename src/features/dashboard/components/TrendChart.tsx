@@ -218,7 +218,7 @@ export function TrendChart({
         {shown && (
           <div
             role="status"
-            className="pointer-events-none absolute top-0 w-40 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
+            className="pointer-events-none absolute top-0 w-40 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs"
             style={{ left: tooltipLeft }}
           >
             <p className="text-sm font-semibold text-slate-900 tabular-nums">{shown.percent}%</p>
@@ -232,7 +232,7 @@ export function TrendChart({
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600 hover:text-slate-900">
+        <summary className="cursor-pointer text-slate-600 hover:text-slate-900 max-md:-my-3 max-md:py-3">
           Show as table
         </summary>
         {/* Focusable, so keyboard users can scroll a long range with the arrow keys. */}

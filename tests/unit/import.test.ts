@@ -58,13 +58,12 @@ describe("importing residents", () => {
       phone: "+91 98765 43210",
       gender: "Female",
       dob: "15/08/2003",
-      id_proof_type: "Driving licence",
-      id_proof_number: "KA01 2020 0012345",
       permanent_address: "12, Example Street",
       joining_date: "1-6-2026",
       ...overrides,
     };
-    return toCsv([RESIDENT_COLUMNS, RESIDENT_COLUMNS.map((name) => values[name] ?? "")]);
+    const columns = [...new Set([...RESIDENT_COLUMNS, ...Object.keys(overrides)])];
+    return toCsv([columns, columns.map((name) => values[name] ?? "")]);
   };
 
   it("accepts what people type in a spreadsheet", () => {
@@ -77,7 +76,8 @@ describe("importing residents", () => {
           phone: "9876543210",
           gender: "female",
           dob: "2003-08-15",
-          id_proof_type: "driving_licence",
+          id_proof_type: null,
+          id_proof_number: null,
           joining_date: "2026-06-01",
           room_number: "101",
           bed: null,
@@ -85,6 +85,20 @@ describe("importing residents", () => {
         },
       ],
     });
+  });
+
+  it("still takes files with ID proof columns, filled in or empty", () => {
+    const idProof = (id_proof_type: string, id_proof_number: string) =>
+      readResidents(row({ id_proof_type, id_proof_number }));
+    expect(idProof("Driving licence", "KA01 2020 0012345")).toMatchObject({
+      ok: true,
+      rows: [{ id_proof_type: "driving_licence", id_proof_number: "KA0120200012345" }],
+    });
+    expect(idProof("", "")).toMatchObject({ ok: true, rows: [{ id_proof_type: null }] });
+    expect(idProof("PAN", "1234")).toMatchObject({
+      errors: ["Line 2: ID proof number does not match the chosen document"],
+    });
+    expect(idProof("PAN", "").ok).toBe(false);
   });
 
   it("refuses a bed without a room and a bad phone number, together", () => {

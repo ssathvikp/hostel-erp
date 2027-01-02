@@ -1,19 +1,20 @@
 # Running the hostel day to day (EP-12)
 
-| Page                        | Who          | What it does                                                                       |
-| --------------------------- | ------------ | ---------------------------------------------------------------------------------- |
-| Settings → Staff            | Owner        | Sign-ins, invitations, and a record of everyone on the payroll                     |
-| Expenses                    | Owner, staff | Money out, by category and date, with a CSV; the owner also sees what is left over |
-| Visitors                    | Owner, staff | Who came, whom they visited, when they left                                        |
-| Enquiries                   | Owner, staff | People asking about a bed, and the day to call each of them                        |
-| Food                        | Owner, staff | Weekly menu, how many to cook for, who ate                                         |
-| Night roll call             | Owner, staff | Present, absent or on leave, per night                                             |
-| Staff attendance            | Owner, staff | Who came to work, per day; the owner also sees and downloads the month             |
-| Dashboard: Needs you today  | Owner, staff | UPI payments, complaints, messages and attendance that are waiting                 |
-| Reports → All hostels       | Owner        | Every hostel side by side, with a CSV                                              |
-| Settings → Import           | Owner        | Rooms and residents from CSV files                                                 |
-| Resident's record → Consent | Owner, staff | Whether the resident agreed to the privacy notice                                  |
-| Resident's own page         | Resident     | The week's food, skip a meal, agree to the privacy notice                          |
+| Page                              | Who          | What it does                                                                       |
+| --------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
+| Settings → Staff                  | Owner        | Sign-ins, invitations, and a record of everyone on the payroll                     |
+| Expenses                          | Owner, staff | Money out, by category and date, with a CSV; the owner also sees what is left over |
+| Visitors                          | Owner, staff | Who came, whom they visited, when they left                                        |
+| Enquiries                         | Owner, staff | People asking about a bed, and the day to call each of them                        |
+| Food                              | Owner, staff | Weekly menu, how many to cook for, who ate                                         |
+| Night roll call                   | Owner, staff | Present, absent or on leave, per night                                             |
+| Staff attendance                  | Owner, staff | Who came to work, per day; the owner also sees and downloads the month             |
+| Dashboard: To Do & important info | Owner, staff | A link to the complaints not fixed yet; gone when there are none                   |
+| Fees                              | Owner, staff | Payments to confirm, what is pending and paid, every invoice by floor and room     |
+| Settings → Fees → Bill the month  | Owner        | Makes the month's rent invoices. Nothing makes them by itself                      |
+| Reports → All hostels             | Owner        | Every hostel side by side, with a CSV                                              |
+| Settings → Import                 | Owner        | Rooms and residents from CSV files                                                 |
+| Resident's own page               | Resident     | The week's food, skip a meal, agree to the privacy notice or withdraw              |
 
 ## Staff
 
@@ -52,8 +53,7 @@
 
 - Add anyone who asks about a bed, or press "Add to enquiries" beside a
   visitor who came for one. A number can be on the open list once.
-- On the day set for the call, the dashboard shows it under "Needs you today"
-  until the day is moved or the enquiry is closed.
+- The list is in order of the day to call; a day that has come is in bold.
 - "Register as resident" fills in the name, number and move-in day. Saving a
   resident with the same number closes the enquiry; if they register with
   another number, press "Moved in".

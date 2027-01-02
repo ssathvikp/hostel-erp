@@ -2,7 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, EmptyState, Table, TBody, Td, Th, THead, Tr, Tile } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Input,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  Tile,
+} from "@/components/ui";
 import { getGatewayAccount, getReconciliation } from "@/features/online-payments/queries";
 import { isCalendarDate } from "@/lib/days";
 import { requireActiveHostel } from "@/lib/hostels/active";
@@ -52,50 +64,22 @@ export default async function OnlinePaymentsReportPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/fees"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All fees
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title="Online payments"
-            description={
-              account
-                ? "Rent paid through your Razorpay account, against what Hostel ERP recorded and what reached your bank."
-                : "Online payments are not connected for this hostel."
-            }
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/settings/payments", label: "Online payment settings" }}
+        title="Online payments"
+        description={
+          account
+            ? "Rent paid through your Razorpay account, against what Hostel ERP recorded and what reached your bank."
+            : "Online payments are not connected for this hostel."
+        }
+      />
 
       <form className="flex flex-wrap items-end gap-3" aria-label="Date range">
-        <label className="text-sm">
-          <span className="block text-slate-700">From</span>
-          <input
-            type="date"
-            name="from"
-            defaultValue={from}
-            className="mt-1 rounded-md border border-slate-300 px-2 py-1.5"
-          />
-        </label>
-        <label className="text-sm">
-          <span className="block text-slate-700">To</span>
-          <input
-            type="date"
-            name="to"
-            defaultValue={to}
-            className="mt-1 rounded-md border border-slate-300 px-2 py-1.5"
-          />
-        </label>
-        <button
-          type="submit"
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
+        <Input id="from" type="date" label="From" defaultValue={from} />
+        <Input id="to" type="date" label="To" defaultValue={to} />
+        <Button type="submit" variant="secondary">
           Show
-        </button>
+        </Button>
       </form>
 
       <div className="figures grid grid-cols-2 lg:grid-cols-4">
@@ -130,7 +114,7 @@ export default async function OnlinePaymentsReportPage({
       </div>
 
       <section aria-labelledby="payments-heading" className="space-y-3">
-        <h2 id="payments-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="payments-heading" className="text-lg font-semibold text-slate-900">
           Payments
         </h2>
         {report.payments.length === 0 ? (
@@ -206,7 +190,7 @@ export default async function OnlinePaymentsReportPage({
 
       {report.refunds.length > 0 && (
         <section aria-labelledby="refunds-heading" className="space-y-3">
-          <h2 id="refunds-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="refunds-heading" className="text-lg font-semibold text-slate-900">
             Refunds
           </h2>
           <Table caption="Refunds made in the gateway">
@@ -251,7 +235,7 @@ export default async function OnlinePaymentsReportPage({
       )}
 
       <section aria-labelledby="settlements-heading" className="space-y-3">
-        <h2 id="settlements-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="settlements-heading" className="text-lg font-semibold text-slate-900">
           Settlements to your bank
         </h2>
         {report.settlements.length === 0 ? (

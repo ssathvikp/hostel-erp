@@ -40,7 +40,7 @@ export function Select({
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
-        className={cn(fieldBase, fieldBorder(Boolean(error)), "pr-8", className)}
+        className={cn(fieldBase, fieldBorder(Boolean(error)), "select-arrow pr-9", className)}
         {...props}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}

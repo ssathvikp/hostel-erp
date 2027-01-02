@@ -8,8 +8,8 @@ export const APP_MANIFEST = {
   id: "/dashboard",
   start_url: "/dashboard",
   display: "standalone",
-  background_color: "#eff3f0",
-  theme_color: "#0c4534",
+  background_color: "#f5f5f5",
+  theme_color: "#242424",
   icons: [
     { src: "/icon/192", sizes: "192x192", type: "image/png" },
     { src: "/icon/512", sizes: "512x512", type: "image/png" },

@@ -50,7 +50,7 @@ export function ReasonDialog({
         {label}
       </Button>
       {state.status === "success" && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-slate-900">
           {state.message}
         </p>
       )}

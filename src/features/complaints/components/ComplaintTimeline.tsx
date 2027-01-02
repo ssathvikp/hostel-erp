@@ -1,4 +1,4 @@
-import { COMPLAINT_STATUS_LABELS } from "../options";
+import { COMPLAINT_STATUS_LABELS, NOT_FINISHED_NOTE } from "../options";
 import type { ComplaintEvent } from "../queries";
 
 const at = new Intl.DateTimeFormat("en-IN", {
@@ -13,6 +13,9 @@ function headline(event: ComplaintEvent): string {
     case "created":
       return "Raised the complaint";
     case "status":
+      if (event.toStatus === "resolved") return "Marked it finished";
+      if (event.toStatus === "reopened") return "Marked it not finished";
+      if (event.toStatus === "in_progress") return "Started work";
       return event.toStatus
         ? `Moved it to ${COMPLAINT_STATUS_LABELS[event.toStatus].toLowerCase()}`
         : "Changed the status";
@@ -50,7 +53,9 @@ export function ComplaintTimeline({ events }: { events: readonly ComplaintEvent[
         const title = headline(event);
         // Notes that only repeat the headline add nothing.
         const note =
-          event.note && !title.toLowerCase().startsWith(event.note.toLowerCase())
+          event.note &&
+          event.note !== NOT_FINISHED_NOTE &&
+          !title.toLowerCase().startsWith(event.note.toLowerCase())
             ? event.note
             : null;
         return (

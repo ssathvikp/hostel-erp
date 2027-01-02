@@ -43,26 +43,63 @@ once a day after 07:30 (`vercel.json` does).
    `STAY_STARTED`, `STAY_ENDED`, `COMPLAINT_OVERDUE`, besides
    `RESIDENT_CODE` and `COMPLAINT_UPDATE`, which are always needed.
 
-## Writing to many residents yourself
+## Writing to many residents
 
-**Messages** (`/messages`) is for "no water tomorrow, 10 to 12". The owner or
-staff write it once, choose everyone, a floor, a room or those with overdue
-rent, and send it for free:
+**Messages** (`/messages`) is for owners and staff. Write once, choose who,
+see exactly who gets it, send, and read what happened to each person.
 
-- **WhatsApp, one by one.** Each name has a button that opens WhatsApp with
-  the message written. The person taps send and comes back; the list keeps
-  who is done.
-- **One group.** Copy the message, or open it in WhatsApp, and pick the
-  hostel's group. Not offered for a message with someone's name, dues or link.
-- **Notice board.** Post the same text to the residents' own pages.
+| Button                   | Who is ticked already                          | What it names         |
+| ------------------------ | ---------------------------------------------- | --------------------- |
+| Send fee reminder        | A bill is open, not late, nothing paid on it   | The amount, due date  |
+| Send pending fee message | Something is late, or a bill is part paid      | What is left of those |
+| Write to many people     | Everyone, a floor, a room, chosen, or who owes | Anything              |
 
-The app cannot send WhatsApp messages by itself for free, and cannot tell
-whether one was sent or read: "sent" means someone opened it. Programs that
-drive a personal WhatsApp account break its terms and get numbers banned, so
-this app has none.
+A person fits one fee message at a time. Cheques and UPI payments waiting to
+be confirmed are taken off first; if that covers everything, the person is
+shown as waiting to be confirmed and cannot be chosen. People without a bed
+today are not listed, even if they owe.
 
-Messages are kept for 90 days and are in the export. Erasing a resident
-removes them from the lists. Tests:
+**How it goes out**
+
+1. **Their own page**, in the conversation with the office, and a phone
+   notification if they turned it on. Free, sent by the app at once.
+2. **SMS**, only for fee messages, only by the owner, and only if the provider
+   has both the `FEE_DUE` and `FEE_OVERDUE` templates. It uses those words, not
+   the text written. "Overdue" is used only when something is late. Without a
+   provider the choice is not shown.
+3. **WhatsApp**, one by one from the report: each name opens WhatsApp with the
+   message written. A general message can also go to a group or the notice
+   board; one with a name, dues or link cannot.
+
+A message with `{link}` goes only by WhatsApp: it is the link to that page.
+
+**What the report says.** "On their page" means the app put it there, and "no
+link given yet" that they had no way to open it then: no private link, and no
+username with a password that is turned on. WhatsApp is the way to reach them.
+"Phone notification sent" and "SMS sent" mean the service took it. With
+`SMS_PROVIDER=log` (development only) the choice is still shown, marked as test
+mode, and the report says "SMS written to the test log, not sent". It goes by
+the provider set now, so an old report changes if the provider does.
+"Opened in WhatsApp" means someone opened the chat. None of these mean it was
+read, and the app never says so.
+
+**Rules, all in `private.send_mass_message`**
+
+- Amounts are read in the transaction that sends. Someone who paid, left or no
+  longer fits is passed over with the reason; nobody is added.
+- One `request_id` is one message, so a double tap or refresh sends once.
+- The same words within 10 minutes need a second yes.
+- Someone who got a fee message today, by this page, WhatsApp or SMS, is not
+  ticked, and is passed over unless named again.
+- A message to many does not answer a resident's question and does not appear
+  in the Inbox until the resident replies.
+
+The app cannot send WhatsApp messages by itself for free. Programs that drive
+a personal WhatsApp account break its terms and get numbers banned, so this
+app has none.
+
+The report is kept for 90 days and is in the export. Erasing a resident
+removes them. Tests: `tests/integration/mass-messages.test.ts`,
 `tests/integration/resident-messages.test.ts`,
 `tests/unit/resident-messages.test.ts` and `tests/e2e/messages.spec.ts`.
 

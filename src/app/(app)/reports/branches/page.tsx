@@ -7,6 +7,7 @@ import { Alert, buttonClass, Table, TBody, Td, Th, THead, Tr } from "@/component
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import { parseRange } from "@/features/dashboard/range";
 import { getBranchReport } from "@/features/reports/branches";
+import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatPaise } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function BranchesPage({
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ href: "/reports", label: "Collection reports" }}
         title="All hostels"
         description="Beds and complaints are as of now. Money is for the dates you choose."
         actions={
@@ -72,7 +74,10 @@ export default async function BranchesPage({
               <Td label="Collected" className="text-right tabular-nums">
                 {formatPaise(row.collected)}
               </Td>
-              <Td label="Still due" className="text-right tabular-nums">
+              <Td
+                label="Still due"
+                className={cn("text-right tabular-nums", row.outstanding > 0 && "text-red-700")}
+              >
                 {formatPaise(row.outstanding)}
               </Td>
               <Td label="Spent" className="text-right tabular-nums">

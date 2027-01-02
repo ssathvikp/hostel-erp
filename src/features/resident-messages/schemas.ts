@@ -1,12 +1,33 @@
 import { z } from "zod";
 
-import { requiredText, uuid } from "@/lib/validation";
+import { uuid } from "@/lib/validation";
 
-import { MESSAGE_AUDIENCES, unknownFields } from "./render";
+import {
+  MESSAGE_AUDIENCES,
+  MESSAGE_KINDS,
+  titleFrom,
+  unknownFieldMessage,
+  unknownFields,
+} from "./render";
+
+const ids = (label: string) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.split(",") : []))
+    .pipe(z.array(uuid(label)).max(5000));
+
+const tick = z
+  .literal("on")
+  .optional()
+  .transform((value) => value === "on");
 
 export const messageSchema = z
   .object({
-    title: requiredText("Title", 80),
+    /** Made when the sender reaches the last step, so a second tap is the same message. */
+    request_id: uuid("Request"),
+    kind: z.enum(MESSAGE_KINDS),
+    title: z.string().trim().max(80).optional(),
     body: z
       .string({ error: "Write the message" })
       // Browsers send line breaks as \r\n.
@@ -16,23 +37,28 @@ export const messageSchema = z
           .string()
           .min(1, { error: "Write the message" })
           .max(1000, { error: "Keep it under 1000 characters" }),
-      )
-      .superRefine((value, context) => {
-        const unknown = unknownFields(value);
-        if (unknown.length > 0) {
-          context.addIssue({
-            code: "custom",
-            message: `{${unknown[0]}} is not something we can fill in. Use the buttons below the message.`,
-          });
-        }
-      }),
+      ),
     audience: z.enum(MESSAGE_AUDIENCES, { error: "Choose who gets it" }),
     floor: z.string().optional(),
     room: z.string().optional(),
+    residents: ids("Resident").refine((list) => list.length > 0, {
+      error: "Choose at least one person",
+    }),
+    /** Already reminded today, and ticked again on purpose. */
+    again: ids("Resident"),
+    sms: tick,
+    repeat: tick,
   })
-  .transform((value, context) => {
-    const chosen =
-      value.audience === "floor" ? value.floor : value.audience === "room" ? value.room : null;
+  .transform(({ floor, room, ...value }, context) => {
+    const [unknown] = unknownFields(value.body, value.kind);
+    if (unknown !== undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["body"],
+        message: unknownFieldMessage(unknown),
+      });
+    }
+    const chosen = value.audience === "floor" ? floor : value.audience === "room" ? room : null;
     if (chosen === undefined || chosen === "") {
       context.addIssue({
         code: "custom",
@@ -41,7 +67,7 @@ export const messageSchema = z
       });
       return z.NEVER;
     }
-    return { title: value.title, body: value.body, audience: value.audience, value: chosen };
+    return { ...value, title: value.title || titleFrom(value.body), value: chosen };
   });
 
 export const markSchema = z.object({

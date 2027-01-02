@@ -15,16 +15,13 @@ const moment = new Intl.DateTimeFormat("en-IN", {
 
 /**
  * The immutable allocation log (E6-T7): who moved where, when, and who
- * recorded it. Shown on the resident profile and the room page.
+ * recorded it. Shown on the room page.
  */
 export function AllocationHistory({
   events,
-  show,
   caption,
 }: {
   events: AllocationEvent[];
-  /** The other side of the move: the bed on a resident page, the resident on a room page. */
-  show: "bed" | "resident";
   caption: string;
 }) {
   if (events.length === 0) {
@@ -35,7 +32,7 @@ export function AllocationHistory({
       <THead>
         <tr>
           <Th>What</Th>
-          <Th>{show === "bed" ? "Bed" : "Resident"}</Th>
+          <Th>Resident</Th>
           <Th>Effective</Th>
           <Th>Recorded</Th>
         </tr>
@@ -48,18 +45,14 @@ export function AllocationHistory({
                 {ALLOCATION_EVENT_LABELS[event.action]}
               </Badge>
             </Td>
-            <Td label={show === "bed" ? "Bed" : "Resident"}>
-              {show === "bed" ? (
-                `${event.bedLabel}`
-              ) : (
-                <Link
-                  href={`/residents/${event.residentId}`}
-                  className="font-medium text-brand-700 hover:underline"
-                >
-                  {event.residentName}
-                </Link>
-              )}
-              {show === "resident" && <span className="text-slate-500"> · {event.bedLabel}</span>}
+            <Td label="Resident">
+              <Link
+                href={`/residents/${event.residentId}`}
+                className="font-medium text-brand-700 hover:underline"
+              >
+                {event.residentName}
+              </Link>
+              <span className="text-slate-500"> · {event.bedLabel}</span>
             </Td>
             <Td label="Effective">{day.format(new Date(event.effectiveDate))}</Td>
             <Td label="Recorded" className="text-slate-600">

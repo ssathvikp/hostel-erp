@@ -13,7 +13,7 @@ import { initialFormState } from "@/lib/validation/result";
 
 import { claimPayment } from "../resident-actions";
 
-/** "I have paid": the amount, the day, the reference and a screenshot. */
+/** "I have paid": the amount, the day and a screenshot. */
 export function ClaimForm({ token, owed }: { token: string; owed: number }) {
   const t = useT();
   const [state, action, pending] = useActionState(claimPayment, initialFormState);
@@ -44,26 +44,14 @@ export function ClaimForm({ token, owed }: { token: string; owed: number }) {
         error={tError(t, state.fieldErrors.paid_on?.[0])}
       />
       <Input
-        id="reference"
-        name="reference"
-        label={t("UPI reference")}
-        inputMode="numeric"
-        autoComplete="off"
-        required
-        defaultValue={state.values?.reference ?? ""}
-        hint={t(
-          "12 digits. Open the payment in your UPI app: it may be called UTR or UPI transaction ID.",
-        )}
-        error={tError(t, state.fieldErrors.reference?.[0])}
-      />
-      <Input
         id="proof"
         name="proof"
         type="file"
         // No `capture`: the screenshot is in the gallery, not in front of the camera.
         accept="image/jpeg,image/png,image/webp"
-        label={t("Screenshot (optional)")}
-        hint={t("It helps the hostel find your payment.")}
+        required
+        label={t("Screenshot of the payment")}
+        hint={t("Take it in your UPI app after you pay. It must show the amount and the date.")}
         onChange={(event) => void shrinkInputFiles(event.currentTarget)}
         error={tError(t, state.fieldErrors.proof?.[0])}
       />

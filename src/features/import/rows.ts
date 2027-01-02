@@ -9,7 +9,12 @@ import {
   validate,
   type FieldErrors,
 } from "@/lib/validation";
-import { MAX_BEDS_PER_ROOM, residentSchema, roomNumber } from "@/lib/validation/schemas";
+import {
+  importedIdProofSchema,
+  MAX_BEDS_PER_ROOM,
+  residentSchema,
+  roomNumber,
+} from "@/lib/validation/schemas";
 import type { SharingType } from "@/types";
 
 export const MAX_IMPORT_ROWS = 500;
@@ -22,8 +27,6 @@ export const RESIDENT_COLUMNS = [
   "phone",
   "gender",
   "dob",
-  "id_proof_type",
-  "id_proof_number",
   "permanent_address",
   "joining_date",
   "room_number",
@@ -36,8 +39,11 @@ export const RESIDENT_COLUMNS = [
   "notes",
 ] as const;
 
+/** No longer in the template, but files that have them still import. */
+const ID_PROOF_COLUMNS: readonly string[] = ["id_proof_type", "id_proof_number"];
+
 const ROOM_REQUIRED: readonly string[] = ROOM_COLUMNS;
-const RESIDENT_REQUIRED: readonly string[] = RESIDENT_COLUMNS.slice(0, 8);
+const RESIDENT_REQUIRED: readonly string[] = RESIDENT_COLUMNS.slice(0, 6);
 
 export type Parsed<T> =
   { ok: true; rows: (T & { line: number })[] } | { ok: false; errors: string[] };
@@ -150,20 +156,27 @@ export function readRooms(text: string) {
 }
 
 export function readResidents(text: string) {
-  return readRows(table(text, RESIDENT_COLUMNS, RESIDENT_REQUIRED), (cells) => {
+  const known = [...RESIDENT_COLUMNS, ...ID_PROOF_COLUMNS];
+  return readRows(table(text, known, RESIDENT_REQUIRED), (cells) => {
     const person = validate(residentSchema, {
       ...cells,
       gender: choice(cells.gender),
-      id_proof_type: choice(cells.id_proof_type),
       dob: normaliseDate(cells.dob),
       joining_date: normaliseDate(cells.joining_date),
     });
     const stay = validate(stayRow, cells);
-    if (person.ok && stay.ok) return { row: { ...person.data, ...stay.data }, fieldErrors: {} };
+    const idProof = validate(importedIdProofSchema, {
+      id_proof_type: choice(cells.id_proof_type ?? ""),
+      id_proof_number: cells.id_proof_number,
+    });
+    if (person.ok && stay.ok && idProof.ok) {
+      return { row: { ...person.data, ...stay.data, ...idProof.data }, fieldErrors: {} };
+    }
     return {
       fieldErrors: {
         ...(person.ok ? {} : person.fieldErrors),
         ...(stay.ok ? {} : stay.fieldErrors),
+        ...(idProof.ok ? {} : idProof.fieldErrors),
       },
     };
   });

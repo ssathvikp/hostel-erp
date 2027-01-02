@@ -39,13 +39,13 @@ export default async function AdminBillingPage() {
   const gatewayReady = billingGateway() !== null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
         title="Billing"
         description="Plans, coupons and settings for Hostel ERP's own subscriptions. Prices exclude GST."
       />
       {!gatewayReady && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-md border border-slate-900 bg-white px-4 py-3 text-sm text-slate-900">
           The Razorpay keys are not set (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET,
           RAZORPAY_WEBHOOK_SECRET), so owners cannot pay online yet. Apply plans by hand from an
           owner&apos;s page meanwhile. See docs/billing.md.
@@ -54,7 +54,7 @@ export default async function AdminBillingPage() {
 
       <section aria-labelledby="plans-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="plans-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="plans-heading" className="text-lg font-semibold text-slate-900">
             Plans
           </h2>
           <PlanDialog />
@@ -108,7 +108,7 @@ export default async function AdminBillingPage() {
 
       <section aria-labelledby="coupons-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="coupons-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="coupons-heading" className="text-lg font-semibold text-slate-900">
             Coupons
           </h2>
           <CouponDialog />
@@ -173,7 +173,7 @@ export default async function AdminBillingPage() {
       </section>
 
       <section aria-labelledby="settings-heading" className="space-y-3">
-        <h2 id="settings-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="settings-heading" className="text-lg font-semibold text-slate-900">
           Settings
         </h2>
         <BillingSettingsForm settings={settings} plans={plans} />

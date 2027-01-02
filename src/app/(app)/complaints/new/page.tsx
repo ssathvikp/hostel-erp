@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
 import { ComplaintForm } from "@/features/complaints/components/ComplaintForm";
@@ -68,18 +67,11 @@ export default async function NewComplaintPage({
 
   return (
     <div className="max-w-2xl">
-      <Link
-        href="/complaints"
-        className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-      >
-        ← All complaints
-      </Link>
-      <div className="mt-2">
-        <PageHeader
-          title="Raise a complaint"
-          description="It is sent to the right worker straight away when one is available."
-        />
-      </div>
+      <PageHeader
+        back={{ href: "/complaints", label: "All complaints" }}
+        title="Raise a complaint"
+        description="It is sent to the right worker straight away when one is available."
+      />
       <ComplaintForm
         categories={categories
           .filter((category) => category.active)

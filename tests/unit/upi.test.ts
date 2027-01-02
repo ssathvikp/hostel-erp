@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { upiAmount, upiLink, upiNote } from "@/features/upi/link";
-import { upiId, upiReference } from "@/features/upi/schemas";
+import { upiId } from "@/features/upi/schemas";
 
 describe("UPI payment link", () => {
   it("writes the fields every UPI app reads, and no merchant ones", () => {
@@ -38,13 +38,6 @@ describe("UPI fields", () => {
     expect(upiId.parse(" Sunrise.PG-1@OkAxis ")).toBe("sunrise.pg-1@okaxis");
     for (const bad of ["", "sunrise", "a@okaxis", "sun rise@okaxis", "me@example.com", "x@1bank"]) {
       expect(upiId.safeParse(bad).success, bad).toBe(false);
-    }
-  });
-
-  it("reads a reference with spaces and refuses anything but 12 digits", () => {
-    expect(upiReference.parse("4123 4567 8901")).toBe("412345678901");
-    for (const bad of ["", "12345", "4123456789012", "41234567890a"]) {
-      expect(upiReference.safeParse(bad).success, bad).toBe(false);
     }
   });
 });

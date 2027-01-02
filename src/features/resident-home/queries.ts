@@ -4,6 +4,7 @@ import type { Meal, MenuItem } from "@/features/mess/options";
 import type { Letterhead } from "@/features/fees/components/InvoiceDocument";
 import type { NoticeKind } from "@/features/notices/options";
 import { signNoticeFiles } from "@/features/notices/queries";
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import type { ResidentComplaint } from "@/features/resident-complaints/queries";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import type { ResidentRent } from "@/features/upi/components/RentPanel";
@@ -49,11 +50,12 @@ export interface ResidentHome {
 
 /**
  * Everything on a resident's page, or null for a link that does not work.
- * Residents have no account, so this uses the service role; the database
- * checks the link on every call.
+ * Residents are not users of the sign-in service, so this uses the service
+ * role; the database checks the link or the session on every call.
  */
 export async function getResidentHome(token: string): Promise<ResidentHome | null> {
   if (!isResidentToken(token)) return null;
+  await requireOwnPhone(token);
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("resident_home", { p_token: token });
   if (error) throw error;
@@ -97,6 +99,7 @@ export interface HomeReceipts {
 /** What the resident has paid, or null for a link that does not work. */
 export async function getHomeReceipts(token: string): Promise<HomeReceipts | null> {
   if (!isResidentToken(token)) return null;
+  await requireOwnPhone(token);
   const { data, error } = await createAdminClient().rpc("resident_home_receipts", {
     p_token: token,
   });

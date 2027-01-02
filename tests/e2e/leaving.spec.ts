@@ -57,9 +57,7 @@ test("a resident prints receipts and gives notice; the office confirms the day",
   await expectAccessible(home);
 
   await signIn(page, owner.email, TEST_PASSWORD);
-  await inMain(page)
-    .getByRole("link", { name: /resident leaving, to confirm/ })
-    .click();
+  await page.goto("/occupancy#leaving");
   await expect(inMain(page).getByRole("heading", { name: "Beds opening soon" })).toBeVisible();
   await expectAccessible(page);
   // The resident changes the day while the office is looking at the old one.
@@ -77,15 +75,25 @@ test("a resident prints receipts and gives notice; the office confirms the day",
     .click();
   await expect(inMain(page).getByRole("button", { name: /^Confirm that/ })).toHaveCount(0);
 
-  await page.goto(`/residents/${residentId}`);
-  await expect(inMain(page).getByText("Vacate the bed that day.")).toBeVisible();
+  await page.reload();
   await expect(inMain(page).getByText("The new job starts later")).toBeVisible();
+  await expectAccessible(page);
+  // The day is not asked for on the resident's record.
+  await page.goto(`/residents/${residentId}`);
+  await expect(inMain(page).getByRole("button", { name: /^Transfer/ })).toBeVisible();
+  await expect(inMain(page).getByRole("heading", { name: "Leaving" })).toHaveCount(0);
   await expectAccessible(page);
   await home.reload();
   await expect(home.getByText("The hostel has confirmed this day")).toBeVisible();
   await expectAccessible(home);
 
-  await inMain(page).getByRole("button", { name: "They are staying" }).click();
-  await expect(inMain(page).getByRole("button", { name: "Record leaving day" })).toBeVisible();
+  // A confirmed day can only be undone by the office.
+  await page.goto("/occupancy");
+  await inMain(page)
+    .getByRole("button", { name: /is staying$/ })
+    .click();
+  await expect(inMain(page).getByRole("heading", { name: "Beds opening soon" })).toHaveCount(0);
+  await home.reload();
+  await expect(home.getByLabel(/^The day you move out/)).toBeVisible();
   await context.close();
 });

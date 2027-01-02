@@ -8,7 +8,6 @@ import { focusRing } from "@/components/ui";
 import { pushPublicKey } from "@/features/push/config";
 import { dateFormats, LANGUAGES, translator } from "@/features/resident-home/i18n";
 import { dictionaryFor } from "@/features/resident-home/i18n/server";
-import { DemoBoard } from "@/features/welcome/DemoBoard";
 import { ResidentPhone, type PhoneText } from "@/features/welcome/ResidentPhone";
 import { cn } from "@/lib/cn";
 
@@ -48,18 +47,10 @@ const phones: PhoneText[] = LANGUAGES.map(({ code, label }) => {
   };
 });
 
-const TODAY = [
-  { count: "3", what: "UPI payments to confirm" },
-  { count: "1", what: "new complaint", note: "Room 202, tap leaking" },
-  { count: "2", what: "complaints past their target", late: true },
-  { count: "4", what: "residents waiting for a reply" },
-  { count: "!", what: "Staff attendance not marked today" },
-];
-
 const REST = [
   {
     name: "Beds",
-    does: "Rooms and beds by floor, moving in, moving rooms, leaving, deposits and ID proofs.",
+    does: "Rooms and beds by floor, moving in, moving rooms and leaving.",
   },
   {
     name: "Money",
@@ -86,7 +77,7 @@ const QUESTIONS = [
       "No. Residents pay your own UPI ID from their own app, so the money never passes through us.",
   },
   {
-    ask: "Must residents install an app or make an account?",
+    ask: "Must residents install an app?",
     answer:
       "No. You send each resident a link on WhatsApp. It opens their own page in the phone's browser.",
   },
@@ -105,14 +96,11 @@ function Section({
   id,
   title,
   lead,
-  flip = false,
   children,
 }: {
   id: string;
   title: string;
   lead: ReactNode;
-  /** Words on the right, on wide screens. */
-  flip?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -120,7 +108,7 @@ function Section({
       aria-labelledby={id}
       className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:py-24"
     >
-      <div className={flip ? "lg:order-last" : undefined}>
+      <div>
         <h2
           id={id}
           className="max-w-[21ch] text-3xl leading-tight font-semibold text-balance sm:text-4xl"
@@ -138,10 +126,8 @@ function Section({
 export default function Welcome() {
   return (
     <>
-      <div className="relative">
-        {/* The painted wall. The board hangs across its edge. */}
-        <div aria-hidden="true" className="dado absolute inset-x-0 top-0 bottom-40 bg-brand-800" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-10 sm:px-6">
+      <div className="border-b border-brand-900 bg-brand-800">
+        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:pb-24">
           <header className="flex items-center justify-between py-5 text-white">
             <span className="flex items-center gap-2.5 text-lg font-semibold">
               <KeyTag className="h-8 w-auto" />
@@ -154,23 +140,20 @@ export default function Welcome() {
               Sign in
             </Link>
           </header>
-          <main className="grid items-end gap-8 pt-8 lg:grid-cols-[6fr_5fr] lg:gap-12 lg:pt-14">
-            <div className="text-white lg:self-start lg:pt-6">
-              <h1 className="max-w-[13ch] text-[2.75rem] leading-[1.02] font-semibold sm:text-6xl lg:text-7xl">
-                Every bed, every rupee, every day.
-              </h1>
-              <p className="mt-5 max-w-[40ch] text-lg text-brand-100">
-                Run your hostel or PG from your phone: who is in which bed, who has paid, and what
-                needs fixing. Free for every hostel.
-              </p>
-              <Link
-                href="/signup"
-                className="mt-7 inline-flex min-h-12 items-center rounded-md bg-white px-6 font-semibold text-brand-800 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-              >
-                Set up your hostel
-              </Link>
-            </div>
-            <DemoBoard />
+          <main className="pt-10 text-white lg:pt-20">
+            <h1 className="max-w-[13ch] text-[2.75rem] leading-[1.02] font-semibold sm:text-6xl lg:text-7xl">
+              Every bed, every rupee, every day.
+            </h1>
+            <p className="mt-5 max-w-[40ch] text-lg text-brand-100">
+              Run your hostel or PG from your phone: who is in which bed, who has paid, and what
+              needs fixing. Free for every hostel.
+            </p>
+            <Link
+              href="/signup"
+              className="mt-7 inline-flex min-h-12 items-center rounded-md bg-white px-6 font-semibold text-brand-800 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              Set up your hostel
+            </Link>
           </main>
         </div>
       </div>
@@ -180,15 +163,15 @@ export default function Welcome() {
         title="Rent by UPI, with nothing cut from it"
         lead={
           <p>
-            Residents pay your UPI ID directly. They send you the reference number and a screenshot.
-            You check your bank, press one button, and the receipt is made.
+            Residents pay your UPI ID directly and send you a screenshot. You check your bank, press
+            one button, and the receipt is made.
           </p>
         }
       >
         <ol className="panel divide-y divide-slate-100">
           {[
             ["The resident pays", "They scan your QR code. The amount is already filled in."],
-            ["They tell you", "₹8,500, reference ending 4821, with the screenshot."],
+            ["They tell you", "₹8,500, with the screenshot from their UPI app."],
             [
               "You confirm",
               "Only after you see the money in your bank. A reused screenshot is flagged.",
@@ -211,7 +194,17 @@ export default function Welcome() {
             <>
               <p>
                 Send a link on WhatsApp. It opens their rent, the week&apos;s food, notices,
-                complaints and messages. Nothing to install and no password.
+                complaints and messages. There is nothing to install.
+              </p>
+              <p>
+                They can also{" "}
+                <Link
+                  href="/resident"
+                  className={cn("tap rounded font-medium text-brand-700", focusRing)}
+                >
+                  sign in as a resident
+                </Link>{" "}
+                with the username you give them and a password they choose.
               </p>
               <p>
                 If something is too personal for the office, they can write to only the owner.
@@ -223,38 +216,6 @@ export default function Welcome() {
           <ResidentPhone languages={phones} />
         </Section>
       </div>
-
-      <Section
-        id="today"
-        title="Open it in the morning and see what needs you"
-        flip
-        lead={
-          <p>
-            Payments to check, complaints that are late and people waiting for an answer come first.
-            When the list is empty, you are done.
-          </p>
-        }
-      >
-        <ul className="panel divide-y divide-slate-100" aria-label="An example morning">
-          {TODAY.map(({ count, what, note, late }) => (
-            <li key={what} className="flex items-start gap-4 px-5 py-4">
-              <span
-                aria-hidden={count === "!"}
-                className={cn(
-                  "min-w-9 rounded-md px-2 py-1 text-center font-semibold tabular-nums",
-                  late ? "bg-red-700 text-white" : "bg-amber-400 text-slate-900",
-                )}
-              >
-                {count}
-              </span>
-              <span className="pt-1">
-                {what}
-                {note && <span className="block text-sm text-slate-600">{note}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
 
       <section aria-labelledby="rest" className="bg-white">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
@@ -277,7 +238,7 @@ export default function Welcome() {
         title="From a notebook to this"
         lead={<p>Bring what you already have. You can add the rest as you go.</p>}
       >
-        <ol className="space-y-6">
+        <ol className="panel divide-y divide-slate-100">
           {[
             [
               "Add your rooms",
@@ -289,18 +250,10 @@ export default function Welcome() {
               "The month's bills are made together, not one by one.",
             ],
             ["Send each resident their link", "From WhatsApp, on your own number."],
-          ].map(([step, detail], i) => (
-            <li key={step} className="flex gap-4">
-              <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-800 font-semibold text-white"
-              >
-                {i + 1}
-              </span>
-              <div>
-                <p className="text-lg font-semibold">{step}</p>
-                <p className="text-slate-600">{detail}</p>
-              </div>
+          ].map(([step, detail]) => (
+            <li key={step} className="p-5">
+              <p className="text-lg font-semibold">{step}</p>
+              <p className="mt-0.5 text-slate-600">{detail}</p>
             </li>
           ))}
         </ol>
@@ -336,10 +289,7 @@ export default function Welcome() {
         </div>
       </section>
 
-      <section
-        aria-label="Start"
-        className="border-t-[3px] border-amber-400 bg-brand-800 text-white"
-      >
+      <section aria-label="Start" className="bg-brand-800 text-white">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
           <p className="max-w-[22ch] text-3xl leading-tight font-semibold text-balance">
             Know tonight which beds are free.

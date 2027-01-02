@@ -29,17 +29,22 @@ test("a brand new hostel shows a calm zero state", async ({ page }) => {
 
   await page.goto("/dashboard");
   await expect(inMain(page).getByText("No beds yet.")).toBeVisible();
-  await expect(tile(page, "Collected")).toContainText("₹0");
-  await expect(tile(page, "Outstanding")).toContainText("₹0");
+  await expect(tile(page, "Paid")).toContainText("₹0");
+  await expect(tile(page, "Pending")).toContainText("₹0");
   await expect(
     inMain(page).getByText(/^Nothing yet\. Allocations, moves and payments/),
   ).toBeVisible();
-  await expect(inMain(page).getByText("No one is overdue.", { exact: false })).toBeVisible();
+  await expect(inMain(page).getByText("Nothing is pending.")).toBeVisible();
+  await expect(
+    inMain(page).getByText("No complaints this week, and none in progress."),
+  ).toBeVisible();
+  await expect(inMain(page).getByText("Partial", { exact: true })).toHaveCount(0);
 });
 
 test("the dashboard matches the occupancy and fee screens and acts as a work queue", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const owner = await factory.createUser({ fullName: "Ravi Teja" });
   const hostel = await factory.createHostel(owner.id, { name: "Numbers PG" });
   const { data: room } = await admin
@@ -93,6 +98,16 @@ test("the dashboard matches the occupancy and fee screens and acts as a work que
     paid_at: todayIst(),
     mode: "upi",
   });
+  // A cheque at the bank is neither paid nor taken off what is pending.
+  await owner.client.from("payments").insert({
+    hostel_id: hostel.id,
+    invoice_id: invoice!.id,
+    amount: 100000,
+    paid_at: todayIst(),
+    mode: "cheque",
+    reference: "123456",
+    cheque_bank: "SBI",
+  });
 
   await signIn(page, owner.email, TEST_PASSWORD);
   await page.goto("/dashboard");
@@ -103,27 +118,42 @@ test("the dashboard matches the occupancy and fee screens and acts as a work que
   await expect(tile(page, "Vacant")).toContainText("2");
   await expect(tile(page, "Occupancy")).toContainText("33%");
 
-  // Money: collected this month, owed today.
-  await expect(tile(page, "Collected")).toContainText(formatPaise(200000));
-  await expect(tile(page, "Outstanding")).toContainText(formatPaise(400000));
-  await expect(tile(page, "Overdue")).toContainText(formatPaise(400000));
+  // The board says who still has to pay, not by colour alone.
+  const board = inMain(page).getByRole("link", { name: /^Room .*beds taken/ });
+  await expect(board).toHaveAccessibleName(/1 of 3 beds taken, 1 pending, 2 empty$/);
 
-  // Work queue: the payment and the allocation, and who is overdue.
+  // Money: collected this month, owed today.
+  await expect(tile(page, "Paid")).toContainText(formatPaise(200000));
+  await expect(tile(page, "Pending")).toContainText(formatPaise(400000));
+
+  // Partial is a share of pending, and opens the pending bills.
+  await expect(
+    inMain(page).getByRole("link", {
+      name: `Partial ${formatPaise(400000)} of the pending money is left on 1 part-paid bill`,
+    }),
+  ).toHaveAttribute("href", "/fees?show=pending");
+  await expect(inMain(page).getByText(/security deposit/i)).toHaveCount(0);
+
+  // Work queue: the payment and the allocation, and who still has to pay.
   const activity = inMain(page).getByRole("region", { name: "Recent activity" });
   await expect(activity.getByRole("link", { name: "₹2,000 from Gita Sen" })).toBeVisible();
+  await expect(
+    activity.getByRole("listitem").filter({ hasText: "₹1,000 from Gita Sen" }),
+  ).toContainText("not cleared yet");
   await expect(activity.getByText("Allocated")).toBeVisible();
-  const overdue = inMain(page).getByRole("region", { name: "Overdue fees" });
-  await expect(overdue.getByText(/\d+ days? overdue/)).toBeVisible();
-  await overdue.getByRole("link", { name: "Gita Sen" }).click();
+  const pending = inMain(page).getByRole("region", { name: "Pending payments" });
+  await expect(pending.getByText(/\d+ days? late/)).toBeVisible();
+  await expect(pending.getByText("Partial", { exact: true })).toBeVisible();
+  await pending.getByRole("link", { name: "Gita Sen" }).click();
   await expect(page).toHaveURL(new RegExp(`/residents/${resident!.id}$`));
 
   // The same figures on the other screens.
   await page.goto("/occupancy");
   await expect(inMain(page).getByText("33%").first()).toBeVisible();
-  await page.goto("/fees?status=overdue");
+  await page.goto("/fees");
   await expect(
     inMain(page)
-      .getByRole("link", { name: /Overdue/ })
+      .getByRole("link", { name: /^Pending/ })
       .getByText(formatPaise(400000)),
   ).toBeVisible();
 
@@ -131,12 +161,53 @@ test("the dashboard matches the occupancy and fee screens and acts as a work que
   await page.goto("/dashboard");
   await inMain(page).getByRole("button", { name: "Last month" }).click();
   await expect(page).toHaveURL(/range=last_month/);
-  await expect(tile(page, "Collected")).toContainText("₹0");
-  await expect(tile(page, "Billed")).toContainText(formatPaise(600000));
+  await expect(tile(page, "Paid")).toContainText("₹0");
   await expect(inMain(page).getByRole("button", { name: "Last month" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+
+  // With the rest paid nothing is pending, but this month has no bill yet.
+  const { error: voidError } = await owner.client
+    .from("payments")
+    .update({ void_reason: "Paying by UPI instead" })
+    .eq("invoice_id", invoice!.id)
+    .eq("mode", "cheque");
+  expect(voidError).toBeNull();
+  const { error: payError } = await owner.client.from("payments").insert({
+    hostel_id: hostel.id,
+    invoice_id: invoice!.id,
+    amount: 400000,
+    paid_at: todayIst(),
+    mode: "upi",
+  });
+  expect(payError).toBeNull();
+  await page.goto("/dashboard");
+  await expect(board).toHaveAccessibleName(/1 of 3 beds taken, 1 with no bill yet, 2 empty$/);
+  await expect(tile(page, "Pending")).toContainText("₹0");
+
+  // Billed and paid for this month too, the bed is paid.
+  await owner.client.rpc("generate_invoices", {
+    p_hostel_id: hostel.id,
+    p_period_month: shiftMonth(todayIst(), 0),
+  });
+  const { data: current } = await admin
+    .from("invoices")
+    .select("id, amount")
+    .eq("resident_id", resident!.id)
+    .eq("period_month", shiftMonth(todayIst(), 0))
+    .single();
+  const { error: currentError } = await owner.client.from("payments").insert({
+    hostel_id: hostel.id,
+    invoice_id: current!.id,
+    amount: current!.amount,
+    paid_at: todayIst(),
+    mode: "upi",
+  });
+  expect(currentError).toBeNull();
+  await page.goto("/dashboard");
+  await expect(board).toHaveAccessibleName(/1 of 3 beds taken, 1 paid, 2 empty$/);
+  await expect(inMain(page).getByText("Partial", { exact: true })).toHaveCount(0);
 
   // The trend can be read from the keyboard, and as a table.
   const chart = inMain(page).getByRole("img", { name: /^Occupancy from/ });

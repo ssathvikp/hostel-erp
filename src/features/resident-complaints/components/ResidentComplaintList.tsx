@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui";
 import {
   COMPLAINT_STATUS_LABELS as STATUS_LABELS,
   COMPLAINT_STATUS_TONES as STATUS_TONES,
+  isConfirmed,
 } from "@/features/complaints/options";
 
 import {
@@ -75,11 +76,16 @@ export function ResidentComplaintList({
               <RespondToFix token={token} complaintId={complaint.id} via={via} />
             </div>
           )}
-          {complaint.rating && (
-            <p className="text-xs text-slate-500">
-              {t("You rated the fix {rating}/5.", { rating: complaint.rating })}
-            </p>
-          )}
+          {complaint.rating &&
+            isConfirmed({
+              status: complaint.status,
+              resolvedAt: complaint.resolved_at,
+              confirmedAt: complaint.confirmed_at,
+            }) && (
+              <p className="text-xs text-slate-500">
+                {t("You rated the fix {rating}/5.", { rating: complaint.rating })}
+              </p>
+            )}
         </li>
       ))}
     </ul>

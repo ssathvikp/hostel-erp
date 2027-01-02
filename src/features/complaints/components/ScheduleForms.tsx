@@ -196,7 +196,7 @@ export function ScheduleDialog({
 function Announce({ state }: { state: FormState }) {
   if (state.status === "success" && state.message) {
     return (
-      <p role="status" className="text-sm text-emerald-700">
+      <p role="status" className="text-sm text-slate-900">
         {state.message}
       </p>
     );

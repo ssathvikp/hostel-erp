@@ -128,8 +128,7 @@ export const ta: Record<string, string> = {
   Waiting: "காத்திருக்கிறது",
   Received: "கிடைத்தது",
   "Not received": "கிடைக்கவில்லை",
-  "Paid {date}, reference ending {end}":
-    "{date} அன்று செலுத்தியது, குறிப்பு எண்ணின் கடைசி இலக்கங்கள் {end}",
+  "Paid {date}": "{date} அன்று செலுத்தியது",
   "Receipt {number}": "ரசீது {number}",
   "We saved your payment details, but the screenshot did not upload. Keep it to show the hostel.":
     "உங்கள் கட்டண விவரம் சேமிக்கப்பட்டது, ஆனால் ஸ்கிரீன்ஷாட் பதிவேறவில்லை. விடுதிக்குக் காட்ட அதை வைத்திருங்கள்.",
@@ -137,11 +136,9 @@ export const ta: Record<string, string> = {
     "அனுப்பப்பட்டது. விடுதி வங்கியில் சரிபார்த்து உறுதிப்படுத்தும். ரசீது எண்ணுக்கு இங்கே மீண்டும் வாருங்கள்.",
   "Amount you paid (₹)": "நீங்கள் செலுத்திய தொகை (₹)",
   "Paid on": "செலுத்திய நாள்",
-  "UPI reference": "UPI குறிப்பு எண்",
-  "12 digits. Open the payment in your UPI app: it may be called UTR or UPI transaction ID.":
-    "12 இலக்கங்கள். UPI செயலியில் கட்டணத்தைத் திறங்கள்: அது UTR அல்லது UPI transaction ID என்று இருக்கலாம்.",
-  "Screenshot (optional)": "ஸ்கிரீன்ஷாட் (கட்டாயமில்லை)",
-  "It helps the hostel find your payment.": "உங்கள் கட்டணத்தைக் கண்டறிய இது விடுதிக்கு உதவும்.",
+  "Screenshot of the payment": "கட்டணத்தின் ஸ்கிரீன்ஷாட்",
+  "Take it in your UPI app after you pay. It must show the amount and the date.":
+    "செலுத்திய பிறகு உங்கள் UPI செயலியில் ஸ்கிரீன்ஷாட் எடுங்கள். அதில் தொகையும் தேதியும் தெரிய வேண்டும்.",
   "I have paid": "நான் செலுத்திவிட்டேன்",
   "Hostel office": "விடுதி அலுவலகம்",
   "Only the owner": "உரிமையாளர் மட்டும்",
@@ -202,10 +199,7 @@ export const ta: Record<string, string> = {
     "எங்கள் பக்கம் ஏதோ தவறு. சிறிது நேரம் கழித்து முயலுங்கள்.",
   "The hostel is not taking UPI here now. Ask the hostel office how to pay.":
     "விடுதி தற்போது இங்கே UPI பெறுவதில்லை. எப்படிச் செலுத்துவது என்று அலுவலகத்தில் கேளுங்கள்.",
-  "Enter the UPI reference": "UPI குறிப்பு எண்ணை உள்ளிடுங்கள்",
-  "The UPI reference is 12 digits.": "UPI குறிப்பு எண் 12 இலக்கங்கள் கொண்டது.",
-  "The UPI reference is 12 digits. Your UPI app may call it UTR.":
-    "UPI குறிப்பு எண் 12 இலக்கங்கள் கொண்டது. உங்கள் UPI செயலியில் UTR என்று இருக்கலாம்.",
+  "Add the screenshot of your payment": "உங்கள் கட்டணத்தின் ஸ்கிரீன்ஷாட்டைச் சேர்க்கவும்",
   "This payment is already recorded. You do not need to send it again.":
     "இந்தக் கட்டணம் ஏற்கனவே பதிவாகியுள்ளது. மீண்டும் அனுப்ப வேண்டாம்.",
   "Choose the day you paid, within the last 30 days.":
@@ -282,4 +276,77 @@ export const ta: Record<string, string> = {
   "The hostel confirmed the day you leave": "நீங்கள் வெளியேறும் நாளை ஹாஸ்டல் உறுதி செய்தது",
   "You leave on {date}": "நீங்கள் {date} அன்று வெளியேறுகிறீர்கள்",
   "Confirmed for {date}": "{date}-க்கு உறுதி செய்யப்பட்டது",
+  "Password changed. Other phones were signed out.":
+    "பாஸ்வேர்டு மாற்றப்பட்டது. மற்ற போன்களில் வெளியேற்றப்பட்டது.",
+  "Your username": "உங்கள் பயனர் பெயர்",
+  "Use it with your password to open this page from any phone.":
+    "இதையும் உங்கள் பாஸ்வேர்டையும் கொண்டு எந்த போனிலும் இந்தப் பக்கத்தைத் திறக்கலாம்.",
+  "You have not chosen a password yet.": "நீங்கள் இன்னும் பாஸ்வேர்டு தேர்வு செய்யவில்லை.",
+  "Change your password": "உங்கள் பாஸ்வேர்டை மாற்றுங்கள்",
+  "Choose a password": "பாஸ்வேர்டு தேர்வு செய்யுங்கள்",
+  "Forgot it? Ask the hostel office for a new set-up link.":
+    "மறந்துவிட்டதா? புதிய அமைப்பு இணைப்பை ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "Username and password": "பயனர் பெயரும் பாஸ்வேர்டும்",
+  "Password last changed {date}": "பாஸ்வேர்டு கடைசியாக மாற்றியது: {date}",
+  "Resident sign-in": "தங்குபவர் உள்நுழைவு",
+  "Sign in": "உள்நுழையுங்கள்",
+  "Forgot your password?": "பாஸ்வேர்டு மறந்துவிட்டதா?",
+  "Ask the hostel office for a new set-up link. There is no reset by email or SMS. If you have your private link, open it and choose a new password there.":
+    "புதிய அமைப்பு இணைப்பை ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள். மின்னஞ்சல் அல்லது SMS மூலம் மாற்ற முடியாது. உங்கள் தனிப்பட்ட இணைப்பு இருந்தால், அதைத் திறந்து அங்கே புதிய பாஸ்வேர்டைத் தேர்வு செய்யுங்கள்.",
+  "Do you run or work at a hostel?":
+    "நீங்கள் ஹாஸ்டல் நடத்துகிறீர்களா அல்லது அங்கே வேலை செய்கிறீர்களா?",
+  "Owner and staff sign-in": "உரிமையாளர், ஊழியர் உள்நுழைவு",
+  "This link no longer works": "இந்த இணைப்பு இனி வேலை செய்யாது",
+  "A set-up link works once, for 7 days, and a newer one replaces it. Ask the hostel office for a new one.":
+    "அமைப்பு இணைப்பு ஒரு முறை மட்டும், 7 நாட்கள் வரை வேலை செய்யும். புதியது வந்தால் பழையது நின்றுவிடும். புதிய இணைப்பை ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "Choose your password": "உங்கள் பாஸ்வேர்டைத் தேர்வு செய்யுங்கள்",
+  "Hello {name}. This is your sign-in for {hostel}.":
+    "வணக்கம் {name}. இது {hostel} ஹாஸ்டலுக்கான உங்கள் உள்நுழைவு.",
+  "Nobody at the hostel can see your password. Do not tell it to anyone.":
+    "ஹாஸ்டலில் யாராலும் உங்கள் பாஸ்வேர்டைப் பார்க்க முடியாது. அதை யாரிடமும் சொல்லாதீர்கள்.",
+  "Show password": "பாஸ்வேர்டைக் காட்டு",
+  Username: "பயனர் பெயர்",
+  "Like arjun-nair-103-a. The hostel office can tell you yours.":
+    "உதாரணம்: arjun-nair-103-a. உங்கள் பயனர் பெயரை ஹாஸ்டல் அலுவலகம் சொல்லும்.",
+  Password: "பாஸ்வேர்டு",
+  "At least 8 characters. Not your name, your username or only numbers.":
+    "குறைந்தது 8 எழுத்துகள். உங்கள் பெயர், பயனர் பெயர் அல்லது எண்கள் மட்டும் வேண்டாம்.",
+  "Write it down. You need it to sign in.": "இதை எழுதி வைத்துக்கொள்ளுங்கள். உள்நுழைய இது தேவை.",
+  "Save password and open my page": "பாஸ்வேர்டைச் சேமித்து என் பக்கத்தைத் திற",
+  "Present password": "இப்போதைய பாஸ்வேர்டு",
+  "New password": "புதிய பாஸ்வேர்டு",
+  "Save password": "பாஸ்வேர்டைச் சேமி",
+  "Sign out": "வெளியேறு",
+  "Too many wrong tries. Wait 15 minutes, then try again.":
+    "பல முறை தவறாக முயன்றுவிட்டீர்கள். 15 நிமிடம் காத்திருந்து மீண்டும் முயலுங்கள்.",
+  "Use at least 8 characters.": "குறைந்தது 8 எழுத்துகள் பயன்படுத்துங்கள்.",
+  "That password is too long.": "இந்த பாஸ்வேர்டு மிக நீளமானது.",
+  "That is too easy to guess. Do not use only numbers, your name, your username or your phone number.":
+    "இதை எளிதாக ஊகிக்கலாம். எண்கள் மட்டும், உங்கள் பெயர், பயனர் பெயர் அல்லது போன் எண் வேண்டாம்.",
+  "This page has stopped working. Sign in again, or ask the hostel office.":
+    "இந்தப் பக்கம் வேலை செய்யவில்லை. மீண்டும் உள்நுழையுங்கள், அல்லது ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "Your sign-in is turned off. Ask the hostel office.":
+    "உங்கள் உள்நுழைவு நிறுத்தப்பட்டுள்ளது. ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "Enter your username": "உங்கள் பயனர் பெயரை எழுதுங்கள்",
+  "Enter your password": "உங்கள் பாஸ்வேர்டை எழுதுங்கள்",
+  "That username and password do not match. Check both, or ask the hostel office for a new set-up link.":
+    "பயனர் பெயரும் பாஸ்வேர்டும் பொருந்தவில்லை. இரண்டையும் சரிபாருங்கள், அல்லது புதிய அமைப்பு இணைப்பை ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "That is not your present password.": "இது உங்கள் இப்போதைய பாஸ்வேர்டு அல்ல.",
+  "Password saved. Sign in with it from any phone.":
+    "பாஸ்வேர்டு சேமிக்கப்பட்டது. இதைக் கொண்டு எந்த போனிலும் உள்நுழையலாம்.",
+  "Withdraw my consent": "என் சம்மதத்தைத் திரும்பப் பெறு",
+  "Withdraw your consent?": "உங்கள் சம்மதத்தைத் திரும்பப் பெறவா?",
+  "It is recorded with the date that you no longer agree.":
+    "நீங்கள் இனி சம்மதிக்கவில்லை என்பது தேதியுடன் பதிவாகும்.",
+  "Your stay does not change. Your room, rent and payment records continue as before.":
+    "நீங்கள் தங்குவதில் எதுவும் மாறாது. உங்கள் அறை, வாடகை, கட்டணப் பதிவுகள் முன்பு போலவே தொடரும்.",
+  "Nothing is erased. To have your details erased, ask the hostel office.":
+    "எதுவும் அழிக்கப்படாது. உங்கள் விவரங்களை அழிக்க ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
+  "You can agree again here at any time.":
+    "நீங்கள் எப்போது வேண்டுமானாலும் இங்கே மீண்டும் சம்மதிக்கலாம்.",
+  "Yes, withdraw": "ஆம், திரும்பப் பெறு",
+  "Keep my consent": "என் சம்மதம் இருக்கட்டும்",
+  "You agreed on {date} to the privacy notice of {version}.":
+    "{version} தேதியிட்ட தனியுரிமை அறிவிப்புக்கு {date} அன்று சம்மதித்தீர்கள்.",
+  "You withdrew your consent on {date}.": "{date} அன்று உங்கள் சம்மதத்தைத் திரும்பப் பெற்றீர்கள்.",
 };

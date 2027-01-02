@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert, Badge, EmptyState, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
@@ -65,21 +64,12 @@ export default async function MaintenancePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/complaints"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All complaints
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title="Preventive maintenance"
-            description="Work that comes round on a schedule. Each task becomes a job on its due date and goes to the right worker."
-            actions={isOwner && <ScheduleDialog categories={categoryOptions} rooms={roomOptions} />}
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/complaints", label: "All complaints" }}
+        title="Preventive maintenance"
+        description="Work that comes round on a schedule. Each task becomes a job on its due date and goes to the right worker."
+        actions={isOwner && <ScheduleDialog categories={categoryOptions} rooms={roomOptions} />}
+      />
 
       {!isOwner && <Alert tone="info">Only the owner can change the schedule.</Alert>}
 

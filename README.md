@@ -95,6 +95,8 @@ The app refuses to build or start when a required variable is missing.
 | `npm run env:local`         | Write local Supabase values into `.env.local`                 |
 | `npm run staging:auth`      | Apply auth settings and email templates to staging            |
 | `npm run test:staging`      | The smoke journey against the deployed staging site           |
+| `npm run check:launch`      | List what the live site settings still lack                   |
+| `npm run backup`            | Save the live database, sign-ins and files to this computer   |
 
 ## Database
 
@@ -117,6 +119,9 @@ The app deploys to Vercel and uses its own hosted Supabase project.
 values each service needs, applying migrations with `supabase db push`, and
 the smoke test. Free-tier Supabase projects pause after about a week without
 activity and must be restored from the dashboard.
+
+Going live is in [docs/launch.md](docs/launch.md): accounts, settings, backups
+and what to do when something breaks.
 
 ## Authentication
 

@@ -121,7 +121,10 @@ avoid now and expensive to fix once real data exists.
   `id_proof_hash`, an HMAC-SHA256 of `<type>:<normalised number>` keyed by
   `ID_PROOF_HMAC_KEY`. The key lives only in the app's environment; never
   rotate it once residents exist, or duplicate detection stops matching
-  older records.
+  older records. The app no longer asks for an ID proof
+  (`20270102090000_id_proof_optional.sql`): all three columns are set or none,
+  and older details stay until the resident is erased. Imported files may
+  still carry them.
 - **One person, one record per hostel.** Unique `(hostel_id, phone)` and
   `(hostel_id, id_proof_type, id_proof_hash)`. Identity columns (name,
   gender, date of birth, ID proof) are not updatable; residents are never
@@ -151,6 +154,8 @@ avoid now and expensive to fix once real data exists.
 - Files are only ever served through 60-second signed URLs, created with the
   user's own session (`/residents/[id]/id-proof`). The upload action checks
   the real file type from its first bytes, not the name or declared type.
+- No screen uploads or opens these any more. Copies already stored are kept and
+  are removed when the resident is erased.
 
 ## Fees (EP-07)
 
@@ -190,6 +195,20 @@ in short:
   owner's profile. `billed_months(hostel)` lists the distinct billed months
   for the fee filter; reading invoice rows would stop at the API's 1000-row
   cap.
+
+- **Paid and collected differ on purpose.** Paid (Fees, a resident's history)
+  is what has been put towards bills; collected (`dashboard_money`, the
+  reports) is money that arrived. An advance is collected on the day it comes
+  and becomes Paid when it pays a bill; a deposit is never collected, and
+  becomes Paid when it is used on a bill. Nothing is counted twice in either:
+  `tests/integration/fee-agreement.test.ts` proves it, and that every screen
+  and report agrees on one hostel with every kind of payment in it.
+- **A month not billed.** Billing is always done by the owner.
+  `unbilled_resident_ids(hostel, month)` lists who `generate_invoices` would
+  still deal with, and `unbilled_residents` counts them for the Fees page.
+  Someone who owes nothing but is on that list for the current month shows
+  "No bill yet", not Paid: on the residents list, their profile and the bed
+  board.
 
 ### Reading lists through the API
 
@@ -372,8 +391,9 @@ security.
 - `upi_accounts` has one row per hostel; `upi_account_changes` is its history
   and is never edited; owners read it. Only `set_upi_account` writes either.
 - `upi_claims` are what residents say they paid. They count as money only
-  after `confirm_upi_claim`, which inserts into `payments`. A reference is
-  unique per hostel among claims not rejected, under an advisory lock.
+  after `confirm_upi_claim`, which inserts into `payments`. A reference
+  is optional (`20270101100000_upi_reference_optional.sql`); when there is one it
+  is unique per hostel among claims not rejected, under an advisory lock.
 - `private.resident_owed` and `private.claims_waiting` are the one place for
   "how much" and "how much is waiting"; late fees and reminders use them.
 - `file_deletions` is a queue of storage files to remove, because SQL cannot

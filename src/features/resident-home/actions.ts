@@ -8,6 +8,7 @@ import { z } from "zod";
 import { MEALS } from "@/features/mess/options";
 import { notifyMembers } from "@/features/push/send";
 import { checkPhotos, savePhotos } from "@/features/resident-complaints/photos";
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
@@ -58,6 +59,7 @@ export async function raiseFromHome(_previous: FormState, formData: FormData): P
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
   const { token, category_id, description } = parsed.data;
   if (!isResidentToken(token)) return formFailure(LINK_DEAD, values);
+  await requireOwnPhone(token);
   const checked = await checkPhotos(formData);
   if (!checked.ok) return formFailure(undefined, values, { photos: [checked.error] });
 
@@ -102,6 +104,7 @@ export async function skipMeal(_previous: FormState, formData: FormData): Promis
   const parsed = validateFormData(mealSchema, formData);
   if (!parsed.ok || !isResidentToken(parsed.data.token)) return formFailure(LINK_DEAD);
   const { token, day, meal, skip } = parsed.data;
+  await requireOwnPhone(token);
   const { error } = await createAdminClient().rpc("resident_home_meal", {
     p_token: token,
     p_day: day,
@@ -120,6 +123,7 @@ export async function skipMeal(_previous: FormState, formData: FormData): Promis
 export async function giveConsent(_previous: FormState, formData: FormData): Promise<FormState> {
   const token = formData.get("token");
   if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  await requireOwnPhone(token);
   const { error } = await createAdminClient().rpc("resident_home_consent", {
     p_token: token,
     p_version: RESIDENT_NOTICE_VERSION,
@@ -130,6 +134,25 @@ export async function giveConsent(_previous: FormState, formData: FormData): Pro
   }
   revalidatePath(`/home/${token}`);
   return formSuccess("Thank you.");
+}
+
+/** The resident withdraws that consent. What was recorded before stays. */
+export async function withdrawConsent(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = formData.get("token");
+  if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  await requireOwnPhone(token);
+  const { error } = await createAdminClient().rpc("resident_home_withdraw_consent", {
+    p_token: token,
+  });
+  if (error) {
+    const message = error.hint ? RULE_MESSAGES[error.hint] : undefined;
+    return message ? formFailure(message) : unexpectedFailure("withdrawConsent", error);
+  }
+  revalidatePath(`/home/${token}`);
+  return formSuccess();
 }
 
 // ---------------------------------------------------------------------------

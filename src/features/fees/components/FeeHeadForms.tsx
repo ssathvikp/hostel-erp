@@ -196,32 +196,30 @@ export function FeeHeadToggle({ head }: { head: { id: string; name: string; acti
   );
 }
 
-/** Excuses a resident from a monthly charge (for example no mess), or bills them again. */
-export function FeeExemptionToggle({
-  residentId,
+/** Bills a resident again for a monthly charge they were excused from. */
+export function BillAgainButton({
+  resident,
   head,
-  exempt,
 }: {
-  residentId: string;
+  resident: { id: string; name: string };
   head: { id: string; name: string };
-  exempt: boolean;
 }) {
   const [state, action, pending] = useActionState(setFeeExemption, initialFormState);
   return (
-    <form action={action} className="inline">
-      <input type="hidden" name="resident_id" value={residentId} />
+    <form action={action}>
+      <input type="hidden" name="resident_id" value={resident.id} />
       <input type="hidden" name="fee_head_id" value={head.id} />
-      <input type="hidden" name="exempt" value={exempt ? "false" : "true"} />
+      <input type="hidden" name="exempt" value="false" />
       <Button
         type="submit"
         variant="secondary"
         size="sm"
         loading={pending}
-        aria-label={`${exempt ? "Bill" : "Excuse"} this resident ${exempt ? "for" : "from"} ${head.name}`}
+        aria-label={`Bill ${resident.name} for ${head.name} again`}
       >
-        {exempt ? "Bill again" : "Excuse"}
+        Bill again
       </Button>
-      {state.formError && <span className="ml-2 text-xs text-red-700">{state.formError}</span>}
+      {state.formError && <span className="text-xs text-red-700">{state.formError}</span>}
     </form>
   );
 }

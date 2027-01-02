@@ -35,7 +35,7 @@ function NavPending() {
   );
 }
 
-/** The usual ring is green, so on green paint it is white. */
+/** The usual ring is black, so on the dark sidebar it is white. */
 const paintRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
@@ -43,7 +43,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** The painted sidebar on large screens, or the white sheet behind "More". */
+/** The dark sidebar on large screens, or the white sheet behind "More". */
 type Surface = "paint" | "sheet";
 
 function NavLinks({ surface, onNavigate }: { surface: Surface; onNavigate?: () => void }) {
@@ -51,12 +51,15 @@ function NavLinks({ surface, onNavigate }: { surface: Surface; onNavigate?: () =
   const painted = surface === "paint";
 
   return (
-    <div className="space-y-4">
+    <div className={painted ? "space-y-4" : "space-y-5"}>
       {(painted ? NAV_GROUPS : MORE_GROUPS).map((group, i) => (
         <div key={group.title ?? i}>
           {group.title && (
             <p
-              className={cn("px-3 pb-1 text-xs", painted ? "text-brand-300" : "text-slate-500")}
+              className={cn(
+                "text-[0.8125rem]",
+                painted ? "px-3 pb-0.5 text-brand-300" : "pb-1.5 text-slate-500",
+              )}
               id={`nav-${surface}-${i}`}
             >
               {group.title}
@@ -77,15 +80,15 @@ function NavLinks({ surface, onNavigate }: { surface: Surface; onNavigate?: () =
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium lg:min-h-0",
+                      "flex min-h-11 items-center justify-between rounded-md px-3 py-1.5 text-sm lg:min-h-0",
                       painted ? paintRing : focusRing,
                       painted
                         ? active
-                          ? "bg-white text-brand-800"
-                          : "text-brand-50 hover:bg-brand-700"
+                          ? "bg-white font-semibold text-brand-800"
+                          : "font-medium text-brand-50 hover:bg-white/10"
                         : active
-                          ? "bg-brand-50 text-brand-700"
-                          : "bg-slate-50 text-slate-800 hover:bg-slate-100",
+                          ? "bg-brand-800 font-semibold text-white"
+                          : "bg-slate-50 font-medium text-slate-800 hover:bg-slate-100",
                     )}
                   >
                     {item.label}
@@ -124,32 +127,42 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-const tabClass =
-  "flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-medium";
+const tabClass = "flex h-14 w-full flex-col items-center justify-center gap-0.5 border-t-2 text-xs";
+
+/** The open tab is marked by a bar, darker ink and weight, not by colour alone. */
+const tabState = (active: boolean) =>
+  active
+    ? "border-brand-600 font-semibold text-slate-900"
+    : "border-transparent font-medium text-slate-600";
 
 /** The phone's navigation: the daily sections and everything else, under the thumb. */
 function TabBar({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
-  const onTab = TAB_ITEMS.some((item) => isActive(pathname, item.href));
+  const current = TAB_ITEMS.find((item) =>
+    [item.href, ...(item.also ?? [])].some((href) => isActive(pathname, href)),
+  );
   return (
     <nav
       aria-label="Main sections"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      {/* As wide as their names need: equal sixths cut "Complaints" on a small phone. */}
+      <ul className="mx-auto flex max-w-lg *:flex-auto">
         {TAB_ITEMS.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = item === current;
           return (
             <li key={item.href}>
               <Link
                 href={item.href}
                 prefetch={false}
-                aria-current={active ? "page" : undefined}
+                aria-current={
+                  active ? (isActive(pathname, item.href) ? "page" : "true") : undefined
+                }
                 className={cn(
                   tabClass,
                   focusRing,
                   "focus-visible:-outline-offset-2",
-                  active ? "text-brand-700" : "text-slate-600",
+                  tabState(active),
                 )}
               >
                 <TabIcon path={item.icon} />
@@ -167,7 +180,7 @@ function TabBar({ onMore }: { onMore: () => void }) {
               tabClass,
               focusRing,
               "focus-visible:-outline-offset-2",
-              onTab ? "text-slate-600" : "text-brand-700",
+              tabState(!current),
             )}
           >
             <Icon path="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
@@ -181,7 +194,10 @@ function TabBar({ onMore }: { onMore: () => void }) {
 
 function Brand({ name = "Hostel ERP" }: { name?: string }) {
   return (
-    <Link href="/dashboard" className={cn("flex min-w-0 items-center gap-2 rounded-md", paintRing)}>
+    <Link
+      href="/dashboard"
+      className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-md", paintRing)}
+    >
       <KeyTag className="h-7 w-auto shrink-0" />
       <span className="truncate text-lg font-semibold text-white">{name}</span>
     </Link>
@@ -204,8 +220,13 @@ export interface ShellHostels {
 function UserMenu({ user, surface }: { user: ShellUser; surface: Surface }) {
   const painted = surface === "paint";
   return (
-    <div className={cn("border-t px-3 py-3", painted ? "border-brand-700" : "border-slate-200")}>
-      <div className="px-3">
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 border-t py-3",
+        painted ? "border-white/15 pr-3 pl-6" : "border-slate-200",
+      )}
+    >
+      <div className="min-w-0">
         <p
           className={cn("truncate text-sm font-medium", painted ? "text-white" : "text-slate-900")}
         >
@@ -215,13 +236,13 @@ function UserMenu({ user, surface }: { user: ShellUser; surface: Surface }) {
           {user.email}
         </p>
       </div>
-      <form action={signOut} className="mt-1">
+      <form action={signOut} className="shrink-0">
         <button
           type="submit"
           className={cn(
-            "min-h-11 w-full rounded-md px-3 py-1.5 text-left text-sm font-medium lg:min-h-0",
+            "min-h-11 rounded-md px-3 py-1.5 text-sm font-medium lg:min-h-0",
             painted
-              ? cn("text-brand-50 hover:bg-brand-700", paintRing)
+              ? cn("text-brand-50 hover:bg-white/10", paintRing)
               : cn("text-slate-700 hover:bg-slate-100", focusRing),
           )}
         >
@@ -287,7 +308,7 @@ export function AppShell({
       </aside>
 
       {/* Phone top bar */}
-      <header className="dado sticky top-0 z-30 bg-brand-800 pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
+      <header className="border-b border-brand-900 sticky top-0 z-30 bg-brand-800 pt-[env(safe-area-inset-top)] lg:hidden print:hidden">
         <div className="flex h-12 items-center px-4">
           <Brand name={activeName} />
         </div>
@@ -300,10 +321,10 @@ export function AppShell({
           <nav aria-label="More sections">
             <NavLinks surface="sheet" onNavigate={closeMore} />
           </nav>
-          <div className="mt-4 border-t border-slate-200 pt-4">
+          <div className="mt-5 border-t border-slate-200 pt-4">
             <HostelSwitcher idPrefix="more" {...hostels} />
           </div>
-          <div className="mt-4">
+          <div className="mt-3">
             <UserMenu user={user} surface="sheet" />
           </div>
         </Modal>

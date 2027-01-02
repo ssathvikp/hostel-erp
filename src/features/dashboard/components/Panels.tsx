@@ -1,12 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Badge, PhoneLink } from "@/components/ui";
+import { Badge, focusRing, PhoneLink } from "@/components/ui";
 import { ALLOCATION_EVENT_LABELS, ALLOCATION_EVENT_TONES } from "@/features/allocations/options";
-import { PAYMENT_MODE_LABELS } from "@/features/fees/options";
+import {
+  PAYMENT_MODE_LABELS,
+  RESIDENT_FEE_STATUS_LABELS,
+  RESIDENT_FEE_STATUS_TONES,
+} from "@/features/fees/options";
+import { cn } from "@/lib/cn";
 import { daysBetween, formatPaise } from "@/lib/money";
 
-import type { ActivityItem, OverdueResident } from "../queries";
+import type { ActivityItem, PendingResident, WeeklyComplaints } from "../queries";
 
 const relative = new Intl.RelativeTimeFormat("en-IN", { numeric: "auto" });
 
@@ -62,7 +67,10 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
       ) : (
         <ul className="divide-y divide-slate-100">
           {items.map((item) => (
-            <li key={item.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
+            <li
+              key={item.id}
+              className="relative flex items-start justify-between gap-3 py-3 text-sm md:py-2.5"
+            >
               <div className="min-w-0">
                 {item.kind === "allocation" ? (
                   <>
@@ -71,7 +79,7 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
                     </Badge>{" "}
                     <Link
                       href={`/residents/${item.residentId}`}
-                      className="font-medium text-brand-700 hover:underline"
+                      className="after:absolute after:inset-0 font-medium text-brand-700 hover:underline"
                     >
                       {item.residentName}
                     </Link>{" "}
@@ -79,14 +87,18 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
                   </>
                 ) : (
                   <>
-                    <Badge tone="success">Payment</Badge>{" "}
+                    <Badge tone={item.uncleared ? "neutral" : "paid"}>
+                      {item.uncleared ? "Cheque" : "Payment"}
+                    </Badge>{" "}
                     <Link
                       href={`/fees/${item.invoiceId}`}
-                      className="font-medium text-brand-700 hover:underline"
+                      className="after:absolute after:inset-0 font-medium text-brand-700 hover:underline"
                     >
                       {formatPaise(item.amount)} from {item.residentName}
                     </Link>{" "}
-                    <span className="text-slate-600">{PAYMENT_MODE_LABELS[item.mode]}</span>
+                    <span className="text-slate-600">
+                      {item.uncleared ? "not cleared yet" : PAYMENT_MODE_LABELS[item.mode]}
+                    </span>
                   </>
                 )}
               </div>
@@ -101,61 +113,71 @@ export function ActivityPanel({ items, now }: { items: readonly ActivityItem[]; 
   );
 }
 
-/** Who owes money past its due date, and for how long (E8-T3). */
-export function OverduePanel({
+/** A link beside a panel's title: looks small, but takes a thumb on a phone. */
+const headerLink = "tap text-sm font-medium text-brand-700 hover:underline";
+
+/** Who still has to pay, and how late they are (E8-T3). */
+export function PendingPanel({
   residents,
   total,
   today,
 }: {
-  residents: readonly OverdueResident[];
+  residents: readonly PendingResident[];
   total: number;
   today: string;
 }) {
   return (
     <Panel
-      title="Overdue fees"
-      id="overdue-heading"
+      title="Pending payments"
+      id="pending-heading"
       action={
         total > 0 ? (
-          <Link
-            href="/fees?status=overdue"
-            className="text-sm font-medium text-brand-700 hover:underline"
-          >
+          <Link href="/fees?show=pending" className={headerLink}>
             View all {total}
           </Link>
         ) : undefined
       }
     >
       {residents.length === 0 ? (
-        <p className="text-sm text-slate-600">No one is overdue. Every past-due invoice is paid.</p>
+        <p className="text-sm text-slate-600">Nothing is pending.</p>
       ) : (
         <ul className="divide-y divide-slate-100">
           {residents.map((resident) => {
-            const late = daysBetween(resident.oldestDueDate, today);
+            const late = resident.lateSince ? daysBetween(resident.lateSince, today) : 0;
             return (
               <li
                 key={resident.residentId}
-                className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                className="relative flex items-center justify-between gap-3 py-3 text-sm md:py-2.5"
               >
                 <div className="min-w-0">
                   <Link
                     href={`/residents/${resident.residentId}`}
-                    className="font-medium text-brand-700 hover:underline"
+                    className="after:absolute after:inset-0 font-medium text-brand-700 hover:underline"
                   >
                     {resident.name}
                   </Link>
+                  {resident.partPaid && (
+                    <>
+                      {" "}
+                      <Badge tone={RESIDENT_FEE_STATUS_TONES.partial}>
+                        {RESIDENT_FEE_STATUS_LABELS.partial}
+                      </Badge>
+                    </>
+                  )}
                   <PhoneLink
                     phone={resident.phone}
-                    className="block w-fit py-1 text-sm text-slate-600 md:py-0 md:text-xs"
+                    className="z-1 block w-fit py-1 text-sm text-slate-600 md:py-0 md:text-xs"
                   />
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-slate-900 tabular-nums">
-                    {formatPaise(resident.overdue)}
+                  <p className="font-semibold text-red-700 tabular-nums">
+                    {formatPaise(resident.pending)}
                   </p>
-                  <p className="text-xs text-red-700">
-                    {late} {late === 1 ? "day" : "days"} overdue
-                  </p>
+                  {late > 0 && (
+                    <p className="text-xs text-slate-600">
+                      {late} {late === 1 ? "day" : "days"} late
+                    </p>
+                  )}
                 </div>
               </li>
             );
@@ -166,51 +188,45 @@ export function OverduePanel({
   );
 }
 
-/** Complaints waiting on someone (E15-T2, E15-T10), each linking to its filtered list. */
-export function ComplaintsPanel({
-  counts,
-}: {
-  counts: { open: number; overdue: number; needsWorker: number };
-}) {
+/** The week's complaints, Monday to today, and what is still being worked on. */
+export function ComplaintsPanel({ week }: { week: WeeklyComplaints }) {
   const items = [
-    { label: "Open complaints", value: counts.open, href: "/complaints", alert: false },
-    {
-      label: "Past their target",
-      value: counts.overdue,
-      href: "/complaints?overdue=1",
-      alert: counts.overdue > 0,
-    },
-    {
-      label: "Waiting for a worker",
-      value: counts.needsWorker,
-      href: "/complaints?worker=none",
-      alert: counts.needsWorker > 0,
-    },
+    { label: "Raised this week", value: week.raised, href: "/complaints" },
+    { label: "In progress now", value: week.inProgress, href: "/complaints?show=progress" },
+    { label: "Finished this week", value: week.finished, href: "/complaints?show=finished" },
   ];
   return (
     <Panel
-      title="Complaints"
+      title="Weekly complaints"
       id="complaints-heading"
       action={
-        <Link href="/complaints/new" className="text-sm font-medium text-brand-700 hover:underline">
+        <Link href="/complaints/new" className={headerLink}>
           Raise complaint
         </Link>
       }
     >
-      <ul className="grid grid-cols-3 gap-2 md:gap-3">
-        {items.map((item) => (
-          <li key={item.label}>
-            <Link href={item.href} className="block rounded-md bg-slate-50 p-3 hover:bg-brand-50">
-              <span className="block text-xs text-slate-500 md:text-sm">{item.label}</span>
-              <span
-                className={`text-xl font-semibold tabular-nums ${item.alert ? "text-red-700" : "text-slate-900"}`}
+      {items.every((item) => item.value === 0) ? (
+        <p className="text-sm text-slate-600">No complaints this week, and none in progress.</p>
+      ) : (
+        <ul className="grid grid-cols-3 gap-2 md:gap-3">
+          {items.map((item) => (
+            <li key={item.label}>
+              <Link
+                href={item.href}
+                className={cn(
+                  "flex h-full flex-col justify-between rounded-md bg-slate-50 p-3 hover:bg-brand-50",
+                  focusRing,
+                )}
               >
-                {item.value}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className="text-xs text-slate-600 md:text-sm">{item.label}</span>{" "}
+                <span className="text-xl font-semibold text-slate-900 tabular-nums">
+                  {item.value}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   );
 }

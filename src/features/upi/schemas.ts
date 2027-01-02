@@ -11,14 +11,6 @@ export const upiId = z
     error: "Enter a UPI ID such as sunrisepg@okaxis",
   });
 
-/** The number every UPI app shows for a payment, also called the UTR. */
-export const upiReference = z
-  .string({ error: "Enter the UPI reference" })
-  .transform((value) => value.replace(/[\s-]/g, ""))
-  .refine((value) => /^\d{12}$/.test(value), {
-    error: "The UPI reference is 12 digits. Your UPI app may call it UTR.",
-  });
-
 const paidOn = isoDate("Date").refine((value) => value <= todayIst(), {
   error: "The date cannot be in the future",
 });
@@ -33,14 +25,12 @@ export const claimSchema = z.object({
   token: z.string(),
   amount: rupees("Amount"),
   paid_on: paidOn,
-  reference: upiReference,
 });
 
 export const confirmClaimSchema = z.object({
   id: uuid("Payment"),
   amount: rupees("Amount"),
   paid_on: paidOn,
-  reference: upiReference,
 });
 
 export const rejectClaimSchema = z.object({

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
+import { revalidateMoney } from "@/features/fees/revalidate";
 import { actionContext, ruleFailure } from "@/lib/actions";
 import { formatPaise } from "@/lib/money";
 import { notifyClaimDecided } from "@/features/push/send";
@@ -20,20 +21,11 @@ import { confirmClaimSchema, rejectClaimSchema, upiAccountSchema } from "./schem
 const RULES: Record<string, string> = {
   account_read_only: "This account is read-only until its subscription is paid.",
   claim_decided: "Someone has already decided this payment. Refresh the page.",
-  claim_reference: "The UPI reference is 12 digits.",
   claim_reference_used: "A payment with this UPI reference is already recorded.",
   claim_reason: "Say why.",
   payment_future: "The payment date cannot be in the future.",
   payment_amount: "Enter an amount.",
 };
-
-function revalidateMoney() {
-  revalidatePath("/fees", "layout");
-  revalidatePath("/residents", "layout");
-  revalidatePath("/dashboard");
-  // A receipt or a warning email may be waiting to leave.
-  after(deliverOutboxQuietly);
-}
 
 export async function saveUpiAccount(_previous: FormState, formData: FormData): Promise<FormState> {
   const values = {
@@ -63,7 +55,7 @@ export async function saveUpiAccount(_previous: FormState, formData: FormData): 
 
 /** The money is in the bank: makes the payment and its receipt. */
 export async function confirmClaim(_previous: FormState, formData: FormData): Promise<FormState> {
-  const values = formValues(formData, ["amount", "paid_on", "reference"]);
+  const values = formValues(formData, ["amount", "paid_on"]);
   const context = await actionContext(["owner", "staff"], values);
   if (!context.ok) return context.state;
   const parsed = validateFormData(confirmClaimSchema, formData);
@@ -72,7 +64,6 @@ export async function confirmClaim(_previous: FormState, formData: FormData): Pr
     p_claim_id: parsed.data.id,
     p_amount: parsed.data.amount,
     p_paid_on: parsed.data.paid_on,
-    p_reference: parsed.data.reference,
   });
   if (error) return ruleFailure("confirmClaim", error, RULES, values);
   const { id } = parsed.data;

@@ -29,7 +29,7 @@ export function RegenerateRoomCode({ roomId }: { roomId: string }) {
         Make a new code
       </Button>
       {state.status === "success" && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-slate-900">
           {state.message}
         </p>
       )}

@@ -52,7 +52,6 @@ export interface UpiClaim {
   roomNumber: string | null;
   amount: number;
   paidOn: string;
-  reference: string;
   createdAt: string;
   status: ClaimStatus;
   decidedAt: string | null;
@@ -76,7 +75,7 @@ export async function getClaims(
   let query = supabase
     .from("upi_claims")
     .select(
-      "id, resident_id, amount, paid_on, reference, vpa, proof_path, proof_sha256, status, decided_at, decided_by_name, reject_reason, created_at, residents(full_name), payments(number)",
+      "id, resident_id, amount, paid_on, vpa, proof_path, proof_sha256, status, decided_at, decided_by_name, reject_reason, created_at, residents(full_name), payments(number)",
       { count: "exact" },
     )
     .eq("hostel_id", hostelId)
@@ -130,7 +129,6 @@ export async function getClaims(
       roomNumber: rooms.get(row.resident_id) ?? null,
       amount: row.amount,
       paidOn: row.paid_on,
-      reference: row.reference,
       createdAt: row.created_at,
       status: row.status as ClaimStatus,
       decidedAt: row.decided_at,
@@ -146,16 +144,6 @@ export async function getClaims(
       oldVpa: account && account.vpa !== row.vpa ? row.vpa : null,
     })),
   };
-}
-
-export async function countWaitingClaims(supabase: Supabase, hostelId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from("upi_claims")
-    .select("id", { count: "exact", head: true })
-    .eq("hostel_id", hostelId)
-    .eq("status", "waiting");
-  if (error) throw error;
-  return count ?? 0;
 }
 
 /** Paise each of these residents says they paid that nobody has checked yet. */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PageHeader } from "@/components/shell/PageHeader";
 import {
   Alert,
   Badge,
@@ -44,15 +45,11 @@ export default async function WorkersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">Workers</h2>
-          <p className="text-sm text-slate-600">
-            Electricians, plumbers and others who fix things at {hostel.name}.
-          </p>
-        </div>
-        {isOwner && <WorkerDialog />}
-      </div>
+      <PageHeader
+        title="Workers"
+        description={`Electricians, plumbers and others who fix things at ${hostel.name}.`}
+        actions={isOwner && <WorkerDialog />}
+      />
 
       {!isOwner && <Alert tone="info">Only the owner can add or change workers.</Alert>}
 
@@ -146,9 +143,9 @@ export default async function WorkersPage() {
 
       {others.length > 0 && (
         <section aria-labelledby="other-workers-heading" className="space-y-2">
-          <h3 id="other-workers-heading" className="text-sm font-semibold text-slate-900">
+          <h2 id="other-workers-heading" className="text-lg font-semibold text-slate-900">
             Your workers at other hostels
-          </h3>
+          </h2>
           <ul className="divide-y divide-slate-100 panel">
             {others.map((worker) => (
               <li key={worker.id} className="flex items-center justify-between gap-3 px-4 py-2">

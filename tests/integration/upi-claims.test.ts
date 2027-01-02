@@ -207,6 +207,44 @@ describe("a resident says they paid", () => {
     expect((await claim(token, { amount: RENT })).error?.hint).toBe("claim_amount");
   });
 
+  it("needs no reference, and still counts two taps once", async () => {
+    const { token, residentId } = await tenant(2);
+    const send = (amount: number) =>
+      admin.rpc("resident_home_claim", { p_token: token, p_amount: amount, p_paid_on: today() });
+    const results = await Promise.all([send(RENT), send(RENT)]);
+    expect(results.filter((r) => r.error === null)).toHaveLength(1);
+    expect(results.find((r) => r.error)?.error?.hint).toBe("claim_reference_used");
+    // Another amount is another payment.
+    expect((await send(100)).error).toBeNull();
+
+    const { id } = results.find((r) => r.error === null)!.data as unknown as { id: string };
+    const confirmed = await staff.client.rpc("confirm_upi_claim", {
+      p_claim_id: id,
+      p_amount: RENT,
+      p_paid_on: today(),
+    });
+    expect(confirmed.error).toBeNull();
+    const { data } = await admin
+      .from("payments")
+      .select("amount, mode, reference, invoices!inner(resident_id)")
+      .eq("invoices.resident_id", residentId);
+    expect(data).toMatchObject([{ amount: RENT, mode: "upi", reference: null }]);
+  });
+
+  it("keeps the reference of a payment sent with one", async () => {
+    const { token } = await tenant();
+    const ref = reference();
+    const id = await claimed(token, { ref });
+    const { error } = await staff.client.rpc("confirm_upi_claim", {
+      p_claim_id: id,
+      p_amount: RENT,
+      p_paid_on: today(),
+    });
+    expect(error).toBeNull();
+    const { data } = await admin.from("payments").select("amount").eq("reference", ref);
+    expect(data).toEqual([{ amount: RENT }]);
+  });
+
   it("works while complaints are off, and stops while UPI is off", async () => {
     const { token } = await tenant();
     const reporting = (on: boolean) =>

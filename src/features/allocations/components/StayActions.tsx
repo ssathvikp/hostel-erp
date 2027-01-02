@@ -145,8 +145,8 @@ function VacateDialog({
           <Checkbox
             id={`${formId}-mark`}
             name="mark_vacated"
-            label="Also mark the resident as vacated"
-            hint="They stay searchable, but are not billed or given a bed until reactivated."
+            label="They have left the hostel"
+            hint="They come off the residents list. You can still find them by searching, and bring them back."
             defaultChecked={state.values ? state.values.mark_vacated === "on" : true}
           />
         </form>
@@ -248,7 +248,7 @@ function TransferDialog({
               hint="Optional. Leave blank to use the fee structure for the new room's sharing type."
               error={state.fieldErrors.rent_override?.[0]}
             />
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="rounded-md border border-slate-900 bg-white p-3 text-sm text-slate-900">
               <p className="font-medium">Before you confirm</p>
               <div className="mt-1">{feeSummary}</div>
             </div>

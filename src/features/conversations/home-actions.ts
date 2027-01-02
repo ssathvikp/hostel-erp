@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { notifyMembers } from "@/features/push/send";
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -56,6 +57,7 @@ export async function sendFromHome(_previous: FormState, formData: FormData): Pr
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
   const { token, audience, body } = parsed.data;
   if (!isResidentToken(token)) return formFailure(LINK_DEAD, values);
+  await requireOwnPhone(token);
   const checked = await checkPhoto(formData);
   if (!checked.ok) return formFailure(undefined, values, { photo: [checked.error] });
 
@@ -119,6 +121,7 @@ export async function choosePin(_previous: FormState, formData: FormData): Promi
   if (!parsed.ok) return formFailure(undefined, undefined, parsed.fieldErrors);
   const { token, pin } = parsed.data;
   if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  await requireOwnPhone(token);
   const { data, error } = await createAdminClient().rpc("resident_home_set_pin", {
     p_token: token,
     p_pin: pin,
@@ -135,6 +138,7 @@ export async function enterPin(_previous: FormState, formData: FormData): Promis
   if (!parsed.ok) return formFailure(undefined, undefined, parsed.fieldErrors);
   const { token, pin } = parsed.data;
   if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  await requireOwnPhone(token);
   const { data, error } = await createAdminClient().rpc("resident_home_enter_pin", {
     p_token: token,
     p_pin: pin,

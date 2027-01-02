@@ -46,7 +46,7 @@ const changedAt = new Intl.DateTimeFormat("en-IN", {
 
 /**
  * A room and its beds: who sleeps in each, bed status controls, allocation
- * from a vacant bed and the room's allocation log (E4-T7, E4-T8, E6-T2, E6-T7).
+ * from a vacant bed and the room's allocation history (E4-T7, E4-T8, E6-T2, E6-T7).
  */
 export default async function RoomPage({
   params,
@@ -117,34 +117,27 @@ export default async function RoomPage({
   return (
     <div className="max-w-4xl space-y-8">
       <div>
-        <Link
-          href="/rooms"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All rooms
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={`Room ${room.room_number}`}
-            description={
-              <>
-                {floorLabel(room.floor)} · {SHARING_TYPE_LABELS[room.sharing_type as SharingType]} ·{" "}
-                {room.capacity} {room.capacity === 1 ? "bed" : "beds"}
-              </>
-            }
-            actions={
-              isOwner &&
-              !archived && (
-                <Link
-                  href={`/rooms/${room.id}/edit`}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  Edit room
-                </Link>
-              )
-            }
-          />
-        </div>
+        <PageHeader
+          back={{ href: "/rooms", label: "All rooms" }}
+          title={`Room ${room.room_number}`}
+          description={
+            <>
+              {floorLabel(room.floor)} · {SHARING_TYPE_LABELS[room.sharing_type as SharingType]} ·{" "}
+              {room.capacity} {room.capacity === 1 ? "bed" : "beds"}
+            </>
+          }
+          actions={
+            isOwner &&
+            !archived && (
+              <Link
+                href={`/rooms/${room.id}/edit`}
+                className={buttonClass({ variant: "secondary" })}
+              >
+                Edit room
+              </Link>
+            )
+          }
+        />
         {updated && <Alert tone="success">Room details saved.</Alert>}
         {archived && (
           <Alert tone="info">
@@ -155,7 +148,7 @@ export default async function RoomPage({
 
       {!archived && (
         <section aria-labelledby="beds-heading" className="space-y-3">
-          <h2 id="beds-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="beds-heading" className="text-lg font-semibold text-slate-900">
             Beds
           </h2>
           <Table caption={`Beds in room ${room.room_number}`}>
@@ -244,7 +237,7 @@ export default async function RoomPage({
       {!archived && (
         <section aria-labelledby="complaints-heading" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="complaints-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="complaints-heading" className="text-lg font-semibold text-slate-900">
               Open complaints
             </h2>
             <Link
@@ -260,7 +253,6 @@ export default async function RoomPage({
             <ComplaintTable
               rows={complaints}
               caption={`Open complaints in room ${room.room_number}`}
-              compact
             />
           )}
         </section>
@@ -268,7 +260,7 @@ export default async function RoomPage({
 
       {!archived && (
         <section aria-labelledby="qr-heading" className="space-y-3">
-          <h2 id="qr-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="qr-heading" className="text-lg font-semibold text-slate-900">
             Residents report problems
           </h2>
           {reportUrl && reportQr ? (
@@ -305,12 +297,11 @@ export default async function RoomPage({
       )}
 
       <section aria-labelledby="history-heading" className="space-y-3">
-        <h2 id="history-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="history-heading" className="text-lg font-semibold text-slate-900">
           Allocation history
         </h2>
         <AllocationHistory
           events={events}
-          show="resident"
           caption={`Allocation history of room ${room.room_number}`}
         />
       </section>

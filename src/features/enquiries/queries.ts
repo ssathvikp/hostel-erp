@@ -61,22 +61,6 @@ export async function getEnquiries(
   };
 }
 
-/** Open enquiries whose day to call is today or already past. */
-export async function countEnquiriesToCall(
-  supabase: Supabase,
-  hostelId: string,
-  today: string,
-): Promise<number> {
-  const { count, error } = await supabase
-    .from("enquiries")
-    .select("id", { count: "exact", head: true })
-    .eq("hostel_id", hostelId)
-    .is("outcome", null)
-    .lte("follow_up_on", today);
-  if (error) throw error;
-  return count ?? 0;
-}
-
 /** What is known of one open enquiry, to start a resident's registration. */
 export async function getEnquiryStart(supabase: Supabase, hostelId: string, id: string) {
   const { data, error } = await supabase

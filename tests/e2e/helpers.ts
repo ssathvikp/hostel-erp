@@ -32,14 +32,6 @@ export async function openNavigation(page: Page) {
   if (await openNav.isVisible()) await openNav.click();
 }
 
-/** Unfolds a section that starts folded on phones and is always open on larger screens. */
-export async function unfold(page: Page, title: string) {
-  const toggle = inMain(page).getByRole("button", { name: title, exact: true });
-  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") {
-    await toggle.click();
-  }
-}
-
 /** No WCAG 2.1 A or AA problem that a machine can find. */
 export async function expectAccessible(page: Page) {
   // Next.js can stream the title in just after the page.

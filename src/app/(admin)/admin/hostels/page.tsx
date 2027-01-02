@@ -83,7 +83,7 @@ export default async function HostelsPage({
                     </Link>
                     <Link
                       href={`/admin/customers/${hostel.owner_id}`}
-                      className="block text-xs text-slate-500 hover:underline"
+                      className="block text-xs text-slate-500 max-md:py-3.5 hover:underline"
                     >
                       {hostel.owner_email}
                     </Link>

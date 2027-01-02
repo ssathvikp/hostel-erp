@@ -74,20 +74,28 @@ test("a complaint reaches the right worker, who finishes it from a job link", as
   await expect(job.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
   await worker.close();
 
-  // The owner sees the outcome, the worker's charge and the history.
-  await page.reload();
-  await expect(inMain(page).getByText("Resolved", { exact: true }).first()).toBeVisible();
+  // It moved to Finished by itself, with the worker's charge and the history.
+  await page.goto("/complaints");
+  await expect(inMain(page).getByText("No complaints in progress")).toBeVisible();
+  await inMain(page).getByRole("link", { name: "Finished (1)" }).click();
+  await inMain(page).getByRole("link", { name: "Tap dripping all night" }).click();
+  await expect(inMain(page).getByText("Finished", { exact: true }).first()).toBeVisible();
   await expect(inMain(page).getByText("₹350").first()).toBeVisible();
   await expect(inMain(page).getByText("Changed the washer")).toBeVisible();
 
-  // Reopening needs a reason.
-  await inMain(page).getByRole("button", { name: "Reopen" }).click();
-  const reopen = page.getByRole("dialog", { name: "Reopen" });
-  await reopen.getByRole("button", { name: "Reopen" }).click();
-  await expect(reopen.getByText("Give a reason.")).toBeVisible();
-  await reopen.getByLabel(/^Why reopen it/).fill("Dripping again");
-  await reopen.getByRole("button", { name: "Reopen" }).click();
-  await expect(inMain(page).getByText("Reopened", { exact: true }).first()).toBeVisible();
+  // "Not finished" brings it back, and the history keeps both.
+  await inMain(page)
+    .getByRole("button", { name: /^Not finished/ })
+    .click();
+  await expect(inMain(page).getByText("In progress", { exact: true })).toBeVisible();
+  await expect(inMain(page).getByText("marked it finished")).toBeVisible();
+  await expect(inMain(page).getByText("marked it not finished")).toBeVisible();
+  await expect(inMain(page).getByText("Marked not finished.")).toHaveCount(0);
+  await page.goto("/complaints");
+  const card = inMain(page).getByRole("listitem").filter({ hasText: "Tap dripping all night" });
+  await card.getByRole("button", { name: /^Finished/ }).click();
+  await expect(card).toHaveCount(0);
+  await expect(inMain(page).getByRole("link", { name: "Finished (1)" })).toBeVisible();
 });
 
 test("staff raise and follow complaints but cannot change workers", async ({ page }) => {
@@ -103,13 +111,13 @@ test("staff raise and follow complaints but cannot change workers", async ({ pag
   await page.getByLabel(/^Common area/).fill("First floor corridor");
   await page.getByRole("button", { name: "Raise complaint" }).click();
   await expect(
-    inMain(page).getByText("Nobody was available for it, so assign a worker below."),
+    inMain(page).getByText("Nobody was free for it, so choose a worker below."),
   ).toBeVisible();
   await expect(inMain(page).getByRole("button", { name: "Edit costs" })).toHaveCount(0);
 
   await page.goto("/complaints");
   await expect(inMain(page).getByRole("link", { name: "Corridor light fused" })).toBeVisible();
-  await expect(inMain(page).getByText("Needs a worker")).toBeVisible();
+  await expect(inMain(page).getByText(/needs a worker|past their target/i)).toHaveCount(0);
 
   await page.goto("/settings/workers");
   await expect(inMain(page).getByText("Only the owner can add or change workers.")).toBeVisible();
@@ -150,7 +158,7 @@ test("an owner sets targets, routing and preventive maintenance", async ({ page 
   // It is due today, so running the schedule now creates the job.
   await inMain(page).getByRole("button", { name: "Create due jobs now" }).click();
   await expect(inMain(page).getByText("1 job was created and routed.")).toBeVisible();
-  await page.goto("/complaints");
+  await page.goto("/complaints?show=progress");
   await expect(inMain(page).getByRole("link", { name: "Fire extinguisher check" })).toBeVisible();
 });
 

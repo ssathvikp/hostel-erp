@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c4534",
+  themeColor: "#242424",
   // Lets the tab bar reach the bottom edge; it pads itself with the safe area.
   viewportFit: "cover",
 };

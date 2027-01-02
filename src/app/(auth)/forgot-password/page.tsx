@@ -30,7 +30,7 @@ export default async function ForgotPasswordPage({
 
       <p className="mt-6 text-center text-sm text-slate-600">
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-brand-700 hover:underline">
+        <Link href="/login" className="tap font-medium text-brand-700 hover:underline">
           Back to sign in
         </Link>
       </p>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Alert, Badge, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { Alert, Badge, buttonClass, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import {
   FeeHeadRateForm,
   FeeHeadToggle,
@@ -10,13 +12,16 @@ import {
 } from "@/features/fees/components/FeeHeadForms";
 import { RateForm } from "@/features/fees/components/RateForm";
 import { FEE_HEAD_BILLING_LABELS } from "@/features/fees/options";
-import { LateFeeRuleForm } from "@/features/fees/components/ChargeForms";
-import { DepositAmountForm } from "@/features/fees/components/MoneyForms";
+import { ApplyLateFeesButton, LateFeeRuleForm } from "@/features/fees/components/ChargeForms";
+import { GenerateInvoicesForm } from "@/features/fees/components/GenerateInvoicesForm";
+import { StopDepositButton } from "@/features/fees/components/MoneyForms";
 import {
   getDepositAmounts,
+  getElectricityRate,
   getFeeHeads,
   getLateFeeRule,
   getRates,
+  getWaitingCharges,
   type FeeHead,
 } from "@/features/fees/queries";
 import { SHARING_TYPE_LABELS } from "@/features/rooms/options";
@@ -50,17 +55,20 @@ function currentPrice(head: FeeHead): string {
 export default async function FeeSettingsPage() {
   const { user, hostel } = await requireActiveHostel();
   const supabase = await createClient();
-  const [{ history, summaries }, heads, lateFees, deposits, tax] = await Promise.all([
-    getRates(supabase, hostel.id),
-    getFeeHeads(supabase, hostel.id),
-    getLateFeeRule(supabase, hostel.id),
-    getDepositAmounts(supabase, hostel.id),
-    supabase
-      .from("hostels")
-      .select("gstin, rent_gst_rate_bps, rent_sac_code")
-      .eq("id", hostel.id)
-      .single(),
-  ]);
+  const [{ history, summaries }, heads, lateFees, deposits, tax, unitRate, waiting] =
+    await Promise.all([
+      getRates(supabase, hostel.id),
+      getFeeHeads(supabase, hostel.id),
+      getLateFeeRule(supabase, hostel.id),
+      getDepositAmounts(supabase, hostel.id),
+      supabase
+        .from("hostels")
+        .select("gstin, rent_gst_rate_bps, rent_sac_code")
+        .eq("id", hostel.id)
+        .single(),
+      getElectricityRate(supabase, hostel.id),
+      getWaitingCharges(supabase, hostel.id, 1),
+    ]);
   if (tax.error) throw tax.error;
   const isOwner = user.role === "owner";
 
@@ -87,6 +95,37 @@ export default async function FeeSettingsPage() {
           not billed unless their allocation has a rent override.
         </Alert>
       )}
+
+      <section aria-labelledby="bill" className="panel p-5 sm:p-6">
+        <h2 id="bill" className="mb-4 scroll-mt-4 text-base font-semibold text-slate-900">
+          Bill the month
+        </h2>
+        {isOwner ? (
+          <GenerateInvoicesForm
+            currentMonth={todayIst().slice(0, 7)}
+            meteredElectricity={unitRate !== null}
+          />
+        ) : (
+          <p className="text-sm text-slate-600">The hostel owner bills each month.</p>
+        )}
+        {isOwner && lateFees?.active && (
+          <div className="mt-5 border-t border-slate-200 pt-5">
+            <p className="mb-3 text-sm text-slate-600">
+              Late fees are applied every night. Apply them now to see today&apos;s on the residents
+              who owe them.
+            </p>
+            <ApplyLateFeesButton />
+          </div>
+        )}
+        <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+          <Link href="/fees/charges" className={buttonClass({ variant: "secondary" })}>
+            Extra charges waiting ({waiting?.total ?? 0})
+          </Link>
+          <Link href="/fees/electricity" className={buttonClass({ variant: "secondary" })}>
+            Electricity readings
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="current-rates" className="panel p-5 sm:p-6">
         <h2 id="current-rates" className="mb-4 text-base font-semibold text-slate-900">
@@ -157,7 +196,7 @@ export default async function FeeSettingsPage() {
         </h2>
         <p className="mt-1 mb-4 text-sm text-slate-600">
           Mess, maintenance, Wi-Fi and anything else besides rent. Monthly charges are added to
-          every invoice, for the nights held, unless a resident is excused on their profile.
+          every invoice, for the nights held. To stop one for everyone, press Stop billing.
         </p>
         {heads.length === 0 ? (
           <p className="text-sm text-slate-600">No other charges yet.</p>
@@ -218,28 +257,28 @@ export default async function FeeSettingsPage() {
         )}
       </section>
 
-      <section aria-labelledby="deposits" className="panel p-5 sm:p-6">
-        <h2 id="deposits" className="text-base font-semibold text-slate-900">
-          Security deposits
-        </h2>
-        <p className="mt-1 mb-4 text-sm text-slate-600">
-          Asked for when a resident first gets a bed, by the room&apos;s sharing type. Deposits are
-          held for the resident and never counted as rent.
-        </p>
-        {Object.keys(deposits).length === 0 ? (
-          <p className="mb-4 text-sm text-slate-600">No deposits are asked for.</p>
-        ) : (
-          <ul className="mb-4 space-y-1 text-sm">
+      {Object.keys(deposits).length > 0 && (
+        <section aria-labelledby="deposits" className="panel p-5 sm:p-6">
+          <h2 id="deposits" className="text-base font-semibold text-slate-900">
+            Security deposits
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-slate-600">
+            Asked for when a resident first gets a bed, by the room&apos;s sharing type. Deposits
+            are held for the resident and never counted as rent.
+          </p>
+          <ul className="space-y-1 text-sm">
             {SHARING_TYPES.filter((type) => deposits[type] !== undefined).map((type) => (
-              <li key={type}>
-                {SHARING_TYPE_LABELS[type]}:{" "}
-                <span className="font-medium tabular-nums">{formatPaise(deposits[type]!)}</span>
+              <li key={type} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {SHARING_TYPE_LABELS[type]}:{" "}
+                  <span className="font-medium tabular-nums">{formatPaise(deposits[type]!)}</span>
+                </span>
+                {isOwner && <StopDepositButton type={type} label={SHARING_TYPE_LABELS[type]} />}
               </li>
             ))}
           </ul>
-        )}
-        {isOwner && <DepositAmountForm />}
-      </section>
+        </section>
+      )}
 
       <section aria-labelledby="late-fees" className="panel p-5 sm:p-6">
         <h2 id="late-fees" className="text-base font-semibold text-slate-900">
@@ -272,7 +311,7 @@ export default async function FeeSettingsPage() {
         <p className="mt-1 mb-4 text-sm text-slate-600">
           {tax.data.gstin
             ? "Your prices already include GST, so a rate never changes what a resident owes: the invoice shows how much of it is tax. Ask your accountant which rates and SAC codes apply."
-            : "Only for GST-registered hostels. Add your GSTIN under Settings → Hostel first."}
+            : "Only for GST-registered hostels. Add your GSTIN in the Hostel settings first."}
         </p>
         {tax.data.gstin && (
           <>

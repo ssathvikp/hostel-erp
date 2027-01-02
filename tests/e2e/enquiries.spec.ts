@@ -30,18 +30,13 @@ test("someone asking about a bed is called back and registered", async ({ page }
   await expect(main.getByText("Kiran Asker is on the list.")).toBeVisible();
   await expect(main.getByText("Double sharing")).toBeVisible();
 
-  // Tomorrow's call is not today's job; an overdue one is.
-  await page.goto("/dashboard");
-  await expect(main.getByRole("heading", { name: "Needs you today" })).toBeVisible();
-  await expect(main.getByText("person to call about a bed")).toHaveCount(0);
   const { data } = await factory.admin
     .from("enquiries")
     .update({ follow_up_on: "2026-01-01" })
     .eq("hostel_id", hostel.id)
     .select("id")
     .single();
-  await page.reload();
-  await main.getByRole("link", { name: /person to call about a bed/ }).click();
+  await page.goto("/enquiries");
   await expect(main.getByText(/^Call was due on/)).toBeVisible();
 
   await main.getByText("After the call").click();

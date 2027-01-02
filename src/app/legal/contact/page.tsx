@@ -8,7 +8,7 @@ export default function ContactPage() {
   return (
     <>
       <h1>Contact us</h1>
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
         <dt className="font-medium text-slate-900">Business</dt>
         <dd>{business.legalName}</dd>
         <dt className="font-medium text-slate-900">Registered address</dt>

@@ -16,12 +16,6 @@ test("a visitor sees what this is, and someone signed in goes to work", async ({
     page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
 
-  const board = page.getByRole("region", { name: "Try the bed board" });
-  await expect(board.getByText("₹25,500")).toBeVisible();
-  await board.getByRole("button", { name: "Bed 102-B, taken, rent overdue" }).click();
-  await expect(board.getByRole("status")).toHaveText("Bed 102-B: ₹8,500 received. Receipt made.");
-  await expect(board.getByText("₹17,000")).toBeVisible();
-
   await page.getByRole("button", { name: "తెలుగు" }).click();
   await expect(page.getByText("నమస్తే Ravi")).toBeVisible();
   await expectAccessible(page);

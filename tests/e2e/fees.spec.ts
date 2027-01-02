@@ -5,7 +5,7 @@ import { todayIst } from "@/lib/validation";
 
 import { residentRow } from "../support/residents";
 import { createUserFactory, TEST_PASSWORD } from "../support/supabase";
-import { inMain, signIn, unfold } from "./helpers";
+import { inMain, signIn } from "./helpers";
 
 /** Rates, invoices, payments, voids and printing in a real browser (EP-07). */
 const factory = createUserFactory();
@@ -16,13 +16,17 @@ test.afterAll(factory.cleanup);
 // Last month: always billable, and its invoices are already past due.
 const lastMonth = shiftMonth(todayIst(), -1);
 const lastMonthLabel = formatMonth(lastMonth);
+const thisMonthLabel = formatMonth(todayIst());
 
-/** Fills the generator's month with last month and submits it. */
-async function billMonth(page: Page) {
-  await unfold(page, "Bill the month");
+/** Opens fee settings, fills the generator's month with last month and submits it. */
+async function billMonth(page: Page, { withoutReadings = false } = {}) {
+  await page.goto("/settings/fees");
   const month = inMain(page).getByLabel(/^Billing month/);
   await month.fill(lastMonth.slice(0, 7));
   await expect(month).toHaveValue(lastMonth.slice(0, 7));
+  if (withoutReadings) {
+    await inMain(page).getByLabel("Generate without the missing readings").check();
+  }
   await inMain(page).getByRole("button", { name: "Generate invoices" }).click();
 }
 
@@ -70,6 +74,7 @@ async function residentInBed(hostelId: string, ownerId: string, fullName: string
 test("an owner sets a rate, bills a month, collects it in parts and prints proof", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const { owner, hostel, beds } = await setup("Ledger PG");
   const priyaId = await residentInBed(hostel.id, owner.id, "Priya Menon", beds["101"]);
   await residentInBed(hostel.id, owner.id, "Ravi Das", beds["201"]);
@@ -89,7 +94,6 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
   await expect(inMain(page).getByText(/^Single \(1 room\) has no rate/)).toBeVisible();
 
   // Generate: the unpriced resident is named, not silently skipped.
-  await page.goto("/fees");
   await billMonth(page);
   await expect(
     inMain(page).getByText(`Created 1 invoice for ${lastMonthLabel} worth ₹8,000.`),
@@ -104,9 +108,27 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
     inMain(page).getByText(/No new invoices.*1 resident already had an invoice/),
   ).toBeVisible();
 
+  // A list opens only when asked for.
+  await page.goto("/fees");
+  await expect(inMain(page).getByText("All confirmed")).toBeVisible();
+  // Rent is billed by hand, so a month not billed yet is said, with the way to it.
+  await expect(
+    inMain(page).getByText(`2 residents have no bill for ${thisMonthLabel} yet`),
+  ).toBeVisible();
+  await expect(inMain(page).getByRole("link", { name: "Bill the month" })).toHaveAttribute(
+    "href",
+    "/settings/fees#bill",
+  );
   const invoices = inMain(page).getByRole("table", { name: "Invoices" });
+  const pendingTotal = inMain(page).getByRole("link", { name: /^Pending/ });
+  const paidTotal = inMain(page).getByRole("link", { name: /^Paid/ });
+  await expect(pendingTotal).toContainText("₹8,000");
+  await expect(invoices).toHaveCount(0);
+  await pendingTotal.click();
   const row = invoices.getByRole("row", { name: /Priya Menon/ });
-  await expect(row.getByText("Overdue")).toBeVisible();
+  await expect(row.getByText("Pending", { exact: true })).toBeVisible();
+  const remind = inMain(page).getByRole("link", { name: "Send fee reminders" });
+  await expect(remind).toHaveAttribute("href", "/messages");
 
   // A part payment, then an attempt to overpay, then the rest.
   await row.getByRole("button", { name: "Record payment for Priya Menon" }).click();
@@ -118,6 +140,14 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog).toBeHidden();
   await expect(row.getByRole("cell", { name: "₹5,000" })).toBeVisible();
+  // Part paid: what is left is pending, what came in is paid.
+  await expect(pendingTotal).toContainText("₹5,000");
+  await expect(paidTotal).toContainText("₹3,000");
+  await row
+    .getByRole("link", { name: /^Partial pending for Priya Menon: ₹3,000 of ₹8,000 paid/ })
+    .click();
+  await expect(inMain(page).getByText("Partial pending")).toBeVisible();
+  await page.goto("/fees?show=pending");
 
   await row.getByRole("button", { name: "Record payment for Priya Menon" }).click();
   dialog = page.getByRole("dialog", { name: "Record a payment from Priya Menon" });
@@ -128,16 +158,27 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
   await dialog.getByLabel(/^Amount/).fill("5000");
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row.getByText("Paid", { exact: true })).toBeVisible();
+  await expect(inMain(page).getByText("No invoices here")).toBeVisible();
+  await expect(remind).toHaveCount(0);
+  await paidTotal.click();
+  await expect(row.locator('[data-label="Paid"]')).toHaveText("₹8,000");
 
-  // The status filter lives in the URL.
-  await unfold(page, "Filters");
-  await inMain(page).getByRole("combobox", { name: "Status" }).selectOption("overdue");
-  await expect(page).toHaveURL(/status=overdue/);
-  await expect(inMain(page).getByText("No invoices match")).toBeVisible();
+  // Floor, room and payment status, each with All. They live in the URL.
+  await inMain(page).getByRole("link", { name: "Detailed info" }).click();
+  const details = inMain(page).getByRole("search", { name: "Detailed info" });
+  await expect(row).toBeVisible();
+  await details.getByLabel("Floor").selectOption("1st floor");
+  await expect(page).toHaveURL(/floor=1/);
+  await details.getByLabel("Room").selectOption("Room 201");
+  await expect(inMain(page).getByText("No invoices here")).toBeVisible();
+  await details.getByLabel("Room").selectOption("All");
+  await expect(row).toBeVisible();
+  await details.getByLabel("Payment status").selectOption("pending");
+  await expect(page).toHaveURL(/status=pending/);
+  await expect(inMain(page).getByText("No invoices here")).toBeVisible();
 
   // Invoice, receipt and print view.
-  await page.goto("/fees");
+  await page.goto("/fees?show=paid");
   await row.getByRole("link", { name: /View invoice for Priya Menon/ }).click();
   await expect(
     inMain(page).getByRole("heading", { name: `Priya Menon, ${lastMonthLabel}` }),
@@ -157,17 +198,22 @@ test("an owner sets a rate, bills a month, collects it in parts and prints proof
   // The resident profile shows the history and a settled balance.
   await page.goto(`/residents/${priyaId}`);
   const fees = inMain(page).getByRole("region", { name: "Fees" });
-  await expect(
-    fees
-      .getByRole("table", { name: "Fee history" })
-      .getByRole("cell", { name: "Paid", exact: true }),
-  ).toBeVisible();
-  await expect(inMain(page).getByText("Nothing is due.")).toBeVisible();
+  const bill = fees.getByRole("list", { name: "Fee history" }).getByRole("listitem").first();
+  await expect(bill.getByRole("heading", { name: lastMonthLabel })).toBeVisible();
+  await expect(bill.getByText("Paid", { exact: true })).toBeVisible();
+  const received = bill.getByRole("list", { name: `Payments for ${lastMonthLabel}` });
+  await expect(received.getByRole("listitem")).toHaveCount(2);
+  await expect(received.getByRole("listitem").first()).toContainText("UPI");
+  await expect(received.getByRole("link", { name: /^Receipt for ₹3,000/ })).toHaveAttribute(
+    "href",
+    /print\?payment=/,
+  );
+  await expect(inMain(page).getByText("Nothing is pending.")).toBeVisible();
   await inMain(page).getByRole("button", { name: "Transfer Priya Menon to another bed" }).click();
   await expect(
     page
       .getByRole("dialog", { name: "Move Priya Menon to another bed" })
-      .getByText("No fees are outstanding."),
+      .getByText("No fees are pending."),
   ).toBeVisible();
 });
 
@@ -214,6 +260,14 @@ test("an owner voids a mistaken payment and invoice, then bills the month again"
   await expect(dialog).toBeHidden();
   await expect(inMain(page).getByText("Void: Recorded against the wrong resident")).toBeVisible();
 
+  // The resident's history keeps it, without counting it.
+  await page.goto(`/residents/${residentId}`);
+  const history = inMain(page).getByRole("list", { name: "Fee history" });
+  await expect(history.getByText("Void: Recorded against the wrong resident")).toBeVisible();
+  await expect(history.getByText("₹7,000 pending")).toBeVisible();
+  await expect(history.getByRole("link", { name: /^Receipt/ })).toHaveCount(0);
+  await page.goto(`/fees/${invoice!.id}`);
+
   await inMain(page)
     .getByRole("button", { name: `Void invoice for ${lastMonthLabel}` })
     .click();
@@ -223,7 +277,6 @@ test("an owner voids a mistaken payment and invoice, then bills the month again"
   await expect(dialog).toBeHidden();
   await expect(inMain(page).getByText(/Voided: Wrong rent/)).toBeVisible();
 
-  await page.goto("/fees");
   await billMonth(page);
   await expect(
     inMain(page).getByText(`Created 1 invoice for ${lastMonthLabel} worth ₹7,000.`),
@@ -248,6 +301,10 @@ test("staff record payments but cannot generate, set rates or void", async ({ pa
   await signIn(page, staff.email, TEST_PASSWORD);
   await page.goto("/fees");
   await expect(inMain(page).getByRole("heading", { name: "Fees" })).toBeVisible();
+  await expect(inMain(page).getByText("Only the hostel owner can bill the month.")).toBeVisible();
+  await expect(inMain(page).getByRole("link", { name: "Bill the month" })).toHaveCount(0);
+  await page.goto("/settings/fees");
+  await expect(inMain(page).getByText("The hostel owner bills each month.")).toBeVisible();
   await expect(inMain(page).getByRole("button", { name: "Generate invoices" })).toHaveCount(0);
 
   await page.goto(`/residents/${residentId}`);
@@ -256,7 +313,7 @@ test("staff record payments but cannot generate, set rates or void", async ({ pa
   await dialog.getByLabel(/^Mode/).selectOption("cash");
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog).toBeHidden();
-  await expect(inMain(page).getByText("Nothing is due.")).toBeVisible();
+  await expect(inMain(page).getByText("Nothing is pending.")).toBeVisible();
 
   await inMain(page)
     .getByRole("link", { name: `Invoice for ${lastMonthLabel}` })
@@ -303,15 +360,29 @@ test("an owner adds a monthly charge, bills it on the invoice and excuses one re
   ).toBeVisible();
 
   // Arun eats elsewhere.
-  await page.goto(`/residents/${arunId}`);
-  await inMain(page).getByRole("button", { name: "Excuse this resident from Mess" }).click();
-  await expect(inMain(page).getByText("Excused", { exact: true })).toBeVisible();
+  const { data: mess } = await admin
+    .from("fee_heads")
+    .select("id")
+    .eq("hostel_id", hostel.id)
+    .single();
+  const excused = await owner.client
+    .from("resident_fee_exemptions")
+    .insert({ hostel_id: hostel.id, resident_id: arunId, fee_head_id: mess!.id });
+  expect(excused.error).toBeNull();
 
-  await page.goto("/fees");
   await billMonth(page);
   await expect(
     inMain(page).getByText(`Created 2 invoices for ${lastMonthLabel} worth ₹21,000.`),
   ).toBeVisible();
+
+  // The one excused is listed, and can be billed again.
+  await page.goto("/fees/charges");
+  await inMain(page).getByRole("button", { name: "Bill Arun Pal for Mess again" }).click();
+  await expect(inMain(page).getByRole("heading", { name: "Excused" })).toHaveCount(0);
+  // The charge can be stopped for everyone.
+  await page.goto("/settings/fees");
+  await charges.getByRole("button", { name: "Stop billing Mess" }).click();
+  await expect(charges.getByText("Stopped")).toBeVisible();
 
   // Sita's invoice lists rent and mess.
   const { data: invoice } = await admin
@@ -330,7 +401,7 @@ test("an owner adds a monthly charge, bills it on the invoice and excuses one re
   await expect(inMain(page).getByText(/^INV\/\d\d-\d\d\/00002$/)).toBeVisible();
 });
 
-test("an owner charges, discounts and fines a resident, then waives the fine", async ({ page }) => {
+test("a charge, a discount and a late fee reach the bill", async ({ page }) => {
   const { owner, hostel, beds } = await setup("Extras PG");
   const sitaId = await residentInBed(hostel.id, owner.id, "Sita Iyer", beds["101"]);
   await owner.client.rpc("set_fee_structure", {
@@ -341,27 +412,24 @@ test("an owner charges, discounts and fines a resident, then waives the fine", a
   });
   await signIn(page, owner.email, TEST_PASSWORD);
 
-  // A one-off charge, dated last month so it lands on last month's invoice.
-  await page.goto(`/residents/${sitaId}`);
-  await inMain(page).getByRole("button", { name: "Add charge" }).click();
-  const chargeDialog = page.getByRole("dialog", { name: "Charge Sita Iyer" });
-  await chargeDialog.getByLabel(/^Description/).fill("Key replacement");
-  await chargeDialog.getByLabel(/^Amount/).fill("200");
-  await chargeDialog.getByLabel(/^Date/).fill(`${lastMonth.slice(0, 8)}15`);
-  await chargeDialog.getByRole("button", { name: "Add charge" }).click();
-  const charges = inMain(page).getByRole("table", { name: "Charges and late fees" });
-  await expect(
-    charges.getByRole("row", { name: /Key replacement.*₹200.*Next invoice/ }),
-  ).toBeVisible();
-
-  // Ten percent off rent from last month.
-  await inMain(page).getByRole("button", { name: "Give discount" }).click();
-  const discountDialog = page.getByRole("dialog", { name: "Discount for Sita Iyer" });
-  await discountDialog.getByLabel(/^Percentage or amount/).fill("10");
-  await discountDialog.getByLabel(/^From/).fill(lastMonth.slice(0, 7));
-  await discountDialog.getByLabel(/^Reason/).fill("Sibling also staying");
-  await discountDialog.getByRole("button", { name: "Save discount" }).click();
-  await expect(inMain(page).getByText(/10% off rent from/)).toBeVisible();
+  // A one-off charge dated last month, so it lands on last month's invoice,
+  // and ten percent off rent.
+  const charge = await owner.client.from("resident_charges").insert({
+    hostel_id: hostel.id,
+    resident_id: sitaId,
+    description: "Key replacement",
+    amount: 20000,
+    charge_date: `${lastMonth.slice(0, 8)}15`,
+  });
+  expect(charge.error).toBeNull();
+  const discount = await owner.client.from("discounts").insert({
+    hostel_id: hostel.id,
+    resident_id: sitaId,
+    percent: 10,
+    from_month: lastMonth,
+    reason: "Sibling also staying",
+  });
+  expect(discount.error).toBeNull();
 
   // A fixed late fee with no grace days.
   await page.goto("/settings/fees");
@@ -372,29 +440,49 @@ test("an owner charges, discounts and fines a resident, then waives the fine", a
   await expect(lateFees.getByText("Late fee rule saved.", { exact: false })).toBeVisible();
 
   // Rent 8,000 less 800, plus the 200 charge.
-  await page.goto("/fees");
   await billMonth(page);
   await expect(
     inMain(page).getByText(`Created 1 invoice for ${lastMonthLabel} worth ₹7,400.`),
   ).toBeVisible();
 
   // Last month's invoice is already past due: the fine applies.
-  await unfold(page, "Bill the month");
   await inMain(page).getByRole("button", { name: "Apply late fees now" }).click();
   await expect(inMain(page).getByText("Late fees updated on 1 invoice.")).toBeVisible();
 
-  await page.goto(`/residents/${sitaId}`);
-  await expect(charges.getByRole("row", { name: /Key replacement.*Billed/ })).toBeVisible();
-  const fine = charges.getByRole("row", { name: /Late fee on INV.*₹100.*Next invoice/ });
-  await expect(fine).toBeVisible();
-  await fine.getByRole("button", { name: "Void late fee of ₹100" }).click();
+  await page.goto("/fees?show=pending");
+  await inMain(page)
+    .getByRole("link", { name: `View invoice for Sita Iyer, ${lastMonthLabel}` })
+    .click();
+  const lines = inMain(page).getByRole("region", { name: "What it is for" });
+  await expect(lines.getByText("Key replacement")).toBeVisible();
+  await expect(lines.getByText("-₹800")).toBeVisible();
+  // The late fee waits for the next bill.
+  const { data: fee } = await admin
+    .from("resident_charges")
+    .select("amount, status")
+    .eq("resident_id", sitaId)
+    .eq("kind", "late_fee")
+    .single();
+  expect(fee).toEqual({ amount: 10000, status: "pending" });
+
+  // The owner can see it before it is billed, and let it go; and end the discount.
+  await page.goto("/settings/fees");
+  await inMain(page).getByRole("link", { name: "Extra charges waiting (1)" }).click();
+  const waiting = inMain(page).getByRole("table", { name: "Charges for the next bill" });
+  await expect(
+    waiting.getByRole("row", { name: /Sita Iyer.*Late fee on INV.*₹100/ }),
+  ).toBeVisible();
+  await waiting.getByRole("button", { name: "Void late fee of ₹100 for Sita Iyer" }).click();
   const voidDialog = page.getByRole("dialog", { name: "Void this charge" });
   await voidDialog.getByLabel(/^Reason/).fill("First delay, waived");
   await voidDialog.getByRole("button", { name: "Void charge" }).click();
-  await expect(charges.getByRole("row", { name: /Late fee on INV.*Void/ })).toBeVisible();
+  await expect(voidDialog).toBeHidden();
+  await expect(inMain(page).getByText("Nothing extra is waiting.")).toBeVisible();
+  await inMain(page).getByRole("button", { name: "End discount" }).click();
+  await expect(inMain(page).getByText(`until ${thisMonthLabel}`)).toBeVisible();
 });
 
-test("an owner takes a deposit, keeps an overpayment as credit, and settles on move-out", async ({
+test("an overpayment is kept as credit and settled with the deposit on move-out", async ({
   page,
 }) => {
   const { owner, hostel, beds } = await setup("Deposit PG");
@@ -410,21 +498,25 @@ test("an owner takes a deposit, keeps an overpayment as credit, and settles on m
   });
   await signIn(page, owner.email, TEST_PASSWORD);
 
-  // The deposit asked for on his first stay, then received.
-  await page.goto(`/residents/${raviId}`);
-  const money = inMain(page).getByRole("region", { name: "Credit and deposit" });
-  await expect(money.getByText("₹15,000 still to receive")).toBeVisible();
-  await money.getByRole("button", { name: "Record deposit" }).click();
-  const depositDialog = page.getByRole("dialog", { name: "Record the deposit received" });
-  await expect(depositDialog.getByLabel(/^Amount/)).toHaveValue("15000");
-  await depositDialog.getByLabel(/^Mode/).selectOption("bank_transfer");
-  await depositDialog.getByRole("button", { name: "Record deposit" }).click();
-  await expect(depositDialog).toBeHidden();
-  await expect(money.getByRole("row", { name: /Deposit received.*₹15,000.*RCT\// })).toBeVisible();
+  // A deposit can be stopped for new residents.
+  await page.goto("/settings/fees");
+  const deposits = inMain(page).getByRole("region", { name: "Security deposits" });
+  await deposits.getByRole("button", { name: /^Stop asking for a deposit/ }).click();
+  await expect(deposits).toBeHidden();
+  await expect(inMain(page).getByRole("heading", { name: "Late fees" })).toBeVisible();
+
+  const deposit = await owner.client.rpc("record_deposit", {
+    p_resident_id: raviId,
+    p_amount: 1500000,
+    p_paid_at: todayIst(),
+    p_mode: "bank_transfer",
+  });
+  expect(deposit.error).toBeNull();
 
   // Last month's rent, paid with ₹2,000 extra, kept as credit.
-  await page.goto("/fees");
   await billMonth(page);
+  await expect(inMain(page).getByText(/^Created 1 invoice/)).toBeVisible();
+  await page.goto("/fees?show=pending");
   const row = inMain(page)
     .getByRole("table", { name: "Invoices" })
     .getByRole("row", { name: /Ravi Kiran/ });
@@ -440,7 +532,9 @@ test("an owner takes a deposit, keeps an overpayment as credit, and settles on m
 
   // He leaves today.
   await page.goto(`/residents/${raviId}`);
-  await expect(money.getByText("₹2,000").first()).toBeVisible();
+  await expect(
+    inMain(page).getByText("₹2,000 is paid in advance. It comes off the next bill."),
+  ).toBeVisible();
   await inMain(page)
     .getByRole("button", { name: /^Vacate bed/ })
     .click();
@@ -450,7 +544,7 @@ test("an owner takes a deposit, keeps an overpayment as credit, and settles on m
   await expect(vacate).toBeHidden();
 
   // Settle: keep ₹500 for cleaning, pay back the rest by UPI.
-  await money.getByRole("link", { name: "Settle and close" }).click();
+  await inMain(page).getByRole("link", { name: "Settle it" }).click();
   await expect(page).toHaveURL(new RegExp(`/residents/${raviId}/settlement$`));
   const statement = inMain(page).getByRole("region", { name: "Statement" });
   await expect(statement.getByText("To pay back to the resident")).toBeVisible();
@@ -491,7 +585,7 @@ test("a cheque waits to clear, one clears and one bounces with a charge", async 
   await signIn(page, owner.email, TEST_PASSWORD);
 
   // Both pay by cheque from the fee list.
-  await page.goto("/fees");
+  await page.goto("/fees?show=details");
   const invoices = inMain(page).getByRole("table", { name: "Invoices" });
   for (const [name, number] of [
     ["Asha Nair", "100201"],
@@ -507,18 +601,20 @@ test("a cheque waits to clear, one clears and one bounces with a charge", async 
     await dialog.getByRole("button", { name: "Record payment" }).click();
     await expect(dialog).toBeHidden();
   }
+  await expect(
+    invoices.getByRole("row", { name: /Asha Nair/ }).getByText("₹6,000 cheque not cleared"),
+  ).toBeVisible();
   // Nothing is paid yet, and nothing more can be recorded against them.
-  // By column, because phones leave "Paid" off the card.
   const ashaRow = invoices.getByRole("row", { name: /Asha Nair/ });
   await expect(ashaRow.locator('[data-label="Paid"]')).toHaveText("₹0");
-  await expect(ashaRow.locator('[data-label="Balance"]')).toContainText("₹6,000");
+  await expect(ashaRow.locator('[data-label="Pending"]')).toContainText("₹6,000");
   await expect(invoices.getByRole("button", { name: "Record payment for Asha Nair" })).toHaveCount(
     0,
   );
 
-  await inMain(page).getByRole("link", { name: "Cheques" }).click();
-  await expect(page).toHaveURL(/\/fees\/cheques$/);
-  await expect(inMain(page).getByText(/2 cheques, ₹15,000/)).toBeVisible();
+  await expect(
+    inMain(page).getByRole("heading", { name: "Payments to confirm (2)" }),
+  ).toBeVisible();
 
   await inMain(page).getByRole("button", { name: "Mark cheque 100201 for ₹6,000 cleared" }).click();
   const clear = page.getByRole("dialog", { name: "Mark this cheque cleared" });
@@ -531,14 +627,14 @@ test("a cheque waits to clear, one clears and one bounces with a charge", async 
   await bounce.getByLabel(/^Bounce charge/).fill("500");
   await bounce.getByRole("button", { name: "Mark bounced" }).click();
   await expect(bounce).toBeHidden();
-  await expect(inMain(page).getByText("No cheques waiting")).toBeVisible();
+  await expect(inMain(page).getByText("All confirmed")).toBeVisible();
 
   // Asha's invoice is paid; Kabir owes it again, plus the charge.
   await page.goto(`/residents/${asha}`);
   await expect(inMain(page).getByText(/Paid/).first()).toBeVisible();
-  await page.goto("/fees");
+  await page.goto("/fees?show=details");
   await expect(ashaRow.locator('[data-label="Paid"]')).toHaveText("₹6,000");
-  await expect(ashaRow.locator('[data-label="Balance"]')).toContainText("₹0");
+  await expect(ashaRow.locator('[data-label="Pending"]')).toContainText("₹0");
   await invoices.getByRole("link", { name: /View invoice for Kabir Shah/ }).click();
   await expect(inMain(page).getByText("Bounced: Insufficient funds")).toBeVisible();
   const { data: charge } = await admin
@@ -580,8 +676,8 @@ test("an owner bills a room's electricity, split by nights, after a missing read
   await signIn(page, owner.email, TEST_PASSWORD);
 
   // The rate.
-  await page.goto("/fees");
-  await inMain(page).getByRole("link", { name: "Electricity" }).click();
+  await page.goto("/settings/fees");
+  await inMain(page).getByRole("link", { name: "Electricity readings" }).click();
   await expect(inMain(page).getByText("Electricity is not billed")).toBeVisible();
   await inMain(page)
     .getByLabel(/^Rate per unit/)
@@ -590,7 +686,6 @@ test("an owner bills a room's electricity, split by nights, after a missing read
   await expect(inMain(page).getByText("Electricity is billed at ₹9 a unit.")).toBeVisible();
 
   // Generating last month's invoices stops: nobody read the meters two months ago.
-  await page.goto("/fees");
   await billMonth(page);
   await expect(
     inMain(page).getByText(`No electricity reading for ${usageLabel} in rooms 101, 201.`, {
@@ -616,10 +711,9 @@ test("an owner bills a room's electricity, split by nights, after a missing read
   await expect(sheet.getByText("Tara Bose: ₹450")).toBeVisible();
 
   // Room 201 stays unread: go ahead without it.
-  await page.goto("/fees");
-  await inMain(page).getByLabel("Generate without the missing readings").check();
-  await billMonth(page);
+  await billMonth(page, { withoutReadings: true });
   await expect(inMain(page).getByText(`Created 3 invoices for ${lastMonthLabel}`)).toBeVisible();
+  await page.goto("/fees?show=pending");
   await inMain(page)
     .getByRole("link", { name: `View invoice for Leela Rao, ${lastMonthLabel}` })
     .click();

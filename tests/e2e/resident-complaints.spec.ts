@@ -117,6 +117,20 @@ test("a resident reports a leak from the room QR code and confirms the fix", asy
   await page.goto(`/complaints/${complaint!.id}`);
   await expect(inMain(page).getByText("Rated 5 out of 5")).toBeVisible();
   await expect(inMain(page).getByText("from the room's QR code")).toBeVisible();
+
+  // Brought back: the old answer is no longer true, even once finished again.
+  const answer = inMain(page).getByText("Resident confirmed the fix");
+  await expect(answer).toBeVisible();
+  await inMain(page)
+    .getByRole("button", { name: /^Not finished/ })
+    .click();
+  await expect(inMain(page).getByText("In progress", { exact: true })).toBeVisible();
+  await expect(answer).toHaveCount(0);
+  await inMain(page)
+    .getByRole("button", { name: /^Finished/ })
+    .click();
+  await expect(inMain(page).getByText("Finished", { exact: true }).first()).toBeVisible();
+  await expect(answer).toHaveCount(0);
 });
 
 test("a dead room code and an unknown number reveal nothing", async ({ page }) => {

@@ -24,7 +24,7 @@ export default async function ResetPasswordPage() {
         <AuthHeading title="Link expired" />
         <Alert tone="error">
           Your reset link has expired or was already used.{" "}
-          <Link href="/forgot-password" className="font-medium underline">
+          <Link href="/forgot-password" className="tap font-medium underline">
             Request a new one
           </Link>
           .

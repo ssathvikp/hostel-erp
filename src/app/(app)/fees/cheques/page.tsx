@@ -24,24 +24,15 @@ export default async function ChequesPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <Link
-          href="/fees"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All fees
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title="Cheques waiting to clear"
-            description={
-              cheques.length > 0
-                ? `${cheques.length} ${cheques.length === 1 ? "cheque" : "cheques"}, ${formatPaise(total)}. None of it counts as paid until cleared.`
-                : "Cheques count as paid only once the bank clears them."
-            }
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/fees", label: "All fees" }}
+        title="Cheques waiting to clear"
+        description={
+          cheques.length > 0
+            ? `${cheques.length} ${cheques.length === 1 ? "cheque" : "cheques"}, ${formatPaise(total)}. None of it counts as paid until cleared.`
+            : "Cheques count as paid only once the bank clears them."
+        }
+      />
 
       {cheques.length === 0 ? (
         <EmptyState

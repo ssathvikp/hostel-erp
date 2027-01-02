@@ -36,6 +36,8 @@ async function expectNoViolations(page: Page, path: string, prepare?: () => Prom
 test("signed-out screens", async ({ page }) => {
   for (const path of [
     "/login",
+    "/resident",
+    `/resident/setup/${"0".repeat(48)}`,
     "/signup",
     "/forgot-password",
     "/legal/terms",
@@ -230,6 +232,7 @@ test("every signed-in screen with data on it", async ({ page }) => {
     `/residents/${resident!.id}`,
     `/residents/${resident!.id}/edit`,
     "/fees",
+    "/fees/charges",
     "/fees/cheques",
     "/fees/electricity",
     "/reports",
@@ -241,7 +244,7 @@ test("every signed-in screen with data on it", async ({ page }) => {
     "/settings/fees",
     "/settings/workers",
     "/settings/complaints",
-    "/complaints",
+    "/complaints?show=progress",
     "/complaints/new",
     `/complaints/${complaint}`,
     "/complaints/maintenance",

@@ -19,7 +19,7 @@ export function SignInVisitorForm({
     <form key={state.id} action={action} noValidate className="space-y-4">
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
-      <div className="grid grid-cols-2 gap-4 *:first:col-span-2 *:[&:nth-child(2)]:col-span-2 lg:grid-cols-3 lg:*:first:col-span-1 lg:*:[&:nth-child(2)]:col-span-1">
+      <div className="grid grid-cols-2 gap-4 *:[&:nth-child(-n+4)]:col-span-2 lg:grid-cols-3 lg:*:[&:nth-child(-n+4)]:col-span-1">
         <Input
           id="visitor-name"
           name="full_name"

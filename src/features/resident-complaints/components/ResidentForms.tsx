@@ -184,7 +184,7 @@ export function RespondToFix({
 
   if (state.status === "success") {
     return (
-      <p role="status" className="text-sm text-emerald-700">
+      <p role="status" className="text-sm text-slate-900">
         {t(state.message ?? "")}
       </p>
     );

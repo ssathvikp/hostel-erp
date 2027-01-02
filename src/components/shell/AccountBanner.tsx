@@ -53,8 +53,8 @@ export function AccountBanner({
   }
 
   const styles = {
-    info: "border-brand-100 bg-brand-50 text-slate-800",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
+    info: "border-slate-200 bg-white text-slate-700",
+    warning: "border-slate-900 bg-white text-slate-900",
     critical: "border-red-200 bg-red-50 text-red-800",
   }[tone];
 
@@ -73,7 +73,7 @@ export function AccountBanner({
         <Link
           href="/settings/billing"
           className={cn(
-            "inline-flex min-h-10 items-center rounded font-medium whitespace-nowrap underline md:min-h-0",
+            "inline-flex min-h-11 items-center rounded font-medium whitespace-nowrap underline md:min-h-0",
             focusRing,
           )}
         >

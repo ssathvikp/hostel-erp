@@ -18,17 +18,6 @@ const MESSAGES_SHOWN = 100;
 /** Holds the resident's half hour of access after their PIN. */
 export const PIN_COOKIE = "home_pin";
 
-/** Conversations waiting for a reply. For staff, the office's only. */
-export async function countWaitingThreads(supabase: Supabase, hostelId: string) {
-  const { count, error } = await supabase
-    .from("resident_threads")
-    .select("id", { count: "exact", head: true })
-    .eq("hostel_id", hostelId)
-    .eq("waiting", true);
-  if (error) throw error;
-  return count ?? 0;
-}
-
 export interface InboxThread {
   id: string;
   residentId: string;
@@ -57,6 +46,9 @@ export async function getInbox(
       { count: "exact" },
     )
     .eq("hostel_id", hostelId)
+    // A message sent to many is no conversation until someone answers it.
+    .eq("mass_only", false)
+    .eq("resident_thread_messages.mass", false)
     .order("created_at", { referencedTable: "resident_thread_messages", ascending: false })
     .limit(1, { referencedTable: "resident_thread_messages" });
   // Waiting: oldest first, so nobody is forgotten.

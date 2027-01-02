@@ -66,7 +66,7 @@ export function GatewayToggle({ enabled }: { enabled: boolean }) {
         {enabled ? "Turn off online payments" : "Turn on online payments"}
       </Button>
       {state.message && (
-        <span role="status" className="text-sm text-emerald-700">
+        <span role="status" className="text-sm text-slate-900">
           {state.message}
         </span>
       )}
@@ -88,7 +88,7 @@ export function DisconnectGateway() {
         Disconnect
       </Button>
       {state.message && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-slate-900">
           {state.message}
         </p>
       )}

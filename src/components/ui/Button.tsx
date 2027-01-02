@@ -15,7 +15,7 @@ const variants = {
 
 /** Tall enough for a thumb on phones, denser from tablets up. */
 const sizes = {
-  sm: "h-10 px-3.5 text-sm gap-1.5 md:h-8 md:px-3",
+  sm: "h-11 px-3.5 text-sm gap-1.5 md:h-8 md:px-3",
   md: "h-11 px-4 text-sm gap-2 md:h-10",
 } as const;
 
@@ -26,7 +26,7 @@ export function buttonClass({
   className,
 }: { variant?: keyof typeof variants; size?: keyof typeof sizes; className?: string } = {}) {
   return cn(
-    "inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:cursor-not-allowed",
+    "inline-flex items-center justify-center text-center rounded-md font-medium transition-colors disabled:cursor-not-allowed",
     focusRing,
     variants[variant],
     sizes[size],

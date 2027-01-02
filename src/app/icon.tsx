@@ -21,7 +21,7 @@ export default function Icon({ id }: { id: string }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0c4534",
+        background: "#111111",
         color: "white",
         fontSize: size * 0.5,
         fontWeight: 700,

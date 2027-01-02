@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/shell/PageHeader";
 import {
   EmptyState,
-  focusRing,
+  FilterTabs,
   pageNumber,
   Pager,
   Table,
@@ -22,7 +22,6 @@ import {
 } from "@/features/visitors/components/VisitorForms";
 import { VISITOR_PURPOSE_LABELS } from "@/features/visitors/options";
 import { getVisitors, VISITOR_PAGE_SIZE } from "@/features/visitors/queries";
-import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { createClient } from "@/lib/supabase/server";
 import { todayIst } from "@/lib/validation";
@@ -67,25 +66,13 @@ export default async function VisitorsPage({
         />
       </section>
 
-      <nav aria-label="Filter visitors" className="flex gap-4 text-sm font-medium">
-        {[
+      <FilterTabs
+        label="Filter visitors"
+        items={[
           { href: "/visitors", label: "Inside now", active: inside },
           { href: "/visitors?show=all", label: "Everyone", active: !inside },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={item.active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded md:min-h-0",
-              focusRing,
-              item.active ? "text-slate-900 underline" : "text-brand-700 hover:underline",
-            )}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+        ]}
+      />
 
       {visitors.rows.length === 0 ? (
         <EmptyState title={inside ? "No visitors inside" : "No visitors recorded yet"} />

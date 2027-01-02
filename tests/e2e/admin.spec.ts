@@ -182,7 +182,7 @@ test("an owner exports their data and erases a former resident", async ({ page }
   await expect(inMain(page).getByText("Outside [removed]'s old room").first()).toBeVisible();
 
   // The list shows no number, rather than a link that calls nobody.
-  await page.goto("/residents?status=vacated");
+  await page.goto("/residents?q=erased");
   const erased = inMain(page).getByRole("row", { name: /Erased resident/ });
   await expect(erased).toBeVisible();
   await expect(erased.locator('a[href^="tel:"]')).toHaveCount(0);

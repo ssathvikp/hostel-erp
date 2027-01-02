@@ -12,7 +12,7 @@ import { confirmClaim, rejectClaim } from "../actions";
 const REASONS = [
   "The money has not reached our account",
   "The amount is different",
-  "The reference is wrong",
+  "The screenshot is not clear",
 ];
 
 interface Claim {
@@ -20,13 +20,12 @@ interface Claim {
   residentName: string;
   amount: number;
   paidOn: string;
-  reference: string;
 }
 
 /** The two answers to "I have paid", after looking at the bank. */
 export function ClaimDialogs({ claim }: { claim: Claim }) {
   return (
-    <div className="flex gap-2 *:flex-1 md:*:flex-none">
+    <div className="flex flex-wrap gap-2 *:flex-auto *:whitespace-nowrap md:*:flex-none">
       <ReceivedDialog claim={claim} />
       <NotReceivedDialog claim={claim} />
     </div>
@@ -89,16 +88,6 @@ function ReceivedDialog({ claim }: { claim: Claim }) {
             required
             defaultValue={state.values?.paid_on ?? claim.paidOn}
             error={state.fieldErrors.paid_on?.[0]}
-          />
-          <Input
-            id={`${formId}-reference`}
-            name="reference"
-            label="UPI reference"
-            inputMode="numeric"
-            autoComplete="off"
-            required
-            defaultValue={state.values?.reference ?? claim.reference}
-            error={state.fieldErrors.reference?.[0]}
           />
         </form>
       </Modal>

@@ -50,8 +50,8 @@ test("a page number past the end of a list goes back to the first page, not an e
   await signIn(page, owner.email, TEST_PASSWORD);
 
   for (const [stale, first] of [
-    ["/fees?status=paid&page=5", /\/fees\?status=paid$/],
-    ["/residents?status=all&page=3", /\/residents\?status=all$/],
+    ["/fees?show=paid&page=5", /\/fees\?show=paid$/],
+    ["/residents?q=a&page=3", /\/residents\?q=a$/],
     ["/rooms?floor=1&page=4", /\/rooms\?floor=1$/],
   ] as const) {
     await page.goto(stale);

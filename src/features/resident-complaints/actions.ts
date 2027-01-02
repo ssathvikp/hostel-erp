@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { notifyMembersOfComplaint } from "@/features/push/send";
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { logUnexpected, unexpectedFailure } from "@/lib/request-context";
 import { smsProvider } from "@/lib/sms/provider";
@@ -250,6 +251,7 @@ export async function respondToFix(_previous: FormState, formData: FormData): Pr
   const parsed = validateFormData(respondSchema, formData);
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
   if (!isStatusToken(parsed.data.token)) return formFailure(RULE_MESSAGES.resident_status);
+  if (parsed.data.via === "home") await requireOwnPhone(parsed.data.token);
   const fixed = parsed.data.fixed === "yes";
   if (!fixed && (parsed.data.comment ?? "").length < 3) {
     return formFailure(undefined, values, { comment: ["Tell us what is still wrong"] });

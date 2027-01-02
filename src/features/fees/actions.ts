@@ -2,14 +2,12 @@
 
 import type { PostgrestError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 
 import { AuthorizationError } from "@/lib/auth/roles";
 import { requireRole } from "@/lib/auth/session";
 import { getHostelContext } from "@/lib/hostels/active";
 import { formatMonth, formatPaise, shiftMonth } from "@/lib/money";
 import { unexpectedFailure } from "@/lib/request-context";
-import { deliverOutboxQuietly } from "@/lib/outbox/deliver";
 import { createClient } from "@/lib/supabase/server";
 import {
   chargeSchema,
@@ -41,6 +39,8 @@ import {
   validateFormData,
   type FormState,
 } from "@/lib/validation";
+
+import { revalidateMoney } from "./revalidate";
 
 const NO_HOSTEL = "Finish setting up your hostel first.";
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -127,15 +127,6 @@ function authorizationFailure(error: unknown, values?: Record<string, string>): 
 
 async function activeHostelId(): Promise<string | null> {
   return (await getHostelContext()).active?.id ?? null;
-}
-
-/** Every screen that shows money. */
-function revalidateFees() {
-  revalidatePath("/fees", "layout");
-  revalidatePath("/residents", "layout");
-  revalidatePath("/dashboard");
-  // Money received may have queued a receipt (EP-11): send it now.
-  after(deliverOutboxQuietly);
 }
 
 // ---------------------------------------------------------------------------
@@ -331,7 +322,7 @@ export async function setFeeExemption(
         .eq("fee_head_id", fee_head_id);
   if (error) return failure("setFeeExemption", error);
 
-  revalidatePath(`/residents/${resident_id}`);
+  revalidateMoney();
   return formSuccess(exempt ? "Excused from this charge." : "Billed for this charge again.");
 }
 
@@ -412,7 +403,7 @@ export async function generateInvoices(
           .join(", ")}. Set a rate for their sharing type in Settings → Fees, then generate again.`
       : undefined;
 
-  revalidateFees();
+  revalidateMoney();
   return formSuccess(parts.join(" "), warning);
 }
 
@@ -439,7 +430,7 @@ export async function voidInvoice(_previous: FormState, formData: FormData): Pro
   if (error) return failure("voidInvoice", error, values);
   if (!data?.length) return formFailure(RULE_MESSAGES.invoice_not_found, values);
 
-  revalidateFees();
+  revalidateMoney();
   return formSuccess("Invoice voided. You can generate the month again for this resident.");
 }
 
@@ -489,7 +480,7 @@ export async function recordPayment(_previous: FormState, formData: FormData): P
       p_bank: parsed.data.cheque_bank!,
     });
     if (error) return failure("recordCheque", error, values);
-    revalidateFees();
+    revalidateMoney();
     return formSuccess(
       `Cheque for ${formatPaise(parsed.data.amount)} recorded. It counts once you mark it cleared.`,
     );
@@ -517,7 +508,7 @@ export async function recordPayment(_previous: FormState, formData: FormData): P
   });
   if (error) return failure("recordPayment", error, values);
 
-  revalidateFees();
+  revalidateMoney();
   const extra = Number((data as { extra?: number } | null)?.extra ?? 0);
   return formSuccess(
     extra > 0
@@ -550,7 +541,7 @@ export async function voidPayment(_previous: FormState, formData: FormData): Pro
   if (!data?.length)
     return formFailure("This payment could not be found. Refresh the page.", values);
 
-  revalidateFees();
+  revalidateMoney();
   const { mode } = data[0];
   return formSuccess(
     mode === "credit" || mode === "deposit"
@@ -565,11 +556,6 @@ export async function voidPayment(_previous: FormState, formData: FormData): Pro
 
 const ELECTRICITY_RATE_FIELDS = ["unit_rate"] as const;
 const METER_FIELDS = ["room_id", "period_month", "opening", "closing"] as const;
-
-function revalidateElectricity() {
-  revalidatePath("/fees/electricity");
-  revalidateFees();
-}
 
 /** Owners set the rate per unit; blank stops billing electricity. */
 export async function saveElectricityRate(
@@ -607,7 +593,7 @@ export async function saveElectricityRate(
     }
   }
 
-  revalidateElectricity();
+  revalidateMoney();
   return formSuccess(
     unitRate === null
       ? "Electricity is no longer billed. Readings already recorded stay on record."
@@ -649,7 +635,7 @@ export async function recordMeterReading(
   });
   if (error) return failure("recordMeterReading", error, values);
 
-  revalidateElectricity();
+  revalidateMoney();
   const result = data as { amount: number; shares: unknown[] };
   return formSuccess(
     result.amount === 0
@@ -692,7 +678,7 @@ export async function voidMeterReading(
   });
   if (error) return failure("voidMeterReading", error, values);
 
-  revalidateElectricity();
+  revalidateMoney();
   return formSuccess("Reading voided, with the charges it made. The month can be read again.");
 }
 
@@ -728,7 +714,7 @@ export async function clearCheque(_previous: FormState, formData: FormData): Pro
   if (!data?.length)
     return formFailure("This cheque could not be found. Refresh the page.", values);
 
-  revalidateFees();
+  revalidateMoney();
   return formSuccess(`Cheque for ${formatPaise(data[0].amount)} marked cleared.`);
 }
 
@@ -763,7 +749,7 @@ export async function bounceCheque(_previous: FormState, formData: FormData): Pr
   });
   if (error) return failure("bounceCheque", error, values);
 
-  revalidateFees();
+  revalidateMoney();
   return formSuccess(
     parsed.data.charge
       ? `Cheque marked bounced. A bounce charge of ${formatPaise(parsed.data.charge)} will be on the next invoice.`
@@ -778,11 +764,6 @@ export async function bounceCheque(_previous: FormState, formData: FormData): Pr
 const CHARGE_FIELDS = ["fee_head_id", "description", "amount", "charge_date"] as const;
 const DISCOUNT_FIELDS = ["target", "measure", "value", "from_month", "to_month", "reason"] as const;
 const LATE_FEE_FIELDS = ["grace_days", "kind", "amount", "cap", "active"] as const;
-
-function revalidateResident(residentId: string) {
-  revalidatePath(`/residents/${residentId}`);
-  revalidateFees();
-}
 
 /** Owners and staff record a charge; it is billed on the next invoice. */
 export async function addCharge(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -826,7 +807,7 @@ export async function addCharge(_previous: FormState, formData: FormData): Promi
     return failure("addCharge", error, values);
   }
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess(
     `Charge of ${formatPaise(parsed.data.amount)} added. It is billed on the next invoice.`,
   );
@@ -857,7 +838,7 @@ export async function voidCharge(_previous: FormState, formData: FormData): Prom
     return formFailure("This charge could not be found. Refresh the page.", values);
   }
 
-  revalidateResident(data[0].resident_id);
+  revalidateMoney();
   return formSuccess("Charge voided. It will not be billed.");
 }
 
@@ -878,7 +859,7 @@ export async function billChargesNow(_previous: FormState, formData: FormData): 
   });
   if (error) return failure("billChargesNow", error);
 
-  revalidateResident(resident.data);
+  revalidateMoney();
   return formSuccess(data ? "Invoice issued for the pending charges." : "Nothing is pending.");
 }
 
@@ -900,7 +881,7 @@ export async function addDiscount(_previous: FormState, formData: FormData): Pro
     .insert({ ...parsed.data, hostel_id: hostelId });
   if (error) return failure("addDiscount", error, values);
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess("Discount saved. It applies to invoices generated from now on.");
 }
 
@@ -926,7 +907,7 @@ export async function endDiscount(_previous: FormState, formData: FormData): Pro
     return failure("endDiscount", error);
   }
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess(`Discount ends after ${formatMonth(parsed.data.to_month)}.`);
 }
 
@@ -982,7 +963,7 @@ export async function applyLateFeesNow(): Promise<FormState> {
   const { data, error } = await supabase.rpc("apply_late_fees", { p_hostel_id: hostelId });
   if (error) return failure("applyLateFeesNow", error);
 
-  revalidateFees();
+  revalidateMoney();
   return formSuccess(
     data
       ? `Late fees updated on ${data} ${data === 1 ? "invoice" : "invoices"}.`
@@ -1026,7 +1007,7 @@ async function receiveMoney(kind: MoneyKind, formData: FormData): Promise<FormSt
       : await supabase.rpc("record_deposit", args);
   if (error) return failure(kind === "advance" ? "recordAdvance" : "recordDeposit", error, values);
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess(
     kind === "advance"
       ? `${formatPaise(parsed.data.amount)} received. It pays open invoices first; the rest is kept as credit.`
@@ -1067,7 +1048,7 @@ async function refund(ledger: "credit" | "deposit", formData: FormData): Promise
       : await supabase.rpc("refund_deposit", args);
   if (error) return failure(ledger === "credit" ? "refundCredit" : "refundDeposit", error, values);
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess(`${formatPaise(parsed.data.amount)} paid back.`);
 }
 
@@ -1099,7 +1080,7 @@ export async function deductDeposit(_previous: FormState, formData: FormData): P
   });
   if (error) return failure("deductDeposit", error, values);
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess(`${formatPaise(parsed.data.amount)} kept from the deposit.`);
 }
 
@@ -1171,6 +1152,6 @@ export async function settleResident(_previous: FormState, formData: FormData): 
   });
   if (error) return failure("settleResident", error);
 
-  revalidateResident(parsed.data.resident_id);
+  revalidateMoney();
   return formSuccess("Settled. The statement below shows what was done.");
 }

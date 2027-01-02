@@ -25,11 +25,11 @@ interface FieldProps {
 export function Field({ id, label, required, hint, error, children }: FieldProps) {
   const ids = fieldIds(id);
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 max-w-full space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium text-slate-800">
         {label}
         {required && (
-          <span aria-hidden="true" className="ml-0.5 text-red-600">
+          <span aria-hidden="true" className="ml-0.5 text-slate-500">
             *
           </span>
         )}

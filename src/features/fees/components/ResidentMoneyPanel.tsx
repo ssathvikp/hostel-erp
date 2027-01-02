@@ -1,11 +1,10 @@
 import Link from "next/link";
 
-import { buttonClass, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
-import { formatPaise, paiseToInput } from "@/lib/money";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { formatPaise } from "@/lib/money";
 
 import { PAYMENT_MODE_LABELS } from "../options";
 import type { MoneyEntry, ResidentMoney } from "../queries";
-import { DeductionDialog, MoneyDialog } from "./MoneyForms";
 
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 
@@ -43,22 +42,8 @@ function Figure({ label, value, note }: { label: string; value: number; note?: s
   );
 }
 
-/**
- * A resident's credit and deposit (E13-T7, E13-T4): what is held, what is
- * still owed on the deposit, every movement, and the actions for each role.
- */
-export function ResidentMoneyPanel({
-  residentId,
-  money,
-  isOwner,
-  canSettle,
-}: {
-  residentId: string;
-  money: ResidentMoney;
-  isOwner: boolean;
-  /** The resident has left their bed. */
-  canSettle: boolean;
-}) {
+/** What is held for a resident, and every movement. Settling it is a separate form. */
+export function ResidentMoneyPanel({ money }: { money: ResidentMoney }) {
   const { credit, deposit, entries } = money;
   return (
     <div className="space-y-5">
@@ -75,40 +60,6 @@ export function ResidentMoneyPanel({
         />
         <Figure label="Kept from deposit" value={deposit.deducted} />
       </dl>
-
-      <div className="flex flex-wrap gap-2">
-        <MoneyDialog kind="advance" residentId={residentId} />
-        <MoneyDialog
-          kind="deposit"
-          residentId={residentId}
-          defaultAmount={deposit.outstanding > 0 ? paiseToInput(deposit.outstanding) : undefined}
-        />
-        {isOwner && credit > 0 && (
-          <MoneyDialog
-            kind="refundCredit"
-            residentId={residentId}
-            defaultAmount={paiseToInput(credit)}
-          />
-        )}
-        {isOwner && deposit.held > 0 && (
-          <>
-            <DeductionDialog residentId={residentId} />
-            <MoneyDialog
-              kind="refundDeposit"
-              residentId={residentId}
-              defaultAmount={paiseToInput(deposit.held)}
-            />
-          </>
-        )}
-        {isOwner && canSettle && (
-          <Link
-            href={`/residents/${residentId}/settlement`}
-            className={buttonClass({ size: "sm" })}
-          >
-            Settle and close
-          </Link>
-        )}
-      </div>
 
       {entries.length > 0 && (
         <Table caption="Credit and deposit movements">

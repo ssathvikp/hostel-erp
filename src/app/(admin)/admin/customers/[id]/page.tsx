@@ -49,17 +49,11 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/customers"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All owners
-        </Link>
-        <div className="mt-2">
-          <PageHeader title={account.full_name} description={account.email} />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/customers", label: "All owners" }}
+        title={account.full_name}
+        description={account.email}
+      />
 
       <dl className="grid gap-4 panel p-5 text-sm sm:grid-cols-4">
         <div>
@@ -89,7 +83,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       </dl>
 
       <section aria-labelledby="support-heading" className="space-y-3">
-        <h2 id="support-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="support-heading" className="text-lg font-semibold text-slate-900">
           Support
         </h2>
         <div className="flex flex-wrap items-start gap-3">
@@ -106,7 +100,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <section aria-labelledby="billing-heading" className="space-y-3">
-        <h2 id="billing-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="billing-heading" className="text-lg font-semibold text-slate-900">
           Plan and billing
         </h2>
         {!billing ? (
@@ -192,7 +186,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
                   <li key={`${event.created_at}-${index}`} className="px-4 py-2">
                     <span className="font-medium">
                       {event.from_status && event.from_status !== event.to_status
-                        ? `${STATUS_LABELS[event.from_status]} → ${STATUS_LABELS[event.to_status]}`
+                        ? `${STATUS_LABELS[event.from_status]} to ${STATUS_LABELS[event.to_status]}`
                         : STATUS_LABELS[event.to_status]}
                     </span>
                     {event.plan && ` · ${event.plan}`}
@@ -210,7 +204,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <section aria-labelledby="hostels-heading" className="space-y-3">
-        <h2 id="hostels-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="hostels-heading" className="text-lg font-semibold text-slate-900">
           Hostels
         </h2>
         {account.hostels.length === 0 ? (
@@ -251,7 +245,7 @@ export default async function OwnerPage({ params }: { params: Promise<{ id: stri
       </section>
 
       <section aria-labelledby="activity-heading" className="space-y-3">
-        <h2 id="activity-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="activity-heading" className="text-lg font-semibold text-slate-900">
           Admin activity
         </h2>
         {account.activity.length === 0 ? (

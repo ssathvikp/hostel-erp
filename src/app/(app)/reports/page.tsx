@@ -26,6 +26,7 @@ import {
   getCollections,
   getDuesAgeing,
 } from "@/features/reports/queries";
+import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { formatPaise, shiftMonth } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -76,7 +77,7 @@ export default async function ReportsPage({
 
       <section aria-labelledby="collections-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="collections-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="collections-heading" className="text-lg font-semibold text-slate-900">
             Collections
           </h2>
           <Link
@@ -107,7 +108,7 @@ export default async function ReportsPage({
           <EmptyState title="Nothing collected in this range" />
         ) : (
           <>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
               <Table stack={false} caption="By mode">
                 <THead>
                   <tr>
@@ -177,9 +178,14 @@ export default async function ReportsPage({
       </section>
 
       <section aria-labelledby="ageing-heading" className="space-y-4">
-        <h2 id="ageing-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="ageing-heading" className="text-lg font-semibold text-slate-900">
           Dues by age{" "}
-          <span className="font-normal text-slate-500">{formatPaise(ageing.total)} owed today</span>
+          <span className="text-sm font-normal text-slate-600">
+            <span className={cn("font-semibold", ageing.total > 0 && "text-red-700")}>
+              {formatPaise(ageing.total)}
+            </span>{" "}
+            owed today
+          </span>
         </h2>
         <div className="figures grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
           {AGEING_BUCKETS.map((bucket) => (
@@ -187,6 +193,7 @@ export default async function ReportsPage({
               key={bucket}
               label={AGEING_LABELS[bucket]}
               value={formatPaise(ageing.buckets[bucket])}
+              tone={bucket !== AGEING_BUCKETS[0] && ageing.buckets[bucket] > 0 ? "late" : undefined}
             />
           ))}
         </div>
@@ -224,12 +231,13 @@ export default async function ReportsPage({
                     <Td
                       key={bucket}
                       label={AGEING_LABELS[bucket]}
+                      phone={row[bucket] ? undefined : "hide"}
                       className="text-right tabular-nums"
                     >
                       {row[bucket] ? formatPaise(row[bucket]) : "—"}
                     </Td>
                   ))}
-                  <Td label="Total" className="text-right font-medium tabular-nums">
+                  <Td label="Total" className="text-right font-semibold text-red-700 tabular-nums">
                     {formatPaise(row.total)}
                   </Td>
                 </Tr>
@@ -247,7 +255,7 @@ export default async function ReportsPage({
           For your accountant: the month&apos;s invoices with their lines, and every payment, credit
           and deposit movement dated in it, as one CSV file.
         </p>
-        <form action="/reports/export" method="get" className="flex flex-wrap items-end gap-4">
+        <form action="/reports/export" method="get" className="flex flex-wrap items-end gap-3">
           <Input
             id="register-month"
             name="month"

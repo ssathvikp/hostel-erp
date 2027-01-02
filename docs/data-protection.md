@@ -1,7 +1,8 @@
 # Data protection (E10-T10)
 
 Hostel ERP stores personal data about residents (names, phone numbers,
-addresses, dates of birth, guardians and KYC references) on behalf of
+addresses, dates of birth, guardians, and ID details saved before
+January 2027, when the app stopped asking for them) on behalf of
 hostel owners. Under India's **Digital Personal Data Protection Act 2023**
 the hostel is the data fiduciary for its residents and Hostel ERP processes
 the data for it. This page records what the product does and the retention
@@ -64,6 +65,20 @@ money records. Screenshots can show a bank balance or another person's name,
 so only the hostel's owner and staff can open them, through links that expire.
 The export lists them but does not contain the pictures.
 
+A resident can have a username and password. The password is stored only as a
+slow hash, each sign-in lasts 30 days at most, and all of it is deleted when
+the resident is erased ([resident-accounts.md](resident-accounts.md)).
+
+Residents agree to the privacy notice on their own page, and can withdraw
+there. Both are kept with their dates in `resident_consents`, also after
+erasure, as proof that consent was asked for; the record then names nobody. No
+screen lets staff record consent for them (the function `record_consent` still
+exists for imports and tests). The resident's record tells the office when
+someone has withdrawn.
+
+A backup made with `npm run backup` ([launch.md](launch.md)) still holds
+anyone erased after it was made, so delete old ones.
+
 A phone that turned on notifications is remembered by the address its browser
 gave, until the link is replaced or erased, or the person signs out. Messages
 pass through Google, Apple, Mozilla or Microsoft, encrypted, and hold no names
@@ -75,7 +90,7 @@ month, and it is part of the export.
 ## Consent
 
 Residents are asked to agree to the notice at `/legal/residents`, on their
-own page or at the desk, where staff record it on the resident's page. Each
+own page. Staff no longer have a screen to record it. Each
 consent keeps the notice version, date, method and who recorded it; a
 withdrawal is recorded with its date. Changing the notice's text means
 changing `RESIDENT_NOTICE_VERSION`, which asks everyone again. The app does

@@ -4,9 +4,9 @@ import { cn } from "@/lib/cn";
 
 const tones = {
   error: "border-red-200 bg-red-50 text-red-800",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-900",
-  info: "border-brand-100 bg-brand-50 text-slate-800",
+  success: "border-slate-300 bg-slate-100 text-slate-900",
+  warning: "border-slate-900 bg-white text-slate-900",
+  info: "border-slate-200 bg-white text-slate-700",
 } as const;
 
 export type AlertTone = keyof typeof tones;

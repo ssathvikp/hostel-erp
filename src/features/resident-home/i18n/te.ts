@@ -123,7 +123,7 @@ export const te: Record<string, string> = {
   Waiting: "వేచి ఉంది",
   Received: "అందింది",
   "Not received": "అందలేదు",
-  "Paid {date}, reference ending {end}": "{date}న చెల్లించారు, రిఫరెన్స్ చివరి అంకెలు {end}",
+  "Paid {date}": "{date}న చెల్లించారు",
   "Receipt {number}": "రసీదు {number}",
   "We saved your payment details, but the screenshot did not upload. Keep it to show the hostel.":
     "మీ చెల్లింపు వివరాలు సేవ్ అయ్యాయి, కానీ స్క్రీన్‌షాట్ అప్‌లోడ్ కాలేదు. హాస్టల్‌కు చూపించడానికి దాన్ని ఉంచుకోండి.",
@@ -131,12 +131,9 @@ export const te: Record<string, string> = {
     "పంపబడింది. హాస్టల్ తమ బ్యాంకులో చూసి నిర్ధారిస్తుంది. రసీదు నంబర్ కోసం ఇక్కడికి తిరిగి రండి.",
   "Amount you paid (₹)": "మీరు చెల్లించిన మొత్తం (₹)",
   "Paid on": "చెల్లించిన తేదీ",
-  "UPI reference": "UPI రిఫరెన్స్ నంబర్",
-  "12 digits. Open the payment in your UPI app: it may be called UTR or UPI transaction ID.":
-    "12 అంకెలు. UPI యాప్‌లో చెల్లింపును తెరవండి: దాన్ని UTR లేదా UPI transaction ID అని ఉండవచ్చు.",
-  "Screenshot (optional)": "స్క్రీన్‌షాట్ (తప్పనిసరి కాదు)",
-  "It helps the hostel find your payment.":
-    "మీ చెల్లింపును కనుగొనడానికి ఇది హాస్టల్‌కు సహాయపడుతుంది.",
+  "Screenshot of the payment": "చెల్లింపు స్క్రీన్‌షాట్",
+  "Take it in your UPI app after you pay. It must show the amount and the date.":
+    "చెల్లించిన తర్వాత మీ UPI యాప్‌లో స్క్రీన్‌షాట్ తీసుకోండి. అందులో మొత్తం, తేదీ కనిపించాలి.",
   "I have paid": "నేను చెల్లించాను",
   "Hostel office": "హాస్టల్ ఆఫీసు",
   "Only the owner": "యజమానికి మాత్రమే",
@@ -196,10 +193,7 @@ export const te: Record<string, string> = {
     "మా వైపు ఏదో పొరపాటు జరిగింది. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
   "The hostel is not taking UPI here now. Ask the hostel office how to pay.":
     "హాస్టల్ ప్రస్తుతం ఇక్కడ UPI తీసుకోవడం లేదు. ఎలా చెల్లించాలో ఆఫీసులో అడగండి.",
-  "Enter the UPI reference": "UPI రిఫరెన్స్ నంబర్ ఇవ్వండి",
-  "The UPI reference is 12 digits.": "UPI రిఫరెన్స్ నంబర్‌లో 12 అంకెలు ఉంటాయి.",
-  "The UPI reference is 12 digits. Your UPI app may call it UTR.":
-    "UPI రిఫరెన్స్ నంబర్‌లో 12 అంకెలు ఉంటాయి. మీ UPI యాప్‌లో దాన్ని UTR అని ఉండవచ్చు.",
+  "Add the screenshot of your payment": "మీ చెల్లింపు స్క్రీన్‌షాట్‌ను జోడించండి",
   "This payment is already recorded. You do not need to send it again.":
     "ఈ చెల్లింపు ఇప్పటికే నమోదైంది. మళ్లీ పంపాల్సిన అవసరం లేదు.",
   "Choose the day you paid, within the last 30 days.":
@@ -271,4 +265,76 @@ export const te: Record<string, string> = {
   "The hostel confirmed the day you leave": "మీరు వెళ్లే రోజును హాస్టల్ నిర్ధారించింది",
   "You leave on {date}": "మీరు {date}న వెళ్తున్నారు",
   "Confirmed for {date}": "{date}కి నిర్ధారణ అయింది",
+  "Password changed. Other phones were signed out.":
+    "పాస్‌వర్డ్ మారింది. మిగతా ఫోన్లలో సైన్ అవుట్ అయింది.",
+  "Your username": "మీ యూజర్‌నేమ్",
+  "Use it with your password to open this page from any phone.":
+    "దీనితో, మీ పాస్‌వర్డ్‌తో ఏ ఫోన్ నుంచైనా ఈ పేజీ తెరవవచ్చు.",
+  "You have not chosen a password yet.": "మీరు ఇంకా పాస్‌వర్డ్ ఎంచుకోలేదు.",
+  "Change your password": "మీ పాస్‌వర్డ్ మార్చండి",
+  "Choose a password": "పాస్‌వర్డ్ ఎంచుకోండి",
+  "Forgot it? Ask the hostel office for a new set-up link.":
+    "మర్చిపోయారా? కొత్త సెటప్ లింక్ కోసం హాస్టల్ ఆఫీసును అడగండి.",
+  "Username and password": "యూజర్‌నేమ్, పాస్‌వర్డ్",
+  "Password last changed {date}": "పాస్‌వర్డ్ చివరిగా మార్చినది: {date}",
+  "Resident sign-in": "రెసిడెంట్ సైన్ ఇన్",
+  "Sign in": "సైన్ ఇన్ చేయండి",
+  "Forgot your password?": "పాస్‌వర్డ్ మర్చిపోయారా?",
+  "Ask the hostel office for a new set-up link. There is no reset by email or SMS. If you have your private link, open it and choose a new password there.":
+    "కొత్త సెటప్ లింక్ కోసం హాస్టల్ ఆఫీసును అడగండి. ఈమెయిల్ లేదా SMS ద్వారా మార్చడం కుదరదు. మీ ప్రైవేట్ లింక్ ఉంటే, దాన్ని తెరిచి అక్కడ కొత్త పాస్‌వర్డ్ ఎంచుకోండి.",
+  "Do you run or work at a hostel?": "మీరు హాస్టల్ నడుపుతున్నారా లేదా అక్కడ పని చేస్తున్నారా?",
+  "Owner and staff sign-in": "యజమాని, సిబ్బంది సైన్ ఇన్",
+  "This link no longer works": "ఈ లింక్ ఇక పని చేయదు",
+  "A set-up link works once, for 7 days, and a newer one replaces it. Ask the hostel office for a new one.":
+    "సెటప్ లింక్ ఒక్కసారే, 7 రోజుల వరకు పని చేస్తుంది. కొత్తది చేస్తే పాతది ఆగిపోతుంది. కొత్త లింక్ కోసం హాస్టల్ ఆఫీసును అడగండి.",
+  "Choose your password": "మీ పాస్‌వర్డ్ ఎంచుకోండి",
+  "Hello {name}. This is your sign-in for {hostel}.":
+    "నమస్తే {name}. ఇది {hostel} కోసం మీ సైన్ ఇన్.",
+  "Nobody at the hostel can see your password. Do not tell it to anyone.":
+    "హాస్టల్‌లో ఎవరూ మీ పాస్‌వర్డ్ చూడలేరు. దాన్ని ఎవరికీ చెప్పకండి.",
+  "Show password": "పాస్‌వర్డ్ చూపించు",
+  Username: "యూజర్‌నేమ్",
+  "Like arjun-nair-103-a. The hostel office can tell you yours.":
+    "ఉదాహరణకు arjun-nair-103-a. మీ యూజర్‌నేమ్ హాస్టల్ ఆఫీసు చెప్పగలదు.",
+  Password: "పాస్‌వర్డ్",
+  "At least 8 characters. Not your name, your username or only numbers.":
+    "కనీసం 8 అక్షరాలు. మీ పేరు, యూజర్‌నేమ్ లేదా అంకెలు మాత్రమే వద్దు.",
+  "Write it down. You need it to sign in.":
+    "దీన్ని రాసి పెట్టుకోండి. సైన్ ఇన్ చేయడానికి ఇది కావాలి.",
+  "Save password and open my page": "పాస్‌వర్డ్ సేవ్ చేసి నా పేజీ తెరవండి",
+  "Present password": "ఇప్పటి పాస్‌వర్డ్",
+  "New password": "కొత్త పాస్‌వర్డ్",
+  "Save password": "పాస్‌వర్డ్ సేవ్ చేయండి",
+  "Sign out": "సైన్ అవుట్ చేయండి",
+  "Too many wrong tries. Wait 15 minutes, then try again.":
+    "చాలాసార్లు తప్పుగా ప్రయత్నించారు. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.",
+  "Use at least 8 characters.": "కనీసం 8 అక్షరాలు వాడండి.",
+  "That password is too long.": "ఈ పాస్‌వర్డ్ చాలా పొడవుగా ఉంది.",
+  "That is too easy to guess. Do not use only numbers, your name, your username or your phone number.":
+    "దీన్ని సులభంగా ఊహించవచ్చు. అంకెలు మాత్రమే, మీ పేరు, యూజర్‌నేమ్ లేదా ఫోన్ నంబర్ వాడకండి.",
+  "This page has stopped working. Sign in again, or ask the hostel office.":
+    "ఈ పేజీ పని చేయడం ఆగిపోయింది. మళ్లీ సైన్ ఇన్ చేయండి, లేదా హాస్టల్ ఆఫీసును అడగండి.",
+  "Your sign-in is turned off. Ask the hostel office.":
+    "మీ సైన్ ఇన్ ఆపివేయబడింది. హాస్టల్ ఆఫీసును అడగండి.",
+  "Enter your username": "మీ యూజర్‌నేమ్ రాయండి",
+  "Enter your password": "మీ పాస్‌వర్డ్ రాయండి",
+  "That username and password do not match. Check both, or ask the hostel office for a new set-up link.":
+    "యూజర్‌నేమ్, పాస్‌వర్డ్ సరిపోలడం లేదు. రెండూ సరిచూడండి, లేదా కొత్త సెటప్ లింక్ కోసం హాస్టల్ ఆఫీసును అడగండి.",
+  "That is not your present password.": "ఇది మీ ఇప్పటి పాస్‌వర్డ్ కాదు.",
+  "Password saved. Sign in with it from any phone.":
+    "పాస్‌వర్డ్ సేవ్ అయింది. దీనితో ఏ ఫోన్ నుంచైనా సైన్ ఇన్ చేయండి.",
+  "Withdraw my consent": "నా సమ్మతిని వెనక్కి తీసుకోండి",
+  "Withdraw your consent?": "మీ సమ్మతిని వెనక్కి తీసుకుంటారా?",
+  "It is recorded with the date that you no longer agree.":
+    "మీరు ఇకపై అంగీకరించడం లేదని తేదీతో నమోదవుతుంది.",
+  "Your stay does not change. Your room, rent and payment records continue as before.":
+    "మీ బసలో ఏమీ మారదు. మీ గది, అద్దె, చెల్లింపుల రికార్డులు ఎప్పటిలాగే కొనసాగుతాయి.",
+  "Nothing is erased. To have your details erased, ask the hostel office.":
+    "ఏదీ తొలగించబడదు. మీ వివరాలు తొలగించాలంటే హాస్టల్ ఆఫీసును అడగండి.",
+  "You can agree again here at any time.": "మీరు ఎప్పుడైనా ఇక్కడ మళ్లీ అంగీకరించవచ్చు.",
+  "Yes, withdraw": "అవును, వెనక్కి తీసుకోండి",
+  "Keep my consent": "నా సమ్మతి అలాగే ఉంచండి",
+  "You agreed on {date} to the privacy notice of {version}.":
+    "మీరు {date}న {version} నాటి గోప్యతా నోటీసుకు అంగీకరించారు.",
+  "You withdrew your consent on {date}.": "మీరు {date}న మీ సమ్మతిని వెనక్కి తీసుకున్నారు.",
 };

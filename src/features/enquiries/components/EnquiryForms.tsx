@@ -75,7 +75,7 @@ export function AddEnquiryForm({
           required
           min={today}
           max={addDays(today, 365)}
-          hint="The dashboard reminds you that day."
+          hint="The list is in order of this day."
           defaultValue={typed?.follow_up_on ?? addDays(today, 1)}
           error={state.fieldErrors.follow_up_on?.[0]}
         />

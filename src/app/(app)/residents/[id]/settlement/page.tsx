@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
@@ -21,7 +20,7 @@ function Row({ label, value, sign }: { label: string; value: number; sign: "+" |
   return (
     <div className="flex justify-between gap-4 py-2">
       <dt className="text-slate-700">{label}</dt>
-      <dd className="text-slate-900 tabular-nums">
+      <dd className="whitespace-nowrap text-slate-900 tabular-nums">
         {value === 0 ? formatPaise(0) : `${sign} ${formatPaise(value)}`}
       </dd>
     </div>
@@ -61,15 +60,8 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div className="print:hidden">
-        <Link
-          href={`/residents/${id}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← {resident.full_name}
-        </Link>
-      </div>
       <PageHeader
+        back={{ href: `/residents/${id}`, label: resident.full_name }}
         title={`Settlement for ${resident.full_name}`}
         description={[hostel.name, resident.phone, day.format(new Date(todayIst()))]
           .filter(Boolean)
@@ -120,10 +112,10 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
       )}
 
       <section aria-labelledby="movements-heading">
-        <h2 id="movements-heading" className="mb-3 text-base font-semibold text-slate-900">
-          Credit and deposit
+        <h2 id="movements-heading" className="mb-3 text-lg font-semibold text-slate-900">
+          Money held and paid back
         </h2>
-        <ResidentMoneyPanel residentId={id} money={money} isOwner={false} canSettle={false} />
+        <ResidentMoneyPanel money={money} />
       </section>
     </div>
   );

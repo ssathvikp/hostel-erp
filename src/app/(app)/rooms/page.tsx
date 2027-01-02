@@ -127,7 +127,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Rooms & beds"
-        description={`Room inventory for ${hostel.name}.`}
+        description={`Every room at ${hostel.name}, and its free beds.`}
         actions={
           canEdit && (
             <>
@@ -199,7 +199,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
             />
           ) : (
             <>
-              <Table caption="Rooms">
+              <Table caption="Rooms" dense>
                 <THead>
                   <tr>
                     <Th>Room</Th>
@@ -224,25 +224,25 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                         >
                           {room.room_number}
                         </Link>
-                      </Td>
-                      <Td label="Floor">{floorLabel(room.floor)}</Td>
-                      <Td label="Sharing">
-                        {SHARING_TYPE_LABELS[room.sharing_type as SharingType]}
-                      </Td>
-                      <Td label="Beds" className="text-right">
-                        {filters.archived ? room.capacity : room.total_beds}
                         {room.out_of_service_beds > 0 && (
                           <Badge tone="warning" className="ml-2">
                             {room.out_of_service_beds} out of service
                           </Badge>
                         )}
                       </Td>
+                      <Td label="Floor">{floorLabel(room.floor)}</Td>
+                      <Td label="Sharing">
+                        {SHARING_TYPE_LABELS[room.sharing_type as SharingType]}
+                      </Td>
+                      <Td label="Beds" className="text-right tabular-nums">
+                        {filters.archived ? room.capacity : room.total_beds}
+                      </Td>
                       {!filters.archived && (
                         <>
-                          <Td label="Occupied" phone="hide" className="text-right">
+                          <Td label="Occupied" phone="hide" className="text-right tabular-nums">
                             {room.occupied_beds}
                           </Td>
-                          <Td label="Vacant" className="text-right">
+                          <Td label="Vacant" className="text-right tabular-nums">
                             {room.available_beds}
                           </Td>
                         </>

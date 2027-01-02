@@ -287,14 +287,15 @@ export interface Resident {
   email: string | null;
   gender: Gender;
   dob: IsoDate;
-  id_proof_type: IdProofType;
+  /** Registration no longer asks for an ID proof; older records still have one. */
+  id_proof_type: IdProofType | null;
   /**
    * The full ID number is never stored (Aadhaar rules forbid it outside a
    * vault). We keep the last 4 characters for display and a keyed HMAC of the
    * normalised number for duplicate detection.
    */
-  id_proof_last4: string;
-  id_proof_hash: string;
+  id_proof_last4: string | null;
+  id_proof_hash: string | null;
   /** Storage object path inside the private ID-proof bucket. */
   id_proof_path: string | null;
   guardian_name: string | null;
@@ -312,9 +313,22 @@ export interface Resident {
 
 export type ResidentInsert = Omit<
   Resident,
-  Generated | "status" | "id_proof_path" | "status_changed_by" | "status_changed_at" | "created_by"
+  | Generated
+  | "status"
+  | "id_proof_type"
+  | "id_proof_last4"
+  | "id_proof_hash"
+  | "id_proof_path"
+  | "status_changed_by"
+  | "status_changed_at"
+  | "created_by"
 > &
-  Partial<Pick<Resident, "status" | "id_proof_path">>;
+  Partial<
+    Pick<
+      Resident,
+      "status" | "id_proof_type" | "id_proof_last4" | "id_proof_hash" | "id_proof_path"
+    >
+  >;
 
 /** Status moves through its own lifecycle action, not a generic update. */
 export type ResidentUpdate = Partial<Omit<Resident, Generated | "hostel_id" | "status">>;
@@ -466,17 +480,6 @@ export const COMPLAINT_STATUSES = [
   "reopened",
 ] as const;
 export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
-
-/** Where each status may go next; the database enforces the same paths. */
-export const COMPLAINT_NEXT_STATUSES: Record<ComplaintStatus, readonly ComplaintStatus[]> = {
-  open: ["assigned", "in_progress", "on_hold", "resolved", "closed"],
-  assigned: ["open", "in_progress", "on_hold", "resolved", "closed"],
-  in_progress: ["assigned", "on_hold", "resolved", "closed"],
-  on_hold: ["open", "assigned", "in_progress", "closed"],
-  resolved: ["closed", "reopened"],
-  closed: ["reopened"],
-  reopened: ["assigned", "in_progress", "on_hold", "resolved", "closed"],
-};
 
 export const COMPLAINT_PRIORITIES = ["urgent", "high", "normal", "low"] as const;
 export type ComplaintPriority = (typeof COMPLAINT_PRIORITIES)[number];

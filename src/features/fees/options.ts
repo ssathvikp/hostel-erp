@@ -2,46 +2,39 @@ import type { BadgeTone, SelectOption } from "@/components/ui";
 import {
   FEE_HEAD_BILLINGS,
   FEE_HEAD_PRICINGS,
-  INVOICE_DUE_STATUSES,
   INVOICE_PAYMENT_MODES,
   type FeeHeadBilling,
   type FeeHeadPricing,
   PAYMENT_MODES,
-  type InvoiceDueStatus,
   type PaymentMode,
 } from "@/types";
 
-/** "Unpaid" reads as "Due" on screen: the money is owed but not yet late. */
-export const DUE_STATUS_LABELS: Record<InvoiceDueStatus, string> = {
-  unpaid: "Due",
-  partial: "Partly paid",
-  paid: "Paid",
-  overdue: "Overdue",
-};
+/** All anyone needs to know about a bill: paid, pending, or pending with part of it paid. */
+export type PaymentStatusKey = "paid" | "pending" | "partial" | "void";
 
-export const DUE_STATUS_TONES: Record<InvoiceDueStatus, BadgeTone> = {
-  unpaid: "info",
-  partial: "warning",
-  paid: "success",
-  overdue: "danger",
-};
-
-/** The order the fee list shows status buckets in: what needs action first. */
-export const DUE_STATUS_ORDER: readonly InvoiceDueStatus[] = [
-  "overdue",
-  "partial",
-  "unpaid",
-  "paid",
-];
-
-export const DUE_STATUS_OPTIONS: readonly SelectOption[] = DUE_STATUS_ORDER.map((status) => ({
-  value: status,
-  label: DUE_STATUS_LABELS[status],
-}));
-
-export function isDueStatus(value: unknown): value is InvoiceDueStatus {
-  return (INVOICE_DUE_STATUSES as readonly unknown[]).includes(value);
+export function paymentStatus(invoice: {
+  status: string;
+  paid: number;
+  balance: number;
+}): PaymentStatusKey {
+  if (invoice.status === "void") return "void";
+  if (invoice.balance <= 0) return "paid";
+  return invoice.paid > 0 ? "partial" : "pending";
 }
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatusKey, string> = {
+  paid: "Paid",
+  pending: "Pending",
+  partial: "Partial pending",
+  void: "Void",
+};
+
+export const PAYMENT_STATUS_TONES: Record<PaymentStatusKey, BadgeTone> = {
+  paid: "paid",
+  pending: "danger",
+  partial: "danger",
+  void: "neutral",
+};
 
 export const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
   cash: "Cash",
@@ -80,3 +73,39 @@ export const FEE_HEAD_BILLING_OPTIONS: readonly SelectOption[] = FEE_HEAD_BILLIN
 export const FEE_HEAD_PRICING_OPTIONS: readonly SelectOption[] = FEE_HEAD_PRICINGS.map(
   (pricing) => ({ value: pricing, label: FEE_HEAD_PRICING_LABELS[pricing] }),
 );
+
+/**
+ * Where one resident stands, over all their bills. "none" is never billed, or
+ * nothing owed but this month's bill still to come.
+ */
+export type ResidentFeeStatus = "paid" | "partial" | "due" | "none";
+
+export const RESIDENT_FEE_STATUS_LABELS: Record<ResidentFeeStatus, string> = {
+  paid: "Paid",
+  partial: "Partial",
+  due: "Fees Due",
+  none: "No bill yet",
+};
+
+export const RESIDENT_FEE_STATUS_TONES: Record<ResidentFeeStatus, BadgeTone> = {
+  paid: "paid",
+  partial: "danger",
+  due: "danger",
+  none: "neutral",
+};
+
+/**
+ * Partial is money in on a bill that still has something left. `unbilled` is
+ * the database's answer to whether this month still has to be billed
+ * (`getUnbilledResidentIds`): until it is, nobody is called paid.
+ */
+export function residentFeeStatus(
+  invoices: readonly { status: string; paid: number; balance: number }[],
+  unbilled: boolean,
+): ResidentFeeStatus {
+  const issued = invoices.filter((invoice) => invoice.status !== "void");
+  if (issued.length === 0) return "none";
+  const open = issued.filter((invoice) => invoice.balance > 0);
+  if (open.length === 0) return unbilled ? "none" : "paid";
+  return open.some((invoice) => invoice.paid > 0) ? "partial" : "due";
+}

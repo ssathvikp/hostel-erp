@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Alert } from "@/components/ui";
+import { Alert, BackLink } from "@/components/ui";
 import { PrintButton } from "@/features/fees/components/PrintButton";
 import { getPlatformInvoice, type PlatformInvoice } from "@/features/billing/queries";
 import { requireUser } from "@/lib/auth/session";
@@ -52,12 +51,7 @@ export default async function PlatformInvoicePage({ params }: { params: Promise<
   return (
     <div className="mx-auto max-w-[210mm] space-y-4">
       <div className="flex items-center justify-between print:hidden">
-        <Link
-          href="/settings/billing"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← Back to billing
-        </Link>
+        <BackLink href="/settings/billing">Back to billing</BackLink>
         <PrintButton label="Print or save as PDF" />
       </div>
       {sellerMissing && (
@@ -66,11 +60,11 @@ export default async function PlatformInvoicePage({ params }: { params: Promise<
           yet a valid tax invoice. Contact support for a corrected copy.
         </Alert>
       )}
-      <article className="space-y-6 panel p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-6 border-b border-slate-300 pb-5">
+      <article className="space-y-6 panel p-5 sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+        <header className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-300 pb-5">
           <Party title="From" party={invoice.seller} />
           <div className="text-right">
-            <p className="text-lg font-semibold tracking-wide text-slate-900 uppercase">
+            <p className="text-lg font-semibold text-slate-900">
               {credit ? "Credit note" : "Tax invoice"}
             </p>
             <p className="mt-1 font-mono text-sm text-slate-700">{invoice.number}</p>

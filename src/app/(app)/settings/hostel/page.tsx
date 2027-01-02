@@ -50,27 +50,27 @@ export default async function HostelSettingsPage() {
   if (closureError) throw closureError;
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl space-y-6">
       <PageHeader title="Hostel settings" description={`Details for ${data.name}.`} />
-      <div className="panel p-6 sm:p-8">
+      <div className="panel p-5 sm:p-6">
         <HostelSettingsForm hostel={data} canEdit={user.role === "owner"} />
       </div>
 
       {user.role === "owner" && (
-        <section aria-labelledby="support-access-heading" className="mt-8 space-y-3">
+        <section aria-labelledby="support-access-heading" className="panel space-y-3 p-5 sm:p-6">
           <h2 id="support-access-heading" className="text-base font-semibold text-slate-900">
             Support access
           </h2>
           <p className="text-sm text-slate-600">
             Hostel ERP support can look at your hostel, read-only, when helping you. Every visit is
-            listed here with its reason. Support can never change your data or open ID proofs.
+            listed here with its reason. Support can never change your data.
           </p>
           {(visits ?? []).length === 0 ? (
             <p className="text-sm text-slate-600">Support has not viewed this hostel.</p>
           ) : (
-            <ul className="divide-y divide-slate-100 panel text-sm">
+            <ul className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
               {(visits ?? []).map((visit) => (
-                <li key={visit.id} className="px-4 py-2">
+                <li key={visit.id} className="py-2">
                   Hostel ERP support viewed your hostel on {at.format(new Date(visit.created_at))}
                   {visit.reason && <span className="text-slate-600">: {visit.reason}</span>}
                 </li>
@@ -81,14 +81,14 @@ export default async function HostelSettingsPage() {
       )}
 
       {user.role === "owner" && (
-        <section aria-labelledby="your-data-heading" className="mt-8 space-y-4">
+        <section aria-labelledby="your-data-heading" className="panel space-y-4 p-5 sm:p-6">
           <h2 id="your-data-heading" className="text-base font-semibold text-slate-900">
             Your data
           </h2>
           <div className="space-y-2">
             <p className="text-sm text-slate-600">
               Download everything stored about {data.name}: rooms, residents, stays, invoices,
-              payments and complaints, as one JSON file.
+              payments and complaints, with any ID details saved earlier, as one JSON file.
             </p>
             <a
               href="/settings/hostel/export"

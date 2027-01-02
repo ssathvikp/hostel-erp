@@ -40,7 +40,7 @@ const RULE_MESSAGES: Record<string, string> = {
   resident_has_bed:
     "This resident already has a bed. Use Transfer to move them, or vacate the current bed first.",
   resident_not_allocatable:
-    "Vacated and blocked residents cannot be given a bed. Make the resident active first.",
+    "This person has left or is blocked. Open their page and choose Bring back first.",
   bed_out_of_service: "That bed is blocked or under maintenance. Choose another bed.",
   bed_retired: "That bed is no longer in use. Choose another bed.",
   allocation_future:
@@ -145,7 +145,7 @@ export async function vacateBed(_previous: FormState, formData: FormData): Promi
 
   revalidateOccupancy(formData.get("resident_id"));
   return formSuccess(
-    parsed.data.mark_vacated ? "Bed vacated and resident marked as vacated." : "Bed vacated.",
+    parsed.data.mark_vacated ? "Bed vacated. They have left the hostel." : "Bed vacated.",
   );
 }
 

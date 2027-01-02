@@ -51,7 +51,7 @@ export default async function OnlinePaymentsPage() {
         description={`How residents of ${hostel.name} pay rent online, straight to your own account.`}
       />
 
-      <section aria-labelledby="upi-heading" className="space-y-4 panel p-4 md:p-5">
+      <section aria-labelledby="upi-heading" className="panel space-y-4 p-5 sm:p-6">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="upi-heading" className="text-base font-semibold text-slate-900">
@@ -62,9 +62,9 @@ export default async function OnlinePaymentsPage() {
             )}
           </div>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            No fee is taken. Residents pay your UPI ID from their own page and send the reference
-            and a screenshot. You check your bank and confirm each one under{" "}
-            <Link href="/fees/upi" className="font-medium text-brand-700 hover:underline">
+            No fee is taken. Residents pay your UPI ID from their own page and send a screenshot.
+            You check your bank and confirm each one under{" "}
+            <Link href="/fees/upi" className="tap font-medium text-brand-700 hover:underline">
               UPI payments
             </Link>
             .
@@ -83,7 +83,7 @@ export default async function OnlinePaymentsPage() {
           </p>
         )}
         {isOwner && (
-          <div className="grid gap-6 md:grid-cols-[1fr_auto]">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
             <UpiAccountForm account={upi} />
             {testCode && (
               <div className="max-w-56 text-sm text-slate-700">
@@ -121,9 +121,9 @@ export default async function OnlinePaymentsPage() {
         )}
       </section>
 
-      <h2 className="text-base font-semibold text-slate-900">Automatic, through Razorpay</h2>
+      <h2 className="pt-2 text-lg font-semibold text-slate-900">Automatic, through Razorpay</h2>
       {account ? (
-        <section className="space-y-3 panel p-4 text-sm">
+        <section className="panel space-y-3 p-5 text-sm sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-slate-900">Razorpay</span>
             <Badge tone={account.enabled ? "success" : "neutral"}>
@@ -141,8 +141,8 @@ export default async function OnlinePaymentsPage() {
             <div className="space-y-2 rounded-md bg-slate-50 p-3">
               <p className="font-medium text-slate-900">Add this webhook in Razorpay</p>
               <p className="text-slate-700">
-                Dashboard → Account &amp; Settings → Webhooks → Add new webhook. Use the same secret
-                you entered here, and tick these events:
+                Under Account &amp; Settings, open Webhooks and choose Add new webhook. Use the same
+                secret you entered here, and tick these events:
               </p>
               <p className="font-mono text-xs break-all text-slate-900">{webhookUrl}</p>
               <ul className="list-disc pl-5 font-mono text-xs text-slate-700">
@@ -159,7 +159,7 @@ export default async function OnlinePaymentsPage() {
             </div>
           )}
           <Link href="/fees/online" className="font-medium text-brand-700 hover:underline">
-            See online payments and settlements →
+            See online payments and settlements
           </Link>
         </section>
       ) : (
@@ -170,7 +170,7 @@ export default async function OnlinePaymentsPage() {
       )}
 
       {isOwner && (
-        <section aria-labelledby="connect-heading" className="space-y-3">
+        <section aria-labelledby="connect-heading" className="panel space-y-4 p-5 sm:p-6">
           <h2 id="connect-heading" className="text-base font-semibold text-slate-900">
             {account ? "Replace keys" : "Connect Razorpay"}
           </h2>

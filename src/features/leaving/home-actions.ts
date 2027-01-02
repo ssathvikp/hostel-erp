@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 
 import { notifyMembers } from "@/features/push/send";
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { unexpectedFailure } from "@/lib/request-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -40,6 +41,7 @@ export async function tellLeaving(_previous: FormState, formData: FormData): Pro
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
   const { token, leave_on, note } = parsed.data;
   if (!isResidentToken(token)) return formFailure(LINK_DEAD, values);
+  await requireOwnPhone(token);
   const { data, error } = await createAdminClient().rpc("resident_home_leave", {
     p_token: token,
     p_leave_on: leave_on,
@@ -58,6 +60,7 @@ export async function tellLeaving(_previous: FormState, formData: FormData): Pro
 export async function tellStaying(_previous: FormState, formData: FormData): Promise<FormState> {
   const token = formData.get("token");
   if (!isResidentToken(token)) return formFailure(LINK_DEAD);
+  await requireOwnPhone(token);
   const { error } = await createAdminClient().rpc("resident_home_stay", { p_token: token });
   if (error) {
     const message = error.hint ? RULES[error.hint] : undefined;

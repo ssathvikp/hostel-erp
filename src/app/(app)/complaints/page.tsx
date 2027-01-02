@@ -3,19 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { buttonClass, EmptyState, PhoneCollapse } from "@/components/ui";
-import { ComplaintFilters } from "@/features/complaints/components/ComplaintFilters";
-import { ComplaintTable } from "@/features/complaints/components/ComplaintTable";
-import { isComplaintStatus, isPriority } from "@/features/complaints/options";
+import { buttonClass, EmptyState, FilterTabs, pageNumber, Pager } from "@/components/ui";
+import { ComplaintCards } from "@/features/complaints/components/ComplaintCards";
 import {
   COMPLAINT_PAGE_SIZE,
-  getCategories,
+  getComplaintCounts,
   getComplaints,
-  getWorkers,
-  type ComplaintFilters as Filters,
 } from "@/features/complaints/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
-import { fetchAllPages } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/validation";
 
@@ -31,25 +26,11 @@ function id(value: string | undefined): string | null {
   return value && uuid("Id").safeParse(value).success ? value : null;
 }
 
-function parseFilters(params: SearchParams): Filters {
-  const status = single(params.status);
-  const priority = single(params.priority);
-  const age = Number(single(params.age));
-  const page = Number(single(params.page));
-  return {
-    status: status === "all" || status === "new" || isComplaintStatus(status) ? status : "active",
-    categoryId: id(single(params.category)),
-    priority: isPriority(priority) ? priority : null,
-    roomId: id(single(params.room)),
-    workerId: id(single(params.worker)),
-    needsWorker: single(params.worker) === "none",
-    olderThanDays: [1, 3, 7, 30].includes(age) ? age : null,
-    overdue: single(params.overdue) === "1",
-    page: Number.isInteger(page) && page > 1 ? page : 1,
-  };
-}
-
-/** Every complaint in the hostel with filters and paging (E15-T2). */
+/**
+ * What is in progress, and a second tab for what is finished (E15-T2). Links
+ * from other pages can narrow the list to a room, to what is late, or to
+ * what has no worker.
+ */
 export default async function ComplaintsPage({
   searchParams,
 }: {
@@ -57,55 +38,47 @@ export default async function ComplaintsPage({
 }) {
   const { user, hostel } = await requireActiveHostel();
   const params = await searchParams;
-  const filters = parseFilters(params);
-  const supabase = await createClient();
-
-  const [result, categories, workers, rooms, { count: anyCount, error: countError }] =
-    await Promise.all([
-      getComplaints(supabase, hostel.id, filters),
-      getCategories(supabase, hostel.id),
-      getWorkers(supabase, hostel.id),
-      fetchAllPages((first, last) =>
-        supabase
-          .from("room_inventory")
-          .select("id, room_number")
-          .eq("hostel_id", hostel.id)
-          .eq("status", "active")
-          .order("floor")
-          .order("room_sort")
-          .order("id")
-          .range(first, last),
-      ),
-      supabase
-        .from("complaints")
-        .select("id", { count: "exact", head: true })
-        .eq("hostel_id", hostel.id),
-    ]);
-  if (countError) throw countError;
-
-  const pageHref = (page: number) => {
+  const roomId = id(single(params.room));
+  const overdue = single(params.overdue) === "1";
+  const needsWorker = single(params.worker) === "none";
+  const show = single(params.show);
+  const view = roomId
+    ? "all"
+    : show === "finished" && !overdue && !needsWorker
+      ? "finished"
+      : "progress";
+  const page = pageNumber(params.page);
+  const href = (target: number) => {
     const next = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-      const text = single(value);
-      if (text && key !== "page") next.set(key, text);
+    for (const key of ["show", "room", "overdue", "worker"]) {
+      const text = single(params[key]);
+      if (text) next.set(key, text);
     }
-    if (page > 1) next.set("page", String(page));
+    if (target > 1) next.set("page", String(target));
     return next.size ? `/complaints?${next}` : "/complaints";
   };
-  if (!result) redirect(pageHref(1));
 
-  const { rows, total } = result;
-  const lastPage = Math.max(1, Math.ceil(total / COMPLAINT_PAGE_SIZE));
-  const isOwner = user.role === "owner";
+  const supabase = await createClient();
+  const [counts, list] = await Promise.all([
+    getComplaintCounts(supabase, hostel.id),
+    getComplaints(supabase, hostel.id, { status: view, roomId, needsWorker, overdue, page }),
+  ]);
+  if (!list) redirect(href(1));
+  const narrowed = roomId
+    ? "Every complaint for this room"
+    : overdue
+      ? "Only late complaints"
+      : needsWorker
+        ? "Only complaints with nobody on them"
+        : null;
 
   return (
     <>
       <PageHeader
         title="Complaints"
-        description={`Repairs and maintenance at ${hostel.name}.`}
         actions={
           <>
-            {isOwner && (
+            {user.role === "owner" && (
               <Link
                 href="/complaints/maintenance"
                 className={buttonClass({ variant: "secondary" })}
@@ -120,80 +93,50 @@ export default async function ComplaintsPage({
         }
       />
 
-      {(anyCount ?? 0) === 0 ? (
-        <EmptyState
-          title="No complaints yet"
-          description="Log every repair here, from a fused bulb to a leaking tank. Each complaint goes to the right worker and is tracked until it is fixed."
-          action={
-            <Link href="/complaints/new" className={buttonClass()}>
-              Raise the first complaint
-            </Link>
-          }
+      <div className="space-y-4">
+        <FilterTabs
+          label="Complaints to show"
+          items={[
+            {
+              href: "/complaints",
+              label: `In progress (${counts.open})`,
+              active: view === "progress" && !narrowed,
+            },
+            {
+              href: "/complaints?show=finished",
+              label: `Finished (${counts.finished})`,
+              active: view === "finished",
+            },
+          ]}
         />
-      ) : (
-        <>
-          <PhoneCollapse title="Filters" defaultOpen={Object.keys(params).length > 0}>
-            <ComplaintFilters
-              categories={categories.map((c) => ({ value: c.id, label: c.name }))}
-              rooms={rooms.map((room) => ({
-                value: room.id ?? "",
-                label: `Room ${room.room_number}`,
-              }))}
-              workers={[
-                { value: "none", label: "Nobody yet" },
-                ...workers.map((w) => ({ value: w.id, label: w.name })),
-              ]}
-            />
-          </PhoneCollapse>
-          <p className="mb-3 text-sm text-slate-600" role="status">
-            {total === 0
-              ? "No complaints match."
-              : `${total} ${total === 1 ? "complaint" : "complaints"} found`}
+        {narrowed && (
+          <p className="text-sm text-slate-600">
+            {narrowed}.{" "}
+            <Link
+              href="/complaints"
+              className="inline-flex min-h-11 items-center font-medium text-brand-700 underline md:min-h-0"
+            >
+              Show all
+            </Link>
           </p>
-
-          {rows.length === 0 ? (
-            <EmptyState
-              title="No complaints match"
-              description="Try other filters, or show every status."
-              action={
-                <Link href="/complaints" className={buttonClass({ variant: "secondary" })}>
-                  Clear filters
-                </Link>
-              }
-            />
-          ) : (
-            <>
-              <ComplaintTable rows={rows} caption="Complaints" />
-              {lastPage > 1 && (
-                <nav
-                  aria-label="Pagination"
-                  className="mt-4 flex items-center justify-end gap-2 text-sm text-slate-600"
-                >
-                  {filters.page > 1 && (
-                    <Link
-                      href={pageHref(filters.page - 1)}
-                      className={buttonClass({ variant: "secondary", size: "sm" })}
-                    >
-                      Previous
-                    </Link>
-                  )}
-                  <span>
-                    Page {filters.page} of {lastPage}
-                  </span>
-                  {filters.page < lastPage && (
-                    <Link
-                      href={pageHref(filters.page + 1)}
-                      className={buttonClass({ variant: "secondary", size: "sm" })}
-                    >
-                      Next
-                    </Link>
-                  )}
-                </nav>
-              )}
-            </>
-          )}
-        </>
-      )}
+        )}
+        {list.rows.length === 0 ? (
+          <EmptyState
+            title={
+              view === "finished"
+                ? "Nothing finished yet"
+                : narrowed
+                  ? "No complaints here"
+                  : "No complaints in progress"
+            }
+          />
+        ) : (
+          <>
+            <ComplaintCards rows={list.rows} />
+            <Pager page={page} pageSize={COMPLAINT_PAGE_SIZE} total={list.total} href={href} />
+          </>
+        )}
+      </div>
     </>
   );
 }

@@ -20,7 +20,7 @@ import {
   complaintCommentSchema,
   complaintCostsSchema,
   complaintSchema,
-  complaintStatusSchema,
+  complaintFinishedSchema,
   complaintTargetSchema,
   complaintUpdateSchema,
   formFailure,
@@ -36,7 +36,7 @@ import {
 } from "@/lib/validation";
 import { COMPLAINT_PRIORITIES, type ComplaintPriority } from "@/types";
 
-import { COMPLAINT_STATUS_LABELS, PRIORITY_LABELS } from "./options";
+import { NOT_FINISHED_NOTE, PRIORITY_LABELS } from "./options";
 
 const NO_HOSTEL = "Finish setting up your hostel first.";
 const NOT_FOUND = "This complaint could not be found. Refresh the page.";
@@ -155,33 +155,47 @@ export async function raiseComplaint(_previous: FormState, formData: FormData): 
   redirect(`/complaints/${data}?raised=1`);
 }
 
-export async function changeComplaintStatus(
+/** The one button on a complaint: finished, or not after all. */
+export async function setComplaintFinished(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const values = formValues(formData, ["note"]);
   try {
     await requireRole(["owner", "staff"]);
   } catch (error) {
-    return authorizationFailure(error, values);
+    return authorizationFailure(error);
   }
-  const parsed = validateFormData(complaintStatusSchema, formData);
-  if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
+  const parsed = validateFormData(complaintFinishedSchema, formData);
+  if (!parsed.ok) return formFailure(NOT_FOUND);
+  const { id } = parsed.data;
+  const finished = parsed.data.finished === "yes";
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_complaint_status", {
-    p_complaint_id: parsed.data.id,
-    p_status: parsed.data.status,
-    p_note: parsed.data.note ?? undefined,
-  });
-  if (error) return failure("changeComplaintStatus", error, values);
-  const { id, status } = parsed.data;
-  if (status === "resolved") after(() => notifyComplaintResolved(id));
+  const { data, error: readError } = await supabase
+    .from("complaints")
+    .select("status")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError) return failure("setComplaintFinished", readError);
+  if (!data) return formFailure(NOT_FOUND);
 
-  revalidateComplaints(parsed.data.id);
-  return formSuccess(
-    `Complaint marked ${COMPLAINT_STATUS_LABELS[parsed.data.status].toLowerCase()}.`,
-  );
+  const move = (status: "in_progress" | "resolved" | "reopened", note?: string) =>
+    supabase.rpc("set_complaint_status", {
+      p_complaint_id: id,
+      p_status: status,
+      p_note: note,
+    });
+  // Work on hold has to start again before it can be finished.
+  if (finished && data.status === "on_hold") {
+    const { error } = await move("in_progress");
+    if (error) return failure("setComplaintFinished", error);
+  }
+  const { error } = finished ? await move("resolved") : await move("reopened", NOT_FINISHED_NOTE);
+  if (error) return failure("setComplaintFinished", error);
+  if (finished) after(() => notifyComplaintResolved(id));
+
+  revalidateComplaints(id);
+  return formSuccess(finished ? "Marked finished." : "Back in progress.");
 }
 
 export async function assignComplaint(

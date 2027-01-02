@@ -94,24 +94,16 @@ function toRow(row: ListRow): ComplaintRow {
 }
 
 export interface ComplaintFilters {
-  /** "active" (not resolved or closed), "new" (open or reopened), "all", or one status. */
-  status: ComplaintStatus | "active" | "new" | "all";
-  categoryId: string | null;
-  priority: ComplaintPriority | null;
+  /** "finished" is resolved or closed; "progress" is the rest. */
+  status: "progress" | "finished" | "all";
   roomId: string | null;
-  workerId: string | null;
   /** Only complaints nobody has been given yet. */
   needsWorker: boolean;
-  /** Only complaints raised at least this many days ago. */
-  olderThanDays: number | null;
   overdue: boolean;
   page: number;
 }
 
-/** Nobody has started on these: just raised, or not fixed after all. */
-const NEW_STATUSES = ["open", "reopened"];
-
-/** One page of complaints, most urgent first; null when past the last page. */
+/** One page of complaints, newest first; null when past the last page. */
 export async function getComplaints(
   supabase: Supabase,
   hostelId: string,
@@ -121,19 +113,11 @@ export async function getComplaints(
     .from("complaint_list")
     .select(LIST_COLUMNS, { count: "exact" })
     .eq("hostel_id", hostelId);
-  if (filters.status === "active") query = query.not("status", "in", "(resolved,closed)");
-  else if (filters.status === "new") query = query.in("status", NEW_STATUSES);
-  else if (filters.status !== "all") query = query.eq("status", filters.status);
-  if (filters.categoryId) query = query.eq("category_id", filters.categoryId);
-  if (filters.priority) query = query.eq("priority", filters.priority);
+  if (filters.status === "progress") query = query.not("status", "in", "(resolved,closed)");
+  if (filters.status === "finished") query = query.in("status", ["resolved", "closed"]);
   if (filters.roomId) query = query.eq("room_id", filters.roomId);
   if (filters.needsWorker) query = query.eq("needs_worker", true).is("worker_id", null);
-  if (filters.workerId) query = query.eq("worker_id", filters.workerId);
   if (filters.overdue) query = query.eq("target_state", "overdue");
-  if (filters.olderThanDays) {
-    const before = new Date(Date.now() - filters.olderThanDays * 86_400_000).toISOString();
-    query = query.lte("created_at", before);
-  }
 
   const from = (filters.page - 1) * COMPLAINT_PAGE_SIZE;
   const { data, count, error } = await query
@@ -163,34 +147,9 @@ export async function getOpenComplaints(
   return (data ?? []).map(toRow);
 }
 
-/** The newest complaints nobody has started on, and how many there are. */
-export async function getNewComplaints(supabase: Supabase, hostelId: string, limit: number) {
-  const { data, count, error } = await supabase
-    .from("complaint_list")
-    .select(LIST_COLUMNS, { count: "exact" })
-    .eq("hostel_id", hostelId)
-    .in("status", NEW_STATUSES)
-    .order("created_at", { ascending: false })
-    .order("id")
-    .limit(limit);
-  if (error) throw error;
-  return { rows: data.map(toRow), total: count ?? 0 };
-}
-
-/** Complaints past their target. */
-export async function countOverdueComplaints(supabase: Supabase, hostelId: string) {
-  const { count, error } = await supabase
-    .from("complaint_list")
-    .select("id", { count: "exact", head: true })
-    .eq("hostel_id", hostelId)
-    .eq("target_state", "overdue");
-  if (error) throw error;
-  return count ?? 0;
-}
-
 /** Counts for the dashboard's work queue. */
 export async function getComplaintCounts(supabase: Supabase, hostelId: string) {
-  const [open, overdue, unassigned] = await Promise.all([
+  const [open, overdue, unassigned, finished] = await Promise.all([
     supabase
       .from("complaint_list")
       .select("id", { count: "exact", head: true })
@@ -208,9 +167,19 @@ export async function getComplaintCounts(supabase: Supabase, hostelId: string) {
       .eq("needs_worker", true)
       .is("worker_id", null)
       .not("status", "in", "(resolved,closed)"),
+    supabase
+      .from("complaint_list")
+      .select("id", { count: "exact", head: true })
+      .eq("hostel_id", hostelId)
+      .in("status", ["resolved", "closed"]),
   ]);
-  for (const result of [open, overdue, unassigned]) if (result.error) throw result.error;
-  return { open: open.count ?? 0, overdue: overdue.count ?? 0, needsWorker: unassigned.count ?? 0 };
+  for (const result of [open, overdue, unassigned, finished]) if (result.error) throw result.error;
+  return {
+    open: open.count ?? 0,
+    overdue: overdue.count ?? 0,
+    needsWorker: unassigned.count ?? 0,
+    finished: finished.count ?? 0,
+  };
 }
 
 export interface ComplaintEvent {

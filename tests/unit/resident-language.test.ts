@@ -34,6 +34,7 @@ function textsInCode(): Set<string> {
   const texts = new Set<string>();
   for (const code of [
     ...sources("src/app/home"),
+    ...sources("src/app/resident"),
     ...sources("src/features"),
     ...sources("src/components"),
   ]) {
@@ -55,6 +56,7 @@ function messagesFromActions(): Set<string> {
     "src/features/conversations/home-actions.ts",
     "src/features/upi/resident-actions.ts",
     "src/features/leaving/home-actions.ts",
+    "src/features/resident-accounts/home-actions.ts",
   ]) {
     const code = readFileSync(file, "utf8").replace(/^import[\s\S]*?;$/gm, "");
     for (const [, literal] of code.matchAll(/"([A-Z][^"\n]* [^"\n]*)"/g)) messages.add(literal);

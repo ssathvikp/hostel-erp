@@ -103,5 +103,6 @@ test("staff mark the day and the owner downloads the month", async ({ page, brow
   await inMain(page).getByRole("button", { name: "Record expense" }).click();
   await page.getByLabel(/^What was it for/).selectOption("salary");
   await page.getByLabel(/^Who was paid/).selectOption({ label: "Raju Cook" });
-  await expect(page.getByText(/1 half day · \d+ days? not marked/)).toBeVisible();
+  // On the 1st there are no earlier days left unmarked.
+  await expect(page.getByText(/1 half day( · \d+ days? not marked)?/)).toBeVisible();
 });

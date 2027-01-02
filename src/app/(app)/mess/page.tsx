@@ -45,7 +45,7 @@ export default async function MessPage({
       />
 
       <section aria-labelledby="counts-heading" className="space-y-4">
-        <h2 id="counts-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="counts-heading" className="text-lg font-semibold text-slate-900">
           Head count
         </h2>
         <DayPicker path="/mess" day={day} max={tomorrow} />
@@ -78,7 +78,7 @@ export default async function MessPage({
                   <Link
                     href={`/mess?day=${day}&meal=${count.meal}`}
                     className={cn(
-                      "inline-block rounded text-sm font-medium text-brand-700 hover:underline",
+                      "inline-flex min-h-11 items-center rounded text-sm font-medium md:min-h-0 text-brand-700 hover:underline",
                       focusRing,
                     )}
                   >

@@ -12,6 +12,8 @@ interface TableProps extends HTMLAttributes<HTMLTableElement> {
    * (globals.css). Off for tables of two or three columns, which fit as they are.
    */
   stack?: boolean;
+  /** Up to four short values on one line of the phone card, for long lists such as rooms. */
+  dense?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface TableProps extends HTMLAttributes<HTMLTableElement> {
  * Roles are written out because browsers drop a table's meaning for screen
  * readers once its display changes.
  */
-export function Table({ caption, className, stack = true, children, ...props }: TableProps) {
+export function Table({ caption, className, stack = true, dense, children, ...props }: TableProps) {
   return (
     // relative: absolutely positioned content (sr-only labels) stays inside the
     // scroll area instead of widening the page.
@@ -30,7 +32,12 @@ export function Table({ caption, className, stack = true, children, ...props }: 
       role={caption ? "region" : undefined}
       aria-label={caption}
       tabIndex={0}
-      className={cn(stack && "table-cards", "relative overflow-x-auto panel", focusRing)}
+      className={cn(
+        stack && "table-cards",
+        dense && "table-dense",
+        "relative overflow-x-auto panel",
+        focusRing,
+      )}
     >
       <table
         role="table"
@@ -48,9 +55,14 @@ export function THead({ className, ...props }: HTMLAttributes<HTMLTableSectionEl
   return <thead role="rowgroup" className={cn("bg-slate-50", className)} {...props} />;
 }
 
+/** Colour and wrapping are set here, not on each cell, so a cell or row can change them. */
 export function TBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody role="rowgroup" className={cn("divide-y divide-slate-100", className)} {...props} />
+    <tbody
+      role="rowgroup"
+      className={cn("divide-y divide-slate-100 whitespace-nowrap text-slate-800", className)}
+      {...props}
+    />
   );
 }
 
@@ -89,7 +101,7 @@ export function Td({ className, label, phone, ...props }: TdProps) {
       role="cell"
       data-label={label}
       data-phone={phone}
-      className={cn("px-4 py-3 whitespace-nowrap text-slate-800", className)}
+      className={cn("px-4 py-3", className)}
       {...props}
     />
   );

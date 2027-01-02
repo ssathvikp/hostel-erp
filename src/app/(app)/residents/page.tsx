@@ -15,13 +15,15 @@ import {
   Tr,
   PhoneLink,
 } from "@/components/ui";
+import { RESIDENT_FEE_STATUS_LABELS, RESIDENT_FEE_STATUS_TONES } from "@/features/fees/options";
+import { getResidentFeeStatuses } from "@/features/fees/queries";
 import { ResidentFilters } from "@/features/residents/components/ResidentFilters";
-import { RESIDENT_STATUS_LABELS, RESIDENT_STATUS_TONES } from "@/features/residents/options";
+import { NOT_STAYING_LABELS } from "@/features/residents/options";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { fetchAllPages, isPastLastPage } from "@/lib/pagination";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/validation";
-import { RESIDENT_STATUSES, type ResidentStatus } from "@/types";
+import type { ResidentStatus } from "@/types";
 
 export const metadata: Metadata = { title: "Residents" };
 
@@ -47,15 +49,10 @@ function searchText(raw: string | undefined): string {
 }
 
 function parseFilters(params: SearchParams) {
-  const status = single(params.status);
   const room = single(params.room);
   const page = Number(single(params.page));
   return {
     q: searchText(single(params.q)),
-    status:
-      status === "all" || (RESIDENT_STATUSES as readonly string[]).includes(status ?? "")
-        ? (status as ResidentStatus | "all")
-        : ("current" as const),
     room: room && uuid("Room").safeParse(room).success ? room : null,
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
@@ -80,8 +77,8 @@ export default async function ResidentsPage({
       count: "exact",
     })
     .eq("hostel_id", hostel.id);
-  if (filters.status === "current") query = query.in("status", ["active", "notice"]);
-  else if (filters.status !== "all") query = query.eq("status", filters.status);
+  // The list is who stays here now. A search also finds people who have left.
+  if (!filters.q) query = query.in("status", ["active", "notice"]);
   if (filters.room) query = query.eq("room_id", filters.room);
   if (filters.q) {
     const digits = filters.q.replace(/\D/g, "");
@@ -129,6 +126,11 @@ export default async function ResidentsPage({
   if (error) throw error;
 
   const rows = residents ?? [];
+  const feeStatuses = await getResidentFeeStatuses(
+    supabase,
+    hostel.id,
+    rows.map((resident) => resident.id!),
+  );
   const total = count ?? 0;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const roomOptions = rooms.map((room) => ({
@@ -151,7 +153,7 @@ export default async function ResidentsPage({
       {(anyCount ?? 0) === 0 ? (
         <EmptyState
           title="No residents yet"
-          description="Register residents as they join. Each one gets a profile with their contact details, ID proof and stay history."
+          description="Register residents as they join. Each one gets a profile with their contact details, fees and stay history."
           action={
             <Link href="/residents/new" className={buttonClass()}>
               Register the first resident
@@ -170,7 +172,7 @@ export default async function ResidentsPage({
           {rows.length === 0 ? (
             <EmptyState
               title="No residents match"
-              description="Try another name, phone number or room, or show all statuses."
+              description="Try another name, phone number or room."
               action={
                 <Link href="/residents" className={buttonClass({ variant: "secondary" })}>
                   Clear search
@@ -185,42 +187,52 @@ export default async function ResidentsPage({
                     <Th>Name</Th>
                     <Th>Phone</Th>
                     <Th>Room and bed</Th>
-                    <Th>Status</Th>
+                    <Th>Fees</Th>
                     <Th>Joined</Th>
                   </tr>
                 </THead>
                 <TBody>
-                  {rows.map((resident) => (
-                    <Tr key={resident.id}>
-                      <Td phone="title">
-                        <Link
-                          href={`/residents/${resident.id}`}
-                          className="font-medium text-brand-700 hover:underline"
+                  {rows.map((resident) => {
+                    const fees = feeStatuses.get(resident.id!) ?? "none";
+                    return (
+                      <Tr key={resident.id}>
+                        <Td phone="title">
+                          <Link
+                            href={`/residents/${resident.id}`}
+                            className="font-medium text-brand-700 hover:underline"
+                          >
+                            {resident.full_name}
+                          </Link>
+                          {NOT_STAYING_LABELS[resident.status as ResidentStatus] && (
+                            <>
+                              {" "}
+                              <Badge>{NOT_STAYING_LABELS[resident.status as ResidentStatus]}</Badge>
+                            </>
+                          )}
+                        </Td>
+                        <Td label="Phone">
+                          <PhoneLink phone={resident.phone} />
+                        </Td>
+                        <Td
+                          label="Room and bed"
+                          className={resident.bed_label ? undefined : "text-slate-500"}
                         >
-                          {resident.full_name}
-                        </Link>
-                      </Td>
-                      <Td label="Phone">
-                        <PhoneLink phone={resident.phone} />
-                      </Td>
-                      <Td
-                        label="Room and bed"
-                        className={resident.bed_label ? undefined : "text-slate-500"}
-                      >
-                        {resident.bed_label ?? "Not allocated"}
-                      </Td>
-                      <Td phone="badge">
-                        <Badge tone={RESIDENT_STATUS_TONES[resident.status as ResidentStatus]}>
-                          {RESIDENT_STATUS_LABELS[resident.status as ResidentStatus]}
-                        </Badge>
-                      </Td>
-                      <Td label="Joined" phone="hide" className="text-slate-600">
-                        {resident.joining_date
-                          ? joined.format(new Date(resident.joining_date))
-                          : "—"}
-                      </Td>
-                    </Tr>
-                  ))}
+                          {resident.bed_label ?? "Not allocated"}
+                        </Td>
+                        <Td phone="badge">
+                          <span className="sr-only">Fees: </span>
+                          <Badge tone={RESIDENT_FEE_STATUS_TONES[fees]}>
+                            {RESIDENT_FEE_STATUS_LABELS[fees]}
+                          </Badge>
+                        </Td>
+                        <Td label="Joined" phone="hide" className="text-slate-600">
+                          {resident.joining_date
+                            ? joined.format(new Date(resident.joining_date))
+                            : "—"}
+                        </Td>
+                      </Tr>
+                    );
+                  })}
                 </TBody>
               </Table>
 

@@ -61,11 +61,19 @@ export function SignupForm() {
         label={
           <>
             I agree to the{" "}
-            <Link href="/legal/terms" target="_blank" className="text-brand-700 underline">
+            <Link
+              href="/legal/terms"
+              target="_blank"
+              className="text-brand-700 underline max-md:inline-block max-md:py-1.5"
+            >
               terms of service
             </Link>{" "}
             and{" "}
-            <Link href="/legal/privacy" target="_blank" className="text-brand-700 underline">
+            <Link
+              href="/legal/privacy"
+              target="_blank"
+              className="text-brand-700 underline max-md:inline-block max-md:py-1.5"
+            >
               privacy policy
             </Link>
           </>

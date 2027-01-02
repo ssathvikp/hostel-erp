@@ -24,7 +24,7 @@ export const ATTENDANCE_LETTERS: Record<AttendanceStatus, string> = {
 export const ATTENDANCE_TONES: Record<AttendanceStatus, BadgeTone> = {
   present: "success",
   half_day: "warning",
-  absent: "danger",
+  absent: "warning",
   leave: "info",
   week_off: "neutral",
 };

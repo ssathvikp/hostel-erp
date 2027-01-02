@@ -32,7 +32,7 @@ export function HostelSwitcher({
   activeId: string | null;
   draftName: string | null;
   canAddHostel: boolean;
-  /** On the green sidebar rather than a white sheet. */
+  /** On the dark sidebar rather than a white sheet. */
   painted?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -40,8 +40,10 @@ export function HostelSwitcher({
   const active = hostels.find((hostel) => hostel.id === activeId);
 
   return (
-    <div className="space-y-1 px-3">
-      <p className={cn("px-3 text-xs", painted ? "text-brand-300" : "text-slate-500")}>Hostel</p>
+    <div className={cn("space-y-1", painted && "px-3")}>
+      <p className={cn("text-[0.8125rem]", painted ? "px-3 text-brand-300" : "text-slate-500")}>
+        Hostel
+      </p>
 
       {hostels.length > 1 ? (
         <form ref={formRef} action={switchHostel}>
@@ -54,7 +56,7 @@ export function HostelSwitcher({
             defaultValue={activeId ?? undefined}
             onChange={() => formRef.current?.requestSubmit()}
             className={cn(
-              "block w-full truncate rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900",
+              "select-arrow block min-h-11 w-full truncate rounded-md border border-slate-300 bg-white py-1.5 pr-9 pl-3 text-sm font-medium text-slate-900 max-lg:text-base lg:min-h-9",
               focusRing,
             )}
           >
@@ -73,8 +75,8 @@ export function HostelSwitcher({
       ) : (
         <p
           className={cn(
-            "truncate px-3 text-sm font-medium",
-            painted ? "text-white" : "text-slate-900",
+            "truncate text-sm font-medium",
+            painted ? "px-3 text-white" : "text-slate-900",
           )}
         >
           {active?.name ?? "No hostel yet"}
@@ -85,9 +87,9 @@ export function HostelSwitcher({
         <Link
           href="/onboarding"
           className={cn(
-            "block rounded-md px-3 py-1 text-sm font-medium hover:underline",
-            painted ? "text-brand-100" : "text-brand-700",
-            focusRing,
+            "flex min-h-11 items-center rounded-md py-1 text-sm font-medium hover:underline lg:min-h-0",
+            painted ? "px-3 text-brand-100" : "text-brand-700",
+            painted ? "focus-visible:outline-2 focus-visible:outline-white" : focusRing,
           )}
         >
           {draftName

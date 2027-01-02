@@ -92,20 +92,20 @@ test("a resident is allocated a bed, transferred, then vacated", async ({ page }
   await transfer.getByRole("button", { name: "Confirm transfer" }).click();
   await expect(transfer).toBeHidden();
   await expect(inMain(page).getByText(/^Room 201, bed 201-A since/)).toBeVisible();
-  const log = inMain(page).getByRole("table", { name: "Allocation activity log" });
-  await expect(log.getByText("Moved in (transfer)")).toBeVisible();
-  await expect(log.getByText("Moved out (transfer)")).toBeVisible();
+  const history = inMain(page).getByRole("table", { name: "Allocation history" });
+  await expect(history.getByRole("row", { name: /101-A.*Transferred/ })).toBeVisible();
+  await expect(history.getByRole("row", { name: /201-A.*Present/ })).toBeVisible();
 
-  // Vacate and mark the resident vacated in one step.
+  // Vacate, which also says they have left.
   await inMain(page).getByRole("button", { name: "Vacate bed 201-A" }).click();
   const vacate = page.getByRole("dialog", { name: "Vacate bed 201-A" });
   await vacate.getByLabel(/^Reason/).selectOption("moved_out");
   await vacate.getByRole("button", { name: "Vacate bed" }).click();
   await expect(vacate).toBeHidden();
   await expect(inMain(page).getByText("Not allocated to a bed.")).toBeVisible();
-  await expect(inMain(page).getByText("Vacated", { exact: true }).first()).toBeVisible();
-  await expect(log.getByText("Vacated", { exact: true })).toBeVisible();
-  await expect(inMain(page).getByText(/Vacated residents cannot be given a bed/)).toBeVisible();
+  await expect(inMain(page).getByText("Left", { exact: true })).toBeVisible();
+  await expect(history.getByRole("row", { name: /201-A.*Present/ })).toHaveCount(0);
+  await expect(inMain(page).getByText("Bring them back before giving them a bed.")).toBeVisible();
 });
 
 test("a taken bed is refused with the holder's name", async ({ page }) => {

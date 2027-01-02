@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackLink } from "@/components/ui";
 import { PrintButton } from "@/features/fees/components/PrintButton";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { siteUrl } from "@/lib/payments/config";
@@ -40,16 +40,11 @@ export default async function RoomQrPage({ params }: { params: Promise<{ id: str
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div className="flex items-center justify-between print:hidden">
-        <Link
-          href={`/rooms/${room.id}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← Back to room {room.room_number}
-        </Link>
+        <BackLink href={`/rooms/${room.id}`}>Room {room.room_number}</BackLink>
         <PrintButton label="Print" />
       </div>
       <article className="space-y-4 rounded-lg border-2 border-slate-900 bg-white p-8 text-center print:mt-8">
-        <p className="text-sm font-medium tracking-wide text-slate-500 uppercase">{hostel.name}</p>
+        <p className="text-base font-semibold text-slate-700">{hostel.name}</p>
         <h1 className="text-2xl font-bold text-slate-900">Something not working?</h1>
         <p className="text-slate-700">Scan to report it. Room {room.room_number}.</p>
         <div

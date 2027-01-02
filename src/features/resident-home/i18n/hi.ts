@@ -122,7 +122,7 @@ export const hi: Record<string, string> = {
   Waiting: "बाकी है",
   Received: "मिल गया",
   "Not received": "नहीं मिला",
-  "Paid {date}, reference ending {end}": "{date} को दिया, रेफ़रेंस के आखिरी अंक {end}",
+  "Paid {date}": "{date} को दिया",
   "Receipt {number}": "रसीद {number}",
   "We saved your payment details, but the screenshot did not upload. Keep it to show the hostel.":
     "आपके भुगतान की जानकारी सेव है, पर स्क्रीनशॉट अपलोड नहीं हुआ। हॉस्टल को दिखाने के लिए उसे रखें।",
@@ -130,11 +130,9 @@ export const hi: Record<string, string> = {
     "भेज दिया। हॉस्टल अपने बैंक में देखकर पुष्टि करेगा। रसीद नंबर के लिए यहीं वापस आएँ।",
   "Amount you paid (₹)": "आपने कितने पैसे दिए (₹)",
   "Paid on": "किस दिन दिए",
-  "UPI reference": "UPI रेफ़रेंस नंबर",
-  "12 digits. Open the payment in your UPI app: it may be called UTR or UPI transaction ID.":
-    "12 अंक। UPI ऐप में भुगतान खोलें: इसे UTR या UPI transaction ID लिखा हो सकता है।",
-  "Screenshot (optional)": "स्क्रीनशॉट (ज़रूरी नहीं)",
-  "It helps the hostel find your payment.": "इससे हॉस्टल को आपका भुगतान ढूँढने में मदद मिलती है।",
+  "Screenshot of the payment": "भुगतान का स्क्रीनशॉट",
+  "Take it in your UPI app after you pay. It must show the amount and the date.":
+    "पैसे देने के बाद अपने UPI ऐप में स्क्रीनशॉट लें। उसमें रकम और तारीख दिखनी चाहिए।",
   "I have paid": "मैंने पैसे दे दिए हैं",
   "Hostel office": "हॉस्टल ऑफ़िस",
   "Only the owner": "सिर्फ़ मालिक",
@@ -194,10 +192,7 @@ export const hi: Record<string, string> = {
     "हमारी तरफ़ से कुछ गड़बड़ हुई। थोड़ी देर में फिर कोशिश करें।",
   "The hostel is not taking UPI here now. Ask the hostel office how to pay.":
     "हॉस्टल अभी यहाँ UPI नहीं ले रहा है। कैसे देना है, हॉस्टल ऑफ़िस से पूछें।",
-  "Enter the UPI reference": "UPI रेफ़रेंस नंबर डालें",
-  "The UPI reference is 12 digits.": "UPI रेफ़रेंस नंबर 12 अंकों का होता है।",
-  "The UPI reference is 12 digits. Your UPI app may call it UTR.":
-    "UPI रेफ़रेंस नंबर 12 अंकों का होता है। UPI ऐप में इसे UTR लिखा हो सकता है।",
+  "Add the screenshot of your payment": "अपने भुगतान का स्क्रीनशॉट डालें",
   "This payment is already recorded. You do not need to send it again.":
     "यह भुगतान पहले से दर्ज है। दोबारा भेजने की ज़रूरत नहीं।",
   "Choose the day you paid, within the last 30 days.":
@@ -270,4 +265,76 @@ export const hi: Record<string, string> = {
   "The hostel confirmed the day you leave": "हॉस्टल ने आपके जाने के दिन की पुष्टि कर दी है",
   "You leave on {date}": "आप {date} को जा रहे हैं",
   "Confirmed for {date}": "{date} के लिए पुष्टि हो गई",
+  "Password changed. Other phones were signed out.":
+    "पासवर्ड बदल गया। बाकी फ़ोन से साइन आउट कर दिया गया है।",
+  "Your username": "आपका यूज़रनेम",
+  "Use it with your password to open this page from any phone.":
+    "इससे और अपने पासवर्ड से आप किसी भी फ़ोन पर यह पेज खोल सकते हैं।",
+  "You have not chosen a password yet.": "आपने अभी पासवर्ड नहीं चुना है।",
+  "Change your password": "अपना पासवर्ड बदलें",
+  "Choose a password": "पासवर्ड चुनें",
+  "Forgot it? Ask the hostel office for a new set-up link.":
+    "भूल गए? हॉस्टल ऑफ़िस से नया सेट-अप लिंक माँगें।",
+  "Username and password": "यूज़रनेम और पासवर्ड",
+  "Password last changed {date}": "पासवर्ड पिछली बार {date} को बदला गया",
+  "Resident sign-in": "रेज़िडेंट साइन-इन",
+  "Sign in": "साइन इन करें",
+  "Forgot your password?": "पासवर्ड भूल गए?",
+  "Ask the hostel office for a new set-up link. There is no reset by email or SMS. If you have your private link, open it and choose a new password there.":
+    "हॉस्टल ऑफ़िस से नया सेट-अप लिंक माँगें। ईमेल या SMS से पासवर्ड नहीं बदलता। अगर आपके पास अपना निजी लिंक है, तो उसे खोलकर वहाँ नया पासवर्ड चुनें।",
+  "Do you run or work at a hostel?": "क्या आप हॉस्टल चलाते हैं या वहाँ काम करते हैं?",
+  "Owner and staff sign-in": "मालिक और स्टाफ़ साइन-इन",
+  "This link no longer works": "यह लिंक अब काम नहीं करता",
+  "A set-up link works once, for 7 days, and a newer one replaces it. Ask the hostel office for a new one.":
+    "सेट-अप लिंक एक ही बार, 7 दिन तक काम करता है, और नया लिंक बनने पर पुराना बंद हो जाता है। हॉस्टल ऑफ़िस से नया लिंक माँगें।",
+  "Choose your password": "अपना पासवर्ड चुनें",
+  "Hello {name}. This is your sign-in for {hostel}.":
+    "नमस्ते {name}। यह {hostel} के लिए आपका साइन-इन है।",
+  "Nobody at the hostel can see your password. Do not tell it to anyone.":
+    "हॉस्टल में कोई भी आपका पासवर्ड नहीं देख सकता। इसे किसी को न बताएँ।",
+  "Show password": "पासवर्ड दिखाएँ",
+  Username: "यूज़रनेम",
+  "Like arjun-nair-103-a. The hostel office can tell you yours.":
+    "जैसे arjun-nair-103-a. आपका यूज़रनेम हॉस्टल ऑफ़िस बता सकता है।",
+  Password: "पासवर्ड",
+  "At least 8 characters. Not your name, your username or only numbers.":
+    "कम से कम 8 अक्षर। अपना नाम, यूज़रनेम या सिर्फ़ अंक न रखें।",
+  "Write it down. You need it to sign in.":
+    "इसे लिखकर रख लें। साइन इन करने के लिए इसकी ज़रूरत होगी।",
+  "Save password and open my page": "पासवर्ड सेव करें और मेरा पेज खोलें",
+  "Present password": "अभी का पासवर्ड",
+  "New password": "नया पासवर्ड",
+  "Save password": "पासवर्ड सेव करें",
+  "Sign out": "साइन आउट करें",
+  "Too many wrong tries. Wait 15 minutes, then try again.":
+    "कई बार गलत कोशिश हुई। 15 मिनट रुककर फिर कोशिश करें।",
+  "Use at least 8 characters.": "कम से कम 8 अक्षर रखें।",
+  "That password is too long.": "यह पासवर्ड बहुत लंबा है।",
+  "That is too easy to guess. Do not use only numbers, your name, your username or your phone number.":
+    "इसका अंदाज़ा लगाना बहुत आसान है। सिर्फ़ अंक, अपना नाम, यूज़रनेम या फ़ोन नंबर न रखें।",
+  "This page has stopped working. Sign in again, or ask the hostel office.":
+    "यह पेज अब काम नहीं कर रहा। फिर से साइन इन करें, या हॉस्टल ऑफ़िस से पूछें।",
+  "Your sign-in is turned off. Ask the hostel office.":
+    "आपका साइन-इन बंद है। हॉस्टल ऑफ़िस से पूछें।",
+  "Enter your username": "अपना यूज़रनेम लिखें",
+  "Enter your password": "अपना पासवर्ड लिखें",
+  "That username and password do not match. Check both, or ask the hostel office for a new set-up link.":
+    "यूज़रनेम और पासवर्ड मेल नहीं खाते। दोनों जाँच लें, या हॉस्टल ऑफ़िस से नया सेट-अप लिंक माँगें।",
+  "That is not your present password.": "यह आपका अभी का पासवर्ड नहीं है।",
+  "Password saved. Sign in with it from any phone.":
+    "पासवर्ड सेव हो गया। इससे किसी भी फ़ोन पर साइन इन करें।",
+  "Withdraw my consent": "मेरी सहमति वापस लें",
+  "Withdraw your consent?": "अपनी सहमति वापस लें?",
+  "It is recorded with the date that you no longer agree.":
+    "तारीख के साथ दर्ज होगा कि अब आप सहमत नहीं हैं।",
+  "Your stay does not change. Your room, rent and payment records continue as before.":
+    "आपके रहने में कुछ नहीं बदलता। आपके कमरे, किराए और भुगतान का रिकॉर्ड पहले की तरह चलता रहेगा।",
+  "Nothing is erased. To have your details erased, ask the hostel office.":
+    "कुछ भी मिटाया नहीं जाता। अपनी जानकारी मिटवाने के लिए हॉस्टल ऑफ़िस से कहें।",
+  "You can agree again here at any time.": "आप यहाँ कभी भी फिर से सहमति दे सकते हैं।",
+  "Yes, withdraw": "हाँ, वापस लें",
+  "Keep my consent": "मेरी सहमति रहने दें",
+  "You agreed on {date} to the privacy notice of {version}.":
+    "आपने {date} को {version} की गोपनीयता सूचना पर सहमति दी थी।",
+  "You withdrew your consent on {date}.": "आपने {date} को अपनी सहमति वापस ले ली।",
 };

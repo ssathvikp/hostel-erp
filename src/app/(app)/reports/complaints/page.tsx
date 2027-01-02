@@ -50,29 +50,20 @@ export default async function ComplaintReportsPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/reports"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← Collection reports
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title="Complaint reports"
-            description="What breaks, where, how fast it is fixed and what it costs."
-            actions={
-              <Link
-                href={`/reports/export?${exportQuery}`}
-                className={buttonClass({ variant: "secondary" })}
-                prefetch={false}
-              >
-                Download complaints (CSV)
-              </Link>
-            }
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/reports", label: "Collection reports" }}
+        title="Complaint reports"
+        description="What breaks, where, how fast it is fixed and what it costs."
+        actions={
+          <Link
+            href={`/reports/export?${exportQuery}`}
+            className={buttonClass({ variant: "secondary" })}
+            prefetch={false}
+          >
+            Download complaints (CSV)
+          </Link>
+        }
+      />
 
       <RangeFilter key={`${range.from}:${range.to}`} range={range} today={today} />
       {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
@@ -83,7 +74,11 @@ export default async function ComplaintReportsPage({
           value={String(report.total)}
           note={`${report.open} still open`}
         />
-        <Tile label="Past their target" value={String(report.overdue)} />
+        <Tile
+          label="Past their target"
+          value={String(report.overdue)}
+          tone={report.overdue > 0 ? "late" : undefined}
+        />
         <Tile label="Average response" value={duration(report.avgResponseHours)} />
         <Tile label="Average time to fix" value={duration(report.avgResolutionHours)} />
       </div>
@@ -93,7 +88,7 @@ export default async function ComplaintReportsPage({
       ) : (
         <>
           <section aria-labelledby="category-heading" className="space-y-3">
-            <h2 id="category-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="category-heading" className="text-lg font-semibold text-slate-900">
               By category
             </h2>
             <Table caption="Complaints by category">
@@ -129,7 +124,7 @@ export default async function ComplaintReportsPage({
           </section>
 
           <section aria-labelledby="repeat-heading" className="space-y-3">
-            <h2 id="repeat-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="repeat-heading" className="text-lg font-semibold text-slate-900">
               Same problem again
             </h2>
             {report.repeatRooms.length === 0 ? (
@@ -153,7 +148,7 @@ export default async function ComplaintReportsPage({
                       <Tr key={`${row.room_id}-${row.category}`}>
                         <Td>
                           <Link
-                            href={`/complaints?room=${row.room_id}&status=all`}
+                            href={`/complaints?room=${row.room_id}`}
                             className="font-medium text-brand-700 hover:underline"
                           >
                             Room {row.room_number}
@@ -171,7 +166,7 @@ export default async function ComplaintReportsPage({
 
           <div className="grid gap-6 lg:grid-cols-2">
             <section aria-labelledby="rooms-heading" className="space-y-3">
-              <h2 id="rooms-heading" className="text-base font-semibold text-slate-900">
+              <h2 id="rooms-heading" className="text-lg font-semibold text-slate-900">
                 Rooms with the most complaints
               </h2>
               <Table stack={false} caption="Complaints by room">
@@ -192,7 +187,7 @@ export default async function ComplaintReportsPage({
               </Table>
             </section>
             <section aria-labelledby="floors-heading" className="space-y-3">
-              <h2 id="floors-heading" className="text-base font-semibold text-slate-900">
+              <h2 id="floors-heading" className="text-lg font-semibold text-slate-900">
                 By floor
               </h2>
               <Table stack={false} caption="Complaints by floor">
@@ -215,7 +210,7 @@ export default async function ComplaintReportsPage({
           </div>
 
           <section aria-labelledby="workers-heading" className="space-y-3">
-            <h2 id="workers-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="workers-heading" className="text-lg font-semibold text-slate-900">
               Workers
             </h2>
             {report.workers.length === 0 ? (
@@ -260,7 +255,7 @@ export default async function ComplaintReportsPage({
           </section>
 
           <section aria-labelledby="spend-heading" className="space-y-3">
-            <h2 id="spend-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="spend-heading" className="text-lg font-semibold text-slate-900">
               Maintenance spend
             </h2>
             <div className="figures grid grid-cols-2 md:grid-cols-3">
@@ -272,7 +267,7 @@ export default async function ComplaintReportsPage({
               <Tile label="Paid to workers" value={formatPaise(report.spend.paidToWorkers)} />
             </div>
             {report.spend.byCategory.length > 0 && (
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid items-start gap-4 lg:grid-cols-2">
                 <Table stack={false} caption="Spend by category">
                   <THead>
                     <tr>
@@ -310,13 +305,17 @@ export default async function ComplaintReportsPage({
           </section>
 
           <section aria-labelledby="scheduled-heading" className="space-y-3">
-            <h2 id="scheduled-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="scheduled-heading" className="text-lg font-semibold text-slate-900">
               Preventive maintenance
             </h2>
             <div className="figures grid grid-cols-2 md:grid-cols-3">
               <Tile label="Scheduled jobs" value={String(report.scheduled.total)} />
               <Tile label="Done" value={String(report.scheduled.done)} />
-              <Tile label="Overdue" value={String(report.scheduled.overdue)} />
+              <Tile
+                label="Overdue"
+                value={String(report.scheduled.overdue)}
+                tone={report.scheduled.overdue > 0 ? "late" : undefined}
+              />
             </div>
           </section>
         </>

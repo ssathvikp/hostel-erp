@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackLink } from "@/components/ui";
 import { InvoiceDocument, ReceiptDocument } from "@/features/fees/components/InvoiceDocument";
 import { PrintButton } from "@/features/fees/components/PrintButton";
 import { getInvoice, getLetterhead } from "@/features/fees/queries";
@@ -40,15 +40,10 @@ export default async function PrintPage({
   return (
     <div className="mx-auto max-w-[210mm]">
       <div className="mb-4 flex items-center justify-between print:hidden">
-        <Link
-          href={`/fees/${invoice.id}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← Back to invoice
-        </Link>
+        <BackLink href={`/fees/${invoice.id}`}>Invoice</BackLink>
         <PrintButton label={payment ? "Print receipt" : "Print invoice"} />
       </div>
-      <div className="panel p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <div className="panel p-4 sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none">
         {payment ? (
           <ReceiptDocument hostel={letterhead} invoice={invoice} payment={payment} />
         ) : (

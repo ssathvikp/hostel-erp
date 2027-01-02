@@ -37,7 +37,7 @@ export function LoginForm({ next }: { next?: string }) {
       <div className="flex justify-end">
         <Link
           href="/forgot-password"
-          className="text-sm font-medium text-brand-700 hover:underline"
+          className="tap text-sm font-medium text-brand-700 hover:underline"
         >
           Forgot password?
         </Link>

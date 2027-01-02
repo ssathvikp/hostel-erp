@@ -34,14 +34,14 @@ export function RangeFilter({ range, today }: { range: DashboardRange; today: st
               aria-pressed={selected === preset}
               onClick={preset === "custom" ? () => setCustom(true) : undefined}
               className={cn(
-                "border border-slate-300 min-h-11 px-3 py-2 text-sm font-medium md:min-h-0",
+                "min-h-11 border px-3 py-2 text-sm font-medium md:min-h-10",
                 focusRing,
                 i === 0 && "rounded-l-md",
                 i === RANGE_PRESETS.length - 1 && "rounded-r-md",
                 i > 0 && "-ml-px",
                 selected === preset
-                  ? "relative z-10 border-brand-600 bg-brand-50 text-brand-700"
-                  : "bg-white text-slate-700 hover:bg-slate-50",
+                  ? "relative z-10 border-brand-600 bg-brand-50 text-slate-900"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
               )}
             >
               {RANGE_LABELS[preset]}

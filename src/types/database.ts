@@ -3741,29 +3741,50 @@ export type Database = {
       };
       resident_message_recipients: {
         Row: {
+          amount: number | null;
+          due_date: string | null;
+          had_page: boolean | null;
           hostel_id: string;
+          in_app_at: string | null;
+          left_out: string | null;
           message_id: string;
           opened_at: string | null;
           opened_by_name: string | null;
+          push_state: string | null;
           resident_id: string;
           skipped_at: string | null;
+          sms_key: string | null;
         };
         ComputedFields: never;
         Insert: {
+          amount?: number | null;
+          due_date?: string | null;
+          had_page?: boolean | null;
           hostel_id: string;
+          in_app_at?: string | null;
+          left_out?: string | null;
           message_id: string;
           opened_at?: string | null;
           opened_by_name?: string | null;
+          push_state?: string | null;
           resident_id: string;
           skipped_at?: string | null;
+          sms_key?: string | null;
         };
         Update: {
+          amount?: number | null;
+          due_date?: string | null;
+          had_page?: boolean | null;
           hostel_id?: string;
+          in_app_at?: string | null;
+          left_out?: string | null;
           message_id?: string;
           opened_at?: string | null;
           opened_by_name?: string | null;
+          push_state?: string | null;
           resident_id?: string;
           skipped_at?: string | null;
+          sms_key?: string | null;
         };
         Relationships: [
           {
@@ -3805,6 +3826,9 @@ export type Database = {
           created_by_name: string | null;
           hostel_id: string;
           id: string;
+          kind: string;
+          request_id: string | null;
+          sent_at: string | null;
           title: string;
         };
         ComputedFields: never;
@@ -3816,6 +3840,9 @@ export type Database = {
           created_by_name?: string | null;
           hostel_id: string;
           id?: string;
+          kind?: string;
+          request_id?: string | null;
+          sent_at?: string | null;
           title: string;
         };
         Update: {
@@ -3826,6 +3853,9 @@ export type Database = {
           created_by_name?: string | null;
           hostel_id?: string;
           id?: string;
+          kind?: string;
+          request_id?: string | null;
+          sent_at?: string | null;
           title?: string;
         };
         Relationships: [
@@ -3913,6 +3943,7 @@ export type Database = {
           created_at: string;
           hostel_id: string;
           id: string;
+          mass: boolean;
           photo_path: string | null;
           sender: string;
           sender_name: string | null;
@@ -3924,6 +3955,7 @@ export type Database = {
           created_at?: string;
           hostel_id: string;
           id?: string;
+          mass?: boolean;
           photo_path?: string | null;
           sender: string;
           sender_name?: string | null;
@@ -3934,6 +3966,7 @@ export type Database = {
           created_at?: string;
           hostel_id?: string;
           id?: string;
+          mass?: boolean;
           photo_path?: string | null;
           sender?: string;
           sender_name?: string | null;
@@ -3964,6 +3997,7 @@ export type Database = {
           hostel_unread: boolean;
           id: string;
           last_message_at: string;
+          mass_only: boolean;
           resident_id: string;
           resident_sees_from: string;
           resident_unread: boolean;
@@ -3977,6 +4011,7 @@ export type Database = {
           hostel_unread?: boolean;
           id?: string;
           last_message_at?: string;
+          mass_only?: boolean;
           resident_id: string;
           resident_sees_from?: string;
           resident_unread?: boolean;
@@ -3989,6 +4024,7 @@ export type Database = {
           hostel_unread?: boolean;
           id?: string;
           last_message_at?: string;
+          mass_only?: boolean;
           resident_id?: string;
           resident_sees_from?: string;
           resident_unread?: boolean;
@@ -4784,7 +4820,7 @@ export type Database = {
           payment_id: string | null;
           proof_path: string | null;
           proof_sha256: string | null;
-          reference: string;
+          reference: string | null;
           reject_reason: string | null;
           resident_id: string;
           status: string;
@@ -4803,7 +4839,7 @@ export type Database = {
           payment_id?: string | null;
           proof_path?: string | null;
           proof_sha256?: string | null;
-          reference: string;
+          reference?: string | null;
           reject_reason?: string | null;
           resident_id: string;
           status?: string;
@@ -4821,7 +4857,7 @@ export type Database = {
           payment_id?: string | null;
           proof_path?: string | null;
           proof_sha256?: string | null;
-          reference?: string;
+          reference?: string | null;
           reject_reason?: string | null;
           resident_id?: string;
           status?: string;
@@ -5785,11 +5821,12 @@ export type Database = {
       };
       confirm_leaving: { Args: { p_notice_id: string }; Returns: string };
       confirm_upi_claim: {
-        Args: { p_amount: number; p_claim_id: string; p_paid_on: string; p_reference: string };
+        Args: { p_amount: number; p_claim_id: string; p_paid_on: string; p_reference?: string };
         Returns: Json;
       };
       create_due_maintenance: { Args: { p_hostel_id: string }; Returns: number };
       create_job_link: { Args: { p_complaint_id: string }; Returns: string };
+      create_resident_account: { Args: { p_name: string; p_resident_id: string }; Returns: string };
       create_resident_message: {
         Args: {
           p_audience: string;
@@ -5902,6 +5939,42 @@ export type Database = {
         Returns: number;
       };
       mark_thread_read: { Args: { p_thread_id: string }; Returns: undefined };
+      mass_message_people: {
+        Args: { p_hostel_id: string };
+        Returns: {
+          fee_amount: number;
+          fee_due: string;
+          fee_group: string;
+          fee_late: boolean;
+          floor: number;
+          full_name: string;
+          has_page: boolean;
+          has_phone: boolean;
+          owed: number;
+          reminded_at: string;
+          resident_id: string;
+          room_id: string;
+          room_number: string;
+          waiting: number;
+        }[];
+      };
+      mass_message_push_done: {
+        Args: { p_message_id: string; p_reached: string[] };
+        Returns: undefined;
+      };
+      mass_message_push_start: {
+        Args: { p_message_id: string };
+        Returns: {
+          auth: string;
+          endpoint: string;
+          hostel_name: string;
+          id: string;
+          language: string;
+          p256dh: string;
+          resident_id: string;
+          token: string;
+        }[];
+      };
       meal_counts: {
         Args: { p_day: string; p_hostel_id: string };
         Returns: {
@@ -6107,18 +6180,22 @@ export type Database = {
       reject_upi_claim: { Args: { p_claim_id: string; p_reason: string }; Returns: undefined };
       request_account_closure: { Args: { p_reason?: string }; Returns: string };
       reset_resident_pin: { Args: { p_resident_id: string }; Returns: undefined };
+      resident_account: { Args: { p_resident_id: string }; Returns: Json };
+      resident_account_setup_link: { Args: { p_resident_id: string }; Returns: string };
       resident_add_attachment: {
         Args: { p_complaint_id: string; p_path: string; p_session: string };
         Returns: string;
       };
+      resident_finish_setup: { Args: { p_password: string; p_setup: string }; Returns: string };
       resident_form: { Args: { p_session: string }; Returns: Json };
       resident_home: { Args: { p_token: string }; Returns: Json };
+      resident_home_account: { Args: { p_session: string; p_token: string }; Returns: Json };
       resident_home_attach: {
         Args: { p_complaint_id: string; p_path: string; p_token: string };
         Returns: string;
       };
       resident_home_claim: {
-        Args: { p_amount: number; p_paid_on: string; p_reference: string; p_token: string };
+        Args: { p_amount: number; p_paid_on: string; p_reference?: string; p_token: string };
         Returns: Json;
       };
       resident_home_claim_proof: {
@@ -6142,6 +6219,10 @@ export type Database = {
       resident_home_message_photo: {
         Args: { p_message_id: string; p_path: string; p_token: string };
         Returns: undefined;
+      };
+      resident_home_password: {
+        Args: { p_current: string; p_password: string; p_session: string; p_token: string };
+        Returns: Json;
       };
       resident_home_push_is_on: { Args: { p_endpoint: string; p_token: string }; Returns: boolean };
       resident_home_push_off: { Args: { p_endpoint: string; p_token: string }; Returns: undefined };
@@ -6176,6 +6257,7 @@ export type Database = {
         Args: { p_audience: string; p_session: string; p_token: string };
         Returns: Json;
       };
+      resident_home_withdraw_consent: { Args: { p_token: string }; Returns: undefined };
       resident_link: { Args: { p_regenerate?: boolean; p_resident_id: string }; Returns: string };
       resident_message_list: {
         Args: { p_hostel_id: string };
@@ -6184,24 +6266,40 @@ export type Database = {
           created_at: string;
           created_by_name: string;
           id: string;
+          kind: string;
+          on_page: number;
           opened: number;
           people: number;
+          sent_at: string;
           title: string;
         }[];
       };
       resident_message_sheet: {
         Args: { p_message_id: string };
         Returns: {
+          amount: number;
+          fee_amount: number;
+          fee_due: string;
+          fee_group: string;
           full_name: string;
+          had_page: boolean;
           here: boolean;
+          in_app_at: string;
+          left_out: string;
           link_token: string;
           opened_at: string;
           opened_by_name: string;
           owed: number;
           phone: string;
+          push_state: string;
           resident_id: string;
           room_number: string;
           skipped_at: string;
+          sms_attempts: number;
+          sms_cancelled_at: string;
+          sms_expires_at: string;
+          sms_sent_at: string;
+          waiting: number;
         }[];
       };
       resident_pin_is_set: { Args: { p_resident_id: string }; Returns: boolean };
@@ -6221,6 +6319,12 @@ export type Database = {
         Returns: undefined;
       };
       resident_room: { Args: { p_token: string }; Returns: Json };
+      resident_setup: { Args: { p_setup: string }; Returns: Json };
+      resident_sign_in: {
+        Args: { p_address_hash: string; p_password: string; p_username: string };
+        Returns: Json;
+      };
+      resident_sign_out: { Args: { p_session: string }; Returns: undefined };
       resident_status: { Args: { p_token: string }; Returns: Json };
       resident_verify_code: {
         Args: { p_code: string; p_phone: string; p_token: string };
@@ -6231,6 +6335,22 @@ export type Database = {
       room_report_token: { Args: { p_regenerate?: boolean; p_room_id: string }; Returns: string };
       route_complaint: { Args: { p_complaint_id: string }; Returns: string };
       save_meal_menu: { Args: { p_hostel_id: string; p_items: Json }; Returns: undefined };
+      send_mass_message: {
+        Args: {
+          p_again?: string[];
+          p_audience: string;
+          p_body: string;
+          p_hostel_id: string;
+          p_kind: string;
+          p_repeat?: boolean;
+          p_request_id: string;
+          p_resident_ids: string[];
+          p_sms?: boolean;
+          p_title: string;
+          p_value?: string;
+        };
+        Returns: string;
+      };
       set_complaint_costs: {
         Args: {
           p_complaint_id: string;
@@ -6317,9 +6437,24 @@ export type Database = {
         };
         Returns: string;
       };
+      turn_resident_account: { Args: { p_on: boolean; p_resident_id: string }; Returns: undefined };
+      unbilled_resident_ids: {
+        Args: { p_hostel_id: string; p_period_month: string; p_resident_ids?: string[] };
+        Returns: {
+          resident_id: string;
+        }[];
+      };
+      unbilled_residents: {
+        Args: { p_hostel_id: string; p_period_month: string };
+        Returns: number;
+      };
       update_complaint: {
         Args: { p_complaint_id: string; p_priority: string; p_share_resident_phone: boolean };
         Returns: undefined;
+      };
+      update_resident_username: {
+        Args: { p_name: string; p_resident_id: string };
+        Returns: string;
       };
       vacate_allocation: {
         Args: {

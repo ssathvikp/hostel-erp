@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WebPushError } from "web-push";
 
 import { isPushEndpoint } from "@/features/push/hosts";
-import { notifyMembers, notifyResidents, sendRentReminders } from "@/features/push/send";
+import {
+  notifyMassMessage,
+  notifyMembers,
+  notifyResidents,
+  sendRentReminders,
+} from "@/features/push/send";
 
 const { sendNotification, rpc } = vi.hoisted(() => ({ sendNotification: vi.fn(), rpc: vi.fn() }));
 vi.mock("web-push", async (original) => ({
@@ -138,6 +143,28 @@ describe("sending", () => {
         .map(({ body }) => body)
         .toSorted(),
     ).toEqual(["Reminder about your rent", "Your rent is due in 3 days", "Your rent is due today"]);
+  });
+
+  it("keeps who was reached by a message to many, and who was not", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        target("a1", { resident_id: "asha" }),
+        target("a2", { resident_id: "asha" }),
+        target("b1", { resident_id: "bala" }),
+      ],
+      error: null,
+    });
+    // One of Asha's two phones is enough; Bala's only one is busy.
+    sendNotification
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new WebPushError("no", 503, {}, "", FCM))
+      .mockRejectedValueOnce(new WebPushError("no", 503, {}, "", FCM));
+    await notifyMassMessage("m1");
+    expect(sent()[0]).toMatchObject({ body: "New message" });
+    expect(rpc).toHaveBeenCalledWith("mass_message_push_done", {
+      p_message_id: "m1",
+      p_reached: ["asha"],
+    });
   });
 
   it("does nothing at all without keys", async () => {

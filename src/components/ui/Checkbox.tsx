@@ -29,12 +29,16 @@ export function Checkbox({ id, label, hint, error, className, ...props }: Checkb
         )}
         {...props}
       />
-      <div className="text-sm">
-        <label htmlFor={id} className="font-medium text-slate-800">
+      <div className="min-w-0 text-sm">
+        <label
+          htmlFor={id}
+          // Reaches past its text on phones, for a thumb.
+          className="font-medium text-slate-800 max-md:-my-3 max-md:block max-md:py-3"
+        >
           {label}
         </label>
         {hint && !error && (
-          <p id={ids.hint} className="text-xs text-slate-500">
+          <p id={ids.hint} className="relative text-xs text-slate-500">
             {hint}
           </p>
         )}

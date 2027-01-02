@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { Badge, buttonClass, EmptyState, focusRing, pageNumber, Pager } from "@/components/ui";
+import { Badge, EmptyState, FilterTabs, focusRing, pageNumber, Pager } from "@/components/ui";
 import { getInbox, INBOX_PAGE_SIZE } from "@/features/conversations/queries";
 import { timeAgo } from "@/features/dashboard/components/Panels";
 import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
@@ -42,21 +42,13 @@ export default async function InboxPage({
         title="Inbox"
         description={`Messages from residents of ${hostel.name}. Your reply appears on their page.`}
       />
-      <nav aria-label="Filter messages" className="flex gap-2">
-        {[
-          { label: "Waiting for a reply", on: !all, to: href(1, false) },
-          { label: "All", on: all, to: href(1, true) },
-        ].map((tab) => (
-          <Link
-            key={tab.label}
-            href={tab.to}
-            aria-current={tab.on ? "page" : undefined}
-            className={buttonClass({ variant: tab.on ? "primary" : "secondary", size: "sm" })}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <FilterTabs
+        label="Filter messages"
+        items={[
+          { label: "Waiting for a reply", active: !all, href: href(1, false) },
+          { label: "All", active: all, href: href(1, true) },
+        ]}
+      />
 
       {rows.length === 0 ? (
         <EmptyState
@@ -80,7 +72,7 @@ export default async function InboxPage({
                       <span
                         role="img"
                         aria-label="Unread"
-                        className="size-2.5 shrink-0 rounded-full bg-amber-400"
+                        className="size-2.5 shrink-0 rounded-full bg-brand-600"
                       />
                     )}
                     <span className="truncate font-semibold text-slate-900">

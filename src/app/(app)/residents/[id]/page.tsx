@@ -17,50 +17,37 @@ import {
   PhoneLink,
 } from "@/components/ui";
 import { AllocateDialog } from "@/features/allocations/components/AllocateDialog";
-import { AllocationHistory } from "@/features/allocations/components/AllocationHistory";
 import { StayActions } from "@/features/allocations/components/StayActions";
 import { VACATE_REASON_LABELS } from "@/features/allocations/options";
-import { getAllocationEvents, getVacantBeds } from "@/features/allocations/queries";
-import { ComplaintTable } from "@/features/complaints/components/ComplaintTable";
-import { getOpenComplaints } from "@/features/complaints/queries";
-import { ConsentPanel } from "@/features/consent/components/ConsentForms";
-import { getConsents } from "@/features/consent/queries";
+import { getVacantBeds } from "@/features/allocations/queries";
 import { EraseResidentDialog } from "@/features/data-protection/components/DataForms";
 import { getMentions } from "@/features/data-protection/queries";
-import { FeeExemptionToggle } from "@/features/fees/components/FeeHeadForms";
-import { LeavingPanel } from "@/features/leaving/components/OfficeLeaving";
-import { getLeaving } from "@/features/leaving/queries";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { BalanceSentence, ResidentFees } from "@/features/fees/components/ResidentFees";
-import { ResidentCharges } from "@/features/fees/components/ResidentCharges";
-import { ResidentMoneyPanel } from "@/features/fees/components/ResidentMoneyPanel";
 import {
-  getFeeHeads,
+  RESIDENT_FEE_STATUS_LABELS,
+  RESIDENT_FEE_STATUS_TONES,
+  residentFeeStatus,
+} from "@/features/fees/options";
+import {
   getResidentBalance,
-  getResidentCharges,
-  getResidentDiscounts,
-  getResidentExemptions,
   getResidentInvoices,
   getResidentMoney,
+  getUnbilledResidentIds,
 } from "@/features/fees/queries";
-import { IdProofUpload } from "@/features/residents/components/IdProofUpload";
+import { ResidentAccountPanel } from "@/features/resident-accounts/components/ResidentAccountPanel";
 import { ResidentLinkPanel } from "@/features/resident-home/components/HomeForms";
 import { getResidentLinkToken } from "@/features/resident-home/queries";
-import { ResidentStatusControl } from "@/features/residents/components/ResidentStatusControl";
-import {
-  GENDER_LABELS,
-  ID_PROOF_LABELS,
-  RESIDENT_STATUS_LABELS,
-  RESIDENT_STATUS_TONES,
-} from "@/features/residents/options";
+import { ResidentLeft } from "@/features/residents/components/ResidentLeft";
+import { GENDER_LABELS, NOT_STAYING_LABELS } from "@/features/residents/options";
 import { getWaitingAmounts } from "@/features/upi/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
-import { formatMonth } from "@/lib/money";
+import { formatMonth, formatPaise } from "@/lib/money";
 import { siteUrl } from "@/lib/payments/config";
 import { qrSvg } from "@/lib/qr";
 import { createClient } from "@/lib/supabase/server";
 import { todayIst, uuid } from "@/lib/validation";
-import type { Gender, IdProofType, ResidentStatus, VacateReason } from "@/types";
+import type { Gender, ResidentStatus, VacateReason } from "@/types";
 
 export const metadata: Metadata = { title: "Resident" };
 
@@ -89,7 +76,7 @@ function Card({ title, children, id }: { title: string; children: ReactNode; id:
 
 function Details({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,7rem)_1fr] gap-x-4 gap-y-3 text-sm sm:grid-cols-[minmax(0,10rem)_1fr] sm:gap-x-6">
+    <dl className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] sm:gap-x-6">
       {items.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-slate-500">{label}</dt>
@@ -118,19 +105,11 @@ export default async function ResidentPage({
     { data: resident, error },
     { data: allocations, error: allocationsError },
     vacantBeds,
-    events,
     balance,
     invoices,
-    heads,
-    exemptions,
-    charges,
-    discounts,
-    money,
-    complaints,
     linkToken,
-    consents,
     upiWaiting,
-    [leaving],
+    unbilled,
   ] = await Promise.all([
     supabase.from("residents").select("*").eq("id", id).eq("hostel_id", hostel.id).maybeSingle(),
     supabase
@@ -142,21 +121,12 @@ export default async function ResidentPage({
       .eq("hostel_id", hostel.id)
       .order("start_date", { ascending: false }),
     getVacantBeds(supabase, hostel.id),
-    getAllocationEvents(supabase, hostel.id, { residentId: id }),
     getResidentBalance(supabase, hostel.id, id),
     getResidentInvoices(supabase, hostel.id, id),
-    getFeeHeads(supabase, hostel.id),
-    getResidentExemptions(supabase, hostel.id, id),
-    getResidentCharges(supabase, hostel.id, id),
-    getResidentDiscounts(supabase, hostel.id, id),
-    getResidentMoney(supabase, hostel.id, id),
-    getOpenComplaints(supabase, hostel.id, { residentId: id }),
     getResidentLinkToken(supabase, hostel.id, id),
-    getConsents(supabase, hostel.id, id),
     getWaitingAmounts(supabase, hostel.id, [id]),
-    getLeaving(supabase, hostel.id, id),
+    getUnbilledResidentIds(supabase, hostel.id, [id]),
   ]);
-  const monthlyHeads = heads.filter((head) => head.billing === "monthly" && head.active);
   if (error) throw error;
   if (allocationsError) throw allocationsError;
   if (!resident) notFound();
@@ -179,6 +149,11 @@ export default async function ResidentPage({
   const mentions = canErase ? await getMentions(supabase, hostel.id, resident) : [];
   const bedOptions = vacantBeds.map((bed) => ({ value: bed.id, label: bed.label }));
   const allocatable = status === "active" || status === "notice";
+  const feeStatus = residentFeeStatus(invoices, unbilled.has(id));
+  // Money still held for someone who has moved out must not be forgotten.
+  const movedOut = !current && (history.length > 0 || !allocatable);
+  const money = movedOut ? await getResidentMoney(supabase, hostel.id, id) : null;
+  const held = money ? money.credit + money.deposit.held : 0;
   // Oldest first, so the payment dialog preselects the longest-owed month.
   const payable = invoices
     .filter((invoice) => invoice.balance - invoice.pendingCheques > 0)
@@ -192,35 +167,30 @@ export default async function ResidentPage({
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <Link
-          href="/residents"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All residents
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={resident.full_name}
-            description={
+        <PageHeader
+          back={{ href: "/residents", label: "All residents" }}
+          title={resident.full_name}
+          description={
+            NOT_STAYING_LABELS[status] && (
               <span className="inline-flex items-center gap-2">
-                <Badge tone={RESIDENT_STATUS_TONES[status]}>{RESIDENT_STATUS_LABELS[status]}</Badge>
+                <Badge>{NOT_STAYING_LABELS[status]}</Badge>
                 {resident.status_changed_at && (
                   <span>since {moment.format(new Date(resident.status_changed_at))}</span>
                 )}
               </span>
-            }
-            actions={
-              !isErased && (
-                <Link
-                  href={`/residents/${resident.id}/edit`}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  Edit details
-                </Link>
-              )
-            }
-          />
-        </div>
+            )
+          }
+          actions={
+            !isErased && (
+              <Link
+                href={`/residents/${resident.id}/edit`}
+                className={buttonClass({ variant: "secondary" })}
+              >
+                Edit details
+              </Link>
+            )
+          }
+        />
         {registered && <Alert tone="success">Resident registered.</Alert>}
         {updated && <Alert tone="success">Resident details saved.</Alert>}
         {erased && <Alert tone="success">The resident&apos;s personal data has been erased.</Alert>}
@@ -232,6 +202,41 @@ export default async function ResidentPage({
           </Alert>
         )}
       </div>
+
+      <section
+        aria-label="Fee status"
+        className="panel flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 sm:px-6"
+      >
+        <Badge tone={RESIDENT_FEE_STATUS_TONES[feeStatus]} className="px-2.5 py-1 text-sm!">
+          {RESIDENT_FEE_STATUS_LABELS[feeStatus]}
+        </Badge>
+        {balance.invoiced > 0 && (
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-base font-semibold tabular-nums">
+            <span className={balance.outstanding > 0 ? "text-red-700" : "text-slate-600"}>
+              {formatPaise(balance.outstanding)} pending
+            </span>
+            <span className={balance.paid > 0 ? "text-green-700" : "text-slate-600"}>
+              {formatPaise(balance.paid)} paid
+            </span>
+          </p>
+        )}
+      </section>
+
+      {held > 0 && (
+        <p className="text-sm text-slate-900">
+          The hostel still holds {formatPaise(held)} of their money.{" "}
+          {user.role === "owner" ? (
+            <Link
+              href={`/residents/${resident.id}/settlement`}
+              className="inline-flex min-h-11 items-center font-medium text-brand-700 underline md:min-h-0"
+            >
+              Settle it
+            </Link>
+          ) : (
+            "Ask the owner to settle it."
+          )}
+        </p>
+      )}
 
       {!isErased && (
         <Card title="Actions" id="actions-heading">
@@ -273,21 +278,17 @@ export default async function ResidentPage({
                   }}
                 />
               ) : (
-                <p className="text-sm text-slate-600">
-                  {RESIDENT_STATUS_LABELS[status]} residents cannot be given a bed. Make the
-                  resident active first.
-                </p>
+                <p className="text-sm text-slate-600">Bring them back before giving them a bed.</p>
+              )}
+              {(!current || !allocatable) && (
+                <div className="mt-3">
+                  <ResidentLeft
+                    resident={{ id: resident.id, name: resident.full_name }}
+                    left={!allocatable}
+                  />
+                </div>
               )}
             </div>
-            {current && allocatable && (
-              <div>
-                <h3 className="mb-2 text-sm font-medium text-slate-700">Leaving</h3>
-                <LeavingPanel
-                  resident={{ id: resident.id, name: resident.full_name }}
-                  notice={leaving}
-                />
-              </div>
-            )}
             <div>
               <h3 className="mb-2 text-sm font-medium text-slate-700">Fees</h3>
               {payable.length > 0 ? (
@@ -297,67 +298,34 @@ export default async function ResidentPage({
                   upiWaiting={upiWaiting.get(resident.id)}
                 />
               ) : (
-                <p className="text-sm text-slate-600">Nothing is due.</p>
+                <p className="text-sm text-slate-600">
+                  {balance.outstanding > 0
+                    ? "A cheque for the pending amount is waiting to clear."
+                    : "Nothing is pending."}
+                </p>
               )}
-            </div>
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-slate-700">Status</h3>
-              <ResidentStatusControl
-                resident={{ id: resident.id, name: resident.full_name, status }}
-              />
             </div>
           </div>
         </Card>
       )}
 
       {!isErased && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card title="Personal and contact" id="personal-heading">
-            <Details
-              items={[
-                ["Mobile", <PhoneLink key="phone" phone={resident.phone} />],
-                ["Alternate", <PhoneLink key="alt" phone={resident.alt_phone} />],
-                ["Email", resident.email],
-                ["Gender", GENDER_LABELS[resident.gender as Gender]],
-                ["Date of birth", formatDay(resident.dob)],
-                ["Permanent address", resident.permanent_address],
-                ["Guardian", resident.guardian_name],
-                ["Guardian mobile", <PhoneLink key="guardian" phone={resident.guardian_phone} />],
-                ["Joined", formatDay(resident.joining_date)],
-                ["Notes", resident.notes],
-              ]}
-            />
-          </Card>
-
-          <Card title="KYC" id="kyc-heading">
-            <Details
-              items={[
-                [
-                  "ID proof",
-                  `${ID_PROOF_LABELS[resident.id_proof_type as IdProofType]} ending ${resident.id_proof_last4}`,
-                ],
-                [
-                  "Copy on file",
-                  resident.id_proof_path ? (
-                    <a
-                      href={`/residents/${resident.id}/id-proof`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-brand-700 underline"
-                    >
-                      View ID proof
-                    </a>
-                  ) : (
-                    "No copy uploaded"
-                  ),
-                ],
-              ]}
-            />
-            <div className="mt-5 border-t border-slate-200 pt-5">
-              <IdProofUpload residentId={resident.id} hasFile={Boolean(resident.id_proof_path)} />
-            </div>
-          </Card>
-        </div>
+        <Card title="Personal and contact" id="personal-heading">
+          <Details
+            items={[
+              ["Mobile", <PhoneLink key="phone" phone={resident.phone} />],
+              ["Alternate", <PhoneLink key="alt" phone={resident.alt_phone} />],
+              ["Email", resident.email],
+              ["Gender", GENDER_LABELS[resident.gender as Gender]],
+              ["Date of birth", formatDay(resident.dob)],
+              ["Permanent address", resident.permanent_address],
+              ["Guardian", resident.guardian_name],
+              ["Guardian mobile", <PhoneLink key="guardian" phone={resident.guardian_phone} />],
+              ["Joined", formatDay(resident.joining_date)],
+              ["Notes", resident.notes],
+            ]}
+          />
+        </Card>
       )}
 
       <Card title="Room and bed" id="stay-heading">
@@ -402,16 +370,20 @@ export default async function ResidentPage({
             </TBody>
           </Table>
         )}
+      </Card>
 
-        <h3 className="mt-6 mb-3 text-sm font-semibold text-slate-900">Activity log</h3>
-        <AllocationHistory events={events} show="bed" caption="Allocation activity log" />
+      <Card title="Fees" id="fees-heading">
+        <ResidentFees balance={balance} invoices={invoices} />
       </Card>
 
       {!isErased && (
         <Card title="Resident's own page" id="home-heading">
           {homeUrl && (
             <p className="mb-4 text-sm">
-              <Link href={`/inbox/${resident.id}`} className="font-medium text-brand-700 underline">
+              <Link
+                href={`/inbox/${resident.id}`}
+                className="tap font-medium text-brand-700 underline"
+              >
                 Write to {resident.full_name}
               </Link>
             </p>
@@ -434,82 +406,15 @@ export default async function ResidentPage({
         </Card>
       )}
 
-      {!isErased && (
-        <Card title="Privacy consent" id="consent-heading">
-          <ConsentPanel
-            residentId={resident.id}
-            residentName={resident.full_name}
-            consents={consents}
-          />
-        </Card>
-      )}
-
-      <Card title="Credit and deposit" id="money-heading">
-        <ResidentMoneyPanel
+      {!isErased && current && allocatable && (
+        <ResidentAccountPanel
+          hostelId={hostel.id}
           residentId={resident.id}
-          money={money}
-          isOwner={user.role === "owner"}
-          canSettle={!current && history.length > 0}
+          residentName={resident.full_name}
+          phone={resident.phone!}
+          hostelName={hostel.name}
         />
-      </Card>
-
-      <Card title="Fees" id="fees-heading">
-        <ResidentFees balance={balance} invoices={invoices} />
-        {monthlyHeads.length > 0 && (
-          <div className="mt-6 border-t border-slate-200 pt-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">Monthly charges</h3>
-            <ul className="divide-y divide-slate-100 text-sm">
-              {monthlyHeads.map((head) => {
-                const exempt = exemptions.has(head.id);
-                return (
-                  <li key={head.id} className="flex items-center justify-between gap-3 py-2">
-                    <span>
-                      {head.name}{" "}
-                      <Badge tone={exempt ? "neutral" : "success"}>
-                        {exempt ? "Excused" : "Billed"}
-                      </Badge>
-                    </span>
-                    {user.role === "owner" && (
-                      <FeeExemptionToggle residentId={resident.id} head={head} exempt={exempt} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <ResidentCharges
-            resident={{ id: resident.id, name: resident.full_name }}
-            charges={charges}
-            discounts={discounts}
-            heads={heads}
-            isOwner={user.role === "owner"}
-          />
-        </div>
-      </Card>
-
-      <Card title="Open complaints" id="complaints-heading">
-        {complaints.length === 0 ? (
-          <p className="text-sm text-slate-600">
-            Nothing reported by {resident.full_name} is open.
-          </p>
-        ) : (
-          <ComplaintTable
-            rows={complaints}
-            caption={`Open complaints from ${resident.full_name}`}
-            compact
-          />
-        )}
-        {allocatable && (
-          <Link
-            href={`/complaints/new?resident=${resident.id}`}
-            className={buttonClass({ variant: "secondary", size: "sm", className: "mt-4" })}
-          >
-            Raise a complaint for {resident.full_name}
-          </Link>
-        )}
-      </Card>
+      )}
 
       {canErase && (
         <section

@@ -2,12 +2,12 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { NEXT_STATUSES } from "@/features/residents/options";
 import { detectIdProofType } from "@/lib/residents/file-type";
 import { idProofFingerprint } from "@/lib/residents/id-proof-fingerprint";
+import { importedIdProofSchema } from "@/lib/validation/schemas";
 import {
   residentSchema,
-  residentStatusSchema,
+  residentLeftSchema,
   residentUpdateSchema,
   todayIst,
   validate,
@@ -69,19 +69,28 @@ describe("residentSchema ID formats", () => {
     ["voter_id", "ABC1234567", true],
     ["driving_licence", "KA01 20190001234", true],
   ])("%s %s → valid: %s", (type, number, ok) => {
-    const result = validate(residentSchema, {
-      ...base,
-      id_proof_type: type,
-      id_proof_number: number,
+    const idProof = { id_proof_type: type, id_proof_number: number };
+    expect(validate(importedIdProofSchema, idProof).ok).toBe(ok);
+  });
+
+  it("needs no ID proof, but not half of one", () => {
+    expect(validate(importedIdProofSchema, {})).toEqual({
+      ok: true,
+      data: { id_proof_type: null, id_proof_number: null },
     });
-    expect(result.ok).toBe(ok);
+    expect(validate(importedIdProofSchema, { id_proof_type: "pan" }).ok).toBe(false);
+    expect(validate(importedIdProofSchema, { id_proof_number: "ABCDE1234F" }).ok).toBe(false);
+  });
+
+  it("registers without an ID proof", () => {
+    const result = validate(residentSchema, base);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.data).not.toHaveProperty("id_proof_type");
   });
 
   it("rejects a joining date before the date of birth", () => {
     const result = validate(residentSchema, {
       ...base,
-      id_proof_type: "pan",
-      id_proof_number: "ABCDE1234F",
       joining_date: "2000-01-01",
     });
     expect(result.ok ? {} : result.fieldErrors).toHaveProperty("joining_date");
@@ -110,14 +119,10 @@ describe("residentUpdateSchema", () => {
   });
 });
 
-describe("resident status", () => {
-  it("accepts only known statuses", () => {
+describe("a resident who has left", () => {
+  it("accepts only yes or no", () => {
     const resident_id = "0f8fad5b-d9cb-469f-a165-70867728950e";
-    expect(validate(residentStatusSchema, { resident_id, status: "notice" }).ok).toBe(true);
-    expect(validate(residentStatusSchema, { resident_id, status: "evicted" }).ok).toBe(false);
-  });
-
-  it("never offers vacating an active resident directly", () => {
-    expect(NEXT_STATUSES.active).not.toContain("vacated");
+    expect(validate(residentLeftSchema, { resident_id, left: "yes" }).ok).toBe(true);
+    expect(validate(residentLeftSchema, { resident_id, left: "blocked" }).ok).toBe(false);
   });
 });

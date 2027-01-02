@@ -28,9 +28,11 @@ export function ResidentPhone({ languages }: { languages: readonly PhoneText[] }
             aria-pressed={code === chosen}
             onClick={() => setChosen(code)}
             className={cn(
-              "min-h-11 rounded-md px-4 text-sm font-medium",
+              "min-h-11 rounded-md border px-4 text-sm font-medium",
               focusRing,
-              code === chosen ? "bg-brand-600 text-white" : "bg-white hover:bg-brand-50",
+              code === chosen
+                ? "border-brand-600 bg-brand-600 text-white"
+                : "border-slate-300 bg-white hover:bg-slate-50",
             )}
           >
             {label}
@@ -43,7 +45,7 @@ export function ResidentPhone({ languages }: { languages: readonly PhoneText[] }
         lang={text.code}
         className="max-w-sm overflow-hidden rounded-[1.75rem] border-[6px] border-slate-900 bg-slate-50"
       >
-        <div className="dado bg-brand-800 px-5 pt-6 pb-5 text-white">
+        <div className="border-b border-brand-900 bg-brand-800 px-5 pt-6 pb-5 text-white">
           <p className="text-2xl font-semibold">{text.hello}</p>
           <p className="mt-1 text-sm text-brand-50">{text.bed}</p>
         </div>

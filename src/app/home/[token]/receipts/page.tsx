@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { buttonClass } from "@/components/ui";
+import { BackLink, buttonClass } from "@/components/ui";
 import { DocumentHeader } from "@/features/fees/components/InvoiceDocument";
 import { PrintButton } from "@/features/fees/components/PrintButton";
 import { PAYMENT_MODE_LABELS } from "@/features/fees/options";
@@ -55,12 +55,9 @@ export default async function HomeReceiptsPage({
     <main lang={language} className="mx-auto min-h-dvh max-w-[210mm] space-y-4 px-4 py-6 print:p-0">
       <div className="space-y-4 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href={single ? base : `/home/${token}?view=rent`}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline"
-          >
-            ← {single ? t("All receipts") : t("Rent")}
-          </Link>
+          <BackLink href={single ? base : `/home/${token}?view=rent`}>
+            {single ? t("All receipts") : t("Rent")}
+          </BackLink>
           {year && <PrintButton label={t("Print or save as PDF")} />}
         </div>
         {!single && years.length > 1 && (
@@ -128,7 +125,7 @@ export default async function HomeReceiptsPage({
                 {year.payments.map((payment) => (
                   <li
                     key={payment.id}
-                    className="flex items-start justify-between gap-4 py-2.5 break-inside-avoid"
+                    className="relative flex items-start justify-between gap-4 py-2.5 break-inside-avoid"
                   >
                     <span className="min-w-0">
                       <span className="block font-medium">{paidFor(payment)}</span>
@@ -138,7 +135,7 @@ export default async function HomeReceiptsPage({
                       {payment.number && (
                         <Link
                           href={`${base}?payment=${payment.id}`}
-                          className="inline-block py-1 font-mono text-xs text-brand-700 underline print:text-slate-700 print:no-underline"
+                          className="inline-block py-1 after:absolute after:inset-0 font-mono text-xs text-brand-700 underline print:text-slate-700 print:no-underline"
                         >
                           {payment.number}
                         </Link>

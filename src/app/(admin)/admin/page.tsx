@@ -31,7 +31,7 @@ export default async function AdminOverviewPage() {
       <PageHeader title="Platform overview" description="Every hostel on Hostel ERP, in total." />
 
       <section aria-labelledby="revenue-heading" className="space-y-3">
-        <h2 id="revenue-heading" className="text-base font-semibold text-slate-900">
+        <h2 id="revenue-heading" className="text-lg font-semibold text-slate-900">
           Subscription revenue
         </h2>
         <div className="figures grid grid-cols-2 lg:grid-cols-4">
@@ -92,7 +92,7 @@ export default async function AdminOverviewPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="signups-heading" className="space-y-3">
-          <h2 id="signups-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="signups-heading" className="text-lg font-semibold text-slate-900">
             Sign-ups by week
           </h2>
           {metrics.signups_by_week.length === 0 ? (
@@ -118,7 +118,7 @@ export default async function AdminOverviewPage() {
         </section>
 
         <section aria-labelledby="money-heading" className="space-y-3">
-          <h2 id="money-heading" className="text-base font-semibold text-slate-900">
+          <h2 id="money-heading" className="text-lg font-semibold text-slate-900">
             Billing by hostels, all together
           </h2>
           <Table caption="Invoices and payments recorded across all hostels">

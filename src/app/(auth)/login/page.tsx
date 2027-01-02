@@ -30,8 +30,14 @@ export default async function LoginPage({
 
       <p className="mt-6 text-center text-sm text-slate-600">
         New to Hostel ERP?{" "}
-        <Link href="/signup" className="font-medium text-brand-700 hover:underline">
+        <Link href="/signup" className="tap font-medium text-brand-700 hover:underline">
           Create an account
+        </Link>
+      </p>
+      <p className="mt-6 text-center text-sm text-slate-600">
+        Staying in a hostel?{" "}
+        <Link href="/resident" className="tap font-medium text-brand-700 hover:underline">
+          Resident sign-in
         </Link>
       </p>
     </>

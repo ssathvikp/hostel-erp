@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { requireOwnPhone } from "@/features/resident-accounts/session";
 import { isResidentToken } from "@/features/resident-complaints/tokens";
 import { getLanguage } from "@/features/resident-home/i18n/server";
 import { logUnexpected } from "@/lib/request-context";
@@ -36,6 +37,7 @@ async function done(where: string, { error }: Outcome): Promise<boolean> {
 export async function turnOnNotifications(token: string | null, value: unknown): Promise<boolean> {
   const parsed = subscription.safeParse(value);
   if (!parsed.success || !owner.safeParse(token).success) return false;
+  if (token) await requireOwnPhone(token);
   const phone = {
     p_endpoint: parsed.data.endpoint,
     p_p256dh: parsed.data.keys.p256dh,
@@ -56,6 +58,7 @@ export async function turnOnNotifications(token: string | null, value: unknown):
 export async function turnOffNotifications(token: string | null, value: unknown): Promise<boolean> {
   const parsed = endpoint.safeParse(value);
   if (!parsed.success || !owner.safeParse(token).success) return false;
+  if (token) await requireOwnPhone(token);
   const phone = { p_endpoint: parsed.data };
   return done(
     "turnOffNotifications",
@@ -68,6 +71,7 @@ export async function turnOffNotifications(token: string | null, value: unknown)
 export async function notificationsAreOn(token: string | null, value: unknown): Promise<boolean> {
   const parsed = endpoint.safeParse(value);
   if (!parsed.success || !owner.safeParse(token).success) return false;
+  if (token) await requireOwnPhone(token);
   const phone = { p_endpoint: parsed.data };
   const result = token
     ? await createAdminClient().rpc("resident_home_push_is_on", { p_token: token, ...phone })

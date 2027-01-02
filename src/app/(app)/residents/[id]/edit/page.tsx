@@ -19,7 +19,7 @@ export default async function EditResidentPage({ params }: { params: Promise<{ i
   const { data: resident, error } = await supabase
     .from("residents")
     .select(
-      "id, full_name, gender, dob, id_proof_type, id_proof_last4, phone, alt_phone, email, guardian_name, guardian_phone, permanent_address, notes",
+      "id, full_name, gender, dob, phone, alt_phone, email, guardian_name, guardian_phone, permanent_address, notes",
     )
     .eq("id", id)
     .eq("hostel_id", hostel.id)
@@ -37,8 +37,6 @@ export default async function EditResidentPage({ params }: { params: Promise<{ i
             ...resident,
             gender: resident.gender,
             dob: resident.dob!,
-            id_proof_type: resident.id_proof_type!,
-            id_proof_last4: resident.id_proof_last4!,
             phone: resident.phone!,
             permanent_address: resident.permanent_address!,
           }}

@@ -3,22 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import {
-  Badge,
-  buttonClass,
-  Table,
-  TBody,
-  Td,
-  Th,
-  THead,
-  Tr,
-  PhoneLink,
-  Tile,
-} from "@/components/ui";
+import { buttonClass, Table, TBody, Td, Th, THead, Tr, PhoneLink, Tile } from "@/components/ui";
 import { ChequeActions } from "@/features/fees/components/ChequeDialogs";
 import { PaymentDialog } from "@/features/fees/components/PaymentDialog";
 import { VoidDialog } from "@/features/fees/components/VoidDialog";
-import { DUE_STATUS_LABELS, DUE_STATUS_TONES, PAYMENT_MODE_LABELS } from "@/features/fees/options";
+import { PaymentStatusBadge } from "@/features/fees/components/PaymentStatus";
+import { PAYMENT_MODE_LABELS } from "@/features/fees/options";
 import { getInvoice } from "@/features/fees/queries";
 import { PaymentLinkPanel } from "@/features/online-payments/components/OnlinePaymentForms";
 import { getGatewayAccount, getLivePaymentLink } from "@/features/online-payments/queries";
@@ -69,65 +59,50 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div>
-        <Link
-          href="/fees"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All fees
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={`${invoice.residentName}, ${month}`}
-            description={
-              <span className="inline-flex items-center gap-2">
-                <span className="font-mono">{invoice.number}</span>
-                {invoice.dueStatus ? (
-                  <Badge tone={DUE_STATUS_TONES[invoice.dueStatus]}>
-                    {DUE_STATUS_LABELS[invoice.dueStatus]}
-                  </Badge>
-                ) : (
-                  <Badge tone="neutral">Void</Badge>
-                )}
-              </span>
-            }
-            actions={
-              <>
-                <Link
-                  href={`/fees/${invoice.id}/print`}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  Print invoice
-                </Link>
-                {payable > 0 && (
-                  <PaymentDialog
-                    residentName={invoice.residentName}
-                    invoices={[{ id: invoice.id, label: month, balance: payable }]}
-                    upiWaiting={upiWaiting}
-                  />
-                )}
-              </>
-            }
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/fees", label: "All fees" }}
+        title={`${invoice.residentName}, ${month}`}
+        description={
+          <span className="inline-flex items-center gap-2">
+            <span className="font-mono">{invoice.number}</span>
+            <PaymentStatusBadge invoice={invoice} />
+          </span>
+        }
+        actions={
+          <>
+            <Link
+              href={`/fees/${invoice.id}/print`}
+              className={buttonClass({ variant: "secondary" })}
+            >
+              Print invoice
+            </Link>
+            {payable > 0 && (
+              <PaymentDialog
+                residentName={invoice.residentName}
+                invoices={[{ id: invoice.id, label: month, balance: payable }]}
+                upiWaiting={upiWaiting}
+              />
+            )}
+          </>
+        }
+      />
 
       <section className="figures grid grid-cols-2 md:grid-cols-4" aria-label="Amounts">
         <Tile label="Amount" value={formatPaise(invoice.amount)} />
         <Tile label="Paid" value={formatPaise(invoice.status === "void" ? 0 : invoice.paid)} />
-        <Tile label="Balance" value={formatPaise(invoice.balance)} />
+        <Tile label="Pending" value={formatPaise(invoice.balance)} />
         <Tile label="Due by" value={formatDay(invoice.dueDate)} />
       </section>
 
       {invoice.pendingCheques > 0 && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-md border border-slate-900 bg-white px-4 py-3 text-sm text-slate-900">
           {formatPaise(invoice.pendingCheques)} in cheques is waiting to clear. It counts towards
           the balance once marked cleared.
         </p>
       )}
 
       {upiWaiting > 0 && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-md border border-slate-900 bg-white px-4 py-3 text-sm text-slate-900">
           {invoice.residentName} says they paid {formatPaise(upiWaiting)} by UPI.{" "}
           <Link href="/fees/upi" className="font-medium underline">
             Check it and confirm
@@ -159,7 +134,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </h2>
         <Link
           href={`/residents/${invoice.residentId}`}
-          className="font-medium text-brand-700 hover:underline"
+          className="tap font-medium text-brand-700 hover:underline"
         >
           {invoice.residentName}
         </Link>{" "}
@@ -173,7 +148,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       </section>
 
       <section aria-labelledby="lines-heading">
-        <h2 id="lines-heading" className="mb-3 text-base font-semibold text-slate-900">
+        <h2 id="lines-heading" className="mb-3 text-lg font-semibold text-slate-900">
           What it is for
         </h2>
         <dl className="max-w-md divide-y divide-slate-100 panel text-sm">
@@ -187,7 +162,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       </section>
 
       <section aria-labelledby="payments-heading">
-        <h2 id="payments-heading" className="mb-3 text-base font-semibold text-slate-900">
+        <h2 id="payments-heading" className="mb-3 text-lg font-semibold text-slate-900">
           Payments
         </h2>
         {invoice.payments.length === 0 ? (

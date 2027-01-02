@@ -209,6 +209,19 @@ const NAMES = [
   ["Manish Tiwari", "male"],
   ["Priyanka Bose", "female"],
   ["Harsh Malhotra", "male"],
+  ["Lakshya Shetty", "male"],
+  ["Aishwarya Nambiar", "female"],
+  ["Devansh Kapoor", "male"],
+  ["Shruti Mishra", "female"],
+  ["Yash Gowda", "male"],
+  ["Keerthana Raj", "female"],
+  ["Omkar Patil", "male"],
+  ["Zoya Khan", "female"],
+  ["Gautham Bhat", "male"],
+  ["Nandini Chawla", "female"],
+  ["Faizan Ahmed", "male"],
+  ["Lavanya Murthy", "female"],
+  ["Tejas Jain", "male"],
 ] as const;
 
 /** Residents who have stayed but left, or registered but not yet given a bed. */
@@ -298,7 +311,7 @@ async function ensureBilling(hostelId: string, owner: SupabaseClient) {
   const invoices = check(
     await admin
       .from("invoice_balances")
-      .select("id, period_month, amount, paid")
+      .select("id, period_month, balance, paid, pending_cheques")
       .eq("hostel_id", hostelId)
       .eq("status", "issued")
       .order("period_month")
@@ -308,9 +321,10 @@ async function ensureBilling(hostelId: string, owner: SupabaseClient) {
 
   const modes = ["upi", "cash", "bank_transfer", "upi", "card"] as const;
   for (const [i, invoice] of invoices.entries()) {
-    if ((invoice.paid ?? 0) > 0) continue;
+    // Credit from before may have settled it already.
+    const amount = (invoice.balance ?? 0) - (invoice.pending_cheques ?? 0);
+    if ((invoice.paid ?? 0) > 0 || amount <= 0) continue;
     const month = invoice.period_month!;
-    const amount = invoice.amount!;
     // Two months ago: nearly everyone paid. Last month: a mix. This month:
     // the early payers only.
     const share =
@@ -764,6 +778,187 @@ async function ensureOperations(hostelId: string, owner: SupabaseClient) {
 // Rent by UPI, a message to residents, staff attendance
 // ---------------------------------------------------------------------------
 
+/** What three months leave behind: spending, notices, visitors, roll calls and more repairs. */
+async function ensureMonthsOfRunning(hostelId: string, owner: SupabaseClient) {
+  const notices = check(
+    await admin.from("hostel_notices").select("id").eq("hostel_id", hostelId).limit(1),
+    "reading notices",
+  );
+  if (notices.length > 0) return;
+
+  const staff = check(
+    await admin.from("staff_records").select("id, monthly_salary").eq("hostel_id", hostelId),
+    "reading staff records",
+  );
+  const spentBefore = check(
+    await admin
+      .from("expenses")
+      .select("id")
+      .eq("hostel_id", hostelId)
+      .lt("spent_on", monthStart(-1))
+      .limit(1),
+    "reading past expenses",
+  );
+  for (const [i, offset] of (spentBefore.length > 0 ? [] : [-3, -2, -1]).entries()) {
+    const on = (day: number) => ({
+      hostel_id: hostelId,
+      spent_on: addDays(monthStart(offset), day),
+    });
+    check(
+      await owner.from("expenses").insert([
+        {
+          ...on(1),
+          category: "groceries",
+          amount: 1420000 + i * 90000,
+          mode: "cash",
+          paid_to: "Local market",
+        },
+        {
+          ...on(14),
+          category: "groceries",
+          amount: 1180000 + i * 70000,
+          mode: "upi",
+          paid_to: "Local market",
+        },
+        { ...on(8), category: "electricity", amount: 910000 - i * 40000, mode: "bank_transfer" },
+        { ...on(9), category: "internet", amount: 249900, mode: "upi" },
+        { ...on(11), category: "gas", amount: 540000, mode: "cash", paid_to: "Gas agency" },
+        { ...on(17), category: "cleaning", amount: 185000 + i * 15000, mode: "cash" },
+        { ...on(22), category: "water", amount: 320000, mode: "cash", paid_to: "Water tanker" },
+      ]),
+      "recording past expenses",
+    );
+    check(
+      await owner.from("expenses").insert(
+        staff.map(({ id, monthly_salary }) => ({
+          ...on(27),
+          category: "salary",
+          amount: monthly_salary,
+          mode: "upi",
+          staff_record_id: id,
+        })),
+      ),
+      "recording past salaries",
+    );
+  }
+
+  check(
+    await owner.from("hostel_notices").insert([
+      {
+        hostel_id: hostelId,
+        kind: "rules",
+        title: "House rules",
+        body: "Gate closes at 10:30 pm.\nVisitors stay in the lobby.\nPlease keep the corridors quiet after 11 pm.",
+        pinned: true,
+      },
+      {
+        hostel_id: hostelId,
+        kind: "notice",
+        title: "No water on Sunday morning",
+        body: "The tank is being cleaned from 9 am to 12 noon. Please store water the night before.",
+        pinned: false,
+        show_until: addDays(today, 5),
+      },
+      {
+        hostel_id: hostelId,
+        kind: "event",
+        title: "Pongal lunch on the terrace",
+        body: "Everyone is invited. Tell the warden if you are bringing a guest.",
+        pinned: false,
+        show_until: addDays(today, 20),
+      },
+    ]),
+    "posting notices",
+  );
+
+  const living = check(
+    await admin
+      .from("resident_directory")
+      .select("id, full_name")
+      .eq("hostel_id", hostelId)
+      .not("room_id", "is", null)
+      .order("full_name"),
+    "reading residents with beds",
+  );
+  for (let ago = 7; ago >= 1; ago -= 1) {
+    check(
+      await owner.rpc("mark_night", {
+        p_hostel_id: hostelId,
+        p_night: addDays(today, -ago),
+        p_marks: Object.fromEntries(
+          living.map(({ id }, i) => {
+            const n = ago * 5 + i;
+            return [id, n % 17 === 0 ? "absent" : n % 9 === 0 ? "leave" : "present"];
+          }),
+        ),
+      }),
+      "marking a night",
+    );
+  }
+
+  const visits = [
+    ["Suresh Sharma", "family", 0, null],
+    ["Courier delivery", "delivery", 1, "Parcel left at the desk"],
+    ["Anil Mehta", "friend", 1, null],
+    ["Geetha Iyer", "family", 3, "Brought food from home"],
+    ["Lift mechanic", "work", 4, "Yearly service"],
+    ["Farida Khan", "family", 6, null],
+  ] as const;
+  for (const [i, [full_name, purpose, ago, note]] of visits.entries()) {
+    const came = Date.now() - (ago * 24 + 1) * 3_600_000;
+    check(
+      await admin.from("visitors").insert({
+        hostel_id: hostelId,
+        full_name,
+        phone: `98480${String(22001 + i)}`,
+        purpose,
+        note,
+        resident_id: purpose === "family" || purpose === "friend" ? living[i * 3]?.id : null,
+        came_at: new Date(came).toISOString(),
+        // The one who came today is still inside.
+        left_at: ago === 0 ? null : new Date(came + 50 * 60_000).toISOString(),
+      }),
+      "signing in visitors",
+    );
+  }
+
+  const categories = check(
+    await admin.from("complaint_categories").select("id, name").eq("hostel_id", hostelId),
+    "reading complaint categories",
+  );
+  const rooms = check(
+    await admin.from("rooms").select("id, room_number").eq("hostel_id", hostelId),
+    "reading rooms",
+  );
+  const repairs = [
+    ["Plumbing", "Shower drain blocked", "301", "high", null],
+    ["Electrical", "Tube light flickers", "104", "normal", "resolved"],
+    ["Carpentry", "Bed frame creaks", "302", "low", null],
+    ["Internet", "No Wi-Fi signal in the room", "303", "normal", "in_progress"],
+  ] as const;
+  for (const [category, title, number, priority, status] of repairs) {
+    const id = check(
+      await owner.rpc("raise_complaint", {
+        p_hostel_id: hostelId,
+        p_category_id: categories.find((c) => c.name === category)!.id,
+        p_title: title,
+        p_priority: priority,
+        p_room_id: rooms.find((room) => room.room_number === number)!.id,
+      }),
+      `raising "${title}"`,
+    ) as string;
+    if (!status) continue;
+    check(
+      await owner.rpc("set_complaint_status", {
+        p_complaint_id: id,
+        p_status: status,
+        p_note: status === "resolved" ? "Starter replaced." : undefined,
+      }),
+      "moving a complaint on",
+    );
+  }
+}
+
 /** Three people asking about a bed: one to call today, one late, one later. */
 async function ensureEnquiries(hostelId: string, owner: SupabaseClient) {
   const known = check(
@@ -982,6 +1177,7 @@ await ensureBilling(hostelId, ownerClient);
 await ensureMoneyExtras(hostelId, ownerClient);
 await ensureComplaints(hostelId, ownerId, ownerClient);
 await ensureOperations(hostelId, ownerClient);
+await ensureMonthsOfRunning(hostelId, ownerClient);
 await ensureEnquiries(hostelId, ownerClient);
 await ensureUpi(hostelId, ownerClient);
 await ensureMessage(hostelId, ownerClient);

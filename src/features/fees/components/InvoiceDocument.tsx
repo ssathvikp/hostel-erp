@@ -1,7 +1,7 @@
 import { SHARING_TYPE_LABELS } from "@/features/rooms/options";
 import { formatMonth, formatPaise } from "@/lib/money";
 
-import { DUE_STATUS_LABELS, PAYMENT_MODE_LABELS } from "../options";
+import { PAYMENT_MODE_LABELS, PAYMENT_STATUS_LABELS, paymentStatus } from "../options";
 import type { InvoiceDetail, PaymentRow } from "../queries";
 
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
@@ -32,8 +32,8 @@ export function DocumentHeader({
     .filter(Boolean)
     .join(", ");
   return (
-    <header className="flex items-start justify-between gap-6 border-b border-slate-300 pb-5">
-      <div>
+    <header className="flex flex-col justify-between gap-x-6 gap-y-3 border-b sm:flex-row sm:items-start print:flex-row border-slate-300 pb-5">
+      <div className="min-w-0">
         <p className="text-xl font-semibold text-slate-900">{hostel.name}</p>
         {address && <p className="mt-1 text-sm text-slate-600">{address}</p>}
         <p className="text-sm text-slate-600">
@@ -42,8 +42,8 @@ export function DocumentHeader({
         </p>
         {hostel.gstin && <p className="text-sm text-slate-600">GSTIN {hostel.gstin}</p>}
       </div>
-      <div className="text-right">
-        <p className="text-lg font-semibold tracking-wide text-slate-900 uppercase">{title}</p>
+      <div className="shrink-0 sm:text-right print:text-right">
+        <p className="text-lg font-semibold text-slate-900">{title}</p>
         <p className="mt-1 font-mono text-sm text-slate-700">{number}</p>
       </div>
     </header>
@@ -176,7 +176,7 @@ export function InvoiceDocument({
       )}
       <Party invoice={invoice} />
 
-      <table className="w-full text-sm">
+      <table className="w-full text-sm [&_:is(th,td):not(:first-child)]:pl-3">
         <thead>
           <tr className="border-b border-slate-300 text-left text-slate-600">
             <th className="py-2 font-medium">Description</th>
@@ -197,7 +197,7 @@ export function InvoiceDocument({
               />
             ) : (
               <tr key={line.position} className="border-b border-slate-200">
-                <td className="py-2">{line.description}</td>
+                <td className="py-2 wrap-anywhere">{line.description}</td>
                 <td className="py-2">
                   {line.detail.nights !== undefined
                     ? `${line.detail.nights} of ${daysInMonth}`
@@ -226,8 +226,10 @@ export function InvoiceDocument({
           <Money label="Paid" value={invoice.status === "void" ? 0 : invoice.paid} />
           <Money label="Balance due" value={invoice.balance} strong total />
         </dl>
-        {invoice.dueStatus && (
-          <p className="text-xs text-slate-500">Status: {DUE_STATUS_LABELS[invoice.dueStatus]}</p>
+        {invoice.status !== "void" && (
+          <p className="text-xs text-slate-500">
+            Status: {PAYMENT_STATUS_LABELS[paymentStatus(invoice)]}
+          </p>
         )}
       </div>
 
@@ -276,7 +278,7 @@ function TaxTable({ rows }: { rows: readonly TaxRow[] }) {
   return (
     <section>
       <h2 className="mb-2 text-sm font-semibold">GST included in the amount</h2>
-      <table className="w-full text-sm">
+      <table className="w-full text-sm [&_:is(th,td):not(:first-child)]:pl-3">
         <thead>
           <tr className="border-b border-slate-300 text-left text-slate-600">
             <th className="py-2 font-medium">SAC</th>
@@ -307,7 +309,7 @@ function TaxTable({ rows }: { rows: readonly TaxRow[] }) {
 
 function PaymentTable({ payments }: { payments: readonly PaymentRow[] }) {
   return (
-    <table className="w-full text-sm">
+    <table className="w-full text-sm [&_:is(th,td):not(:first-child)]:pl-3">
       <thead>
         <tr className="border-b border-slate-300 text-left text-slate-600">
           <th className="py-2 font-medium">Date</th>
@@ -320,8 +322,11 @@ function PaymentTable({ payments }: { payments: readonly PaymentRow[] }) {
         {payments.map((payment) => (
           <tr key={payment.id} className="border-b border-slate-200">
             <td className="py-2">{formatDay(payment.paidAt)}</td>
-            <td className="py-2">{PAYMENT_MODE_LABELS[payment.mode]}</td>
-            <td className="py-2">{payment.reference ?? "—"}</td>
+            <td className="py-2">
+              {PAYMENT_MODE_LABELS[payment.mode]}
+              {payment.cheque && !payment.cheque.clearedOn && " (not cleared, not counted as paid)"}
+            </td>
+            <td className="py-2 wrap-anywhere">{payment.reference ?? "—"}</td>
             <td className="py-2 text-right tabular-nums">{formatPaise(payment.amount)}</td>
           </tr>
         ))}

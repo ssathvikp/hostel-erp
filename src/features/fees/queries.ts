@@ -1,5 +1,6 @@
 import "server-only";
 
+import { shiftMonth } from "@/lib/money";
 import { fetchAllPages, isPastLastPage } from "@/lib/pagination";
 import type { createClient } from "@/lib/supabase/server";
 import { todayIst } from "@/lib/validation";
@@ -13,6 +14,8 @@ import {
   type PaymentMode,
   type SharingType,
 } from "@/types";
+
+import { residentFeeStatus, type ResidentFeeStatus } from "./options";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -183,6 +186,8 @@ export interface ResidentBalance {
   overdue: number;
   oldestOverdueDueDate: string | null;
   openInvoices: number;
+  /** Paid ahead of any bill (credit); it comes off the next one. */
+  advance: number;
 }
 
 const ZERO_BALANCE: ResidentBalance = {
@@ -192,6 +197,7 @@ const ZERO_BALANCE: ResidentBalance = {
   overdue: 0,
   oldestOverdueDueDate: null,
   openInvoices: 0,
+  advance: 0,
 };
 
 export async function getResidentBalance(
@@ -199,14 +205,24 @@ export async function getResidentBalance(
   hostelId: string,
   residentId: string,
 ): Promise<ResidentBalance> {
-  const { data, error } = await supabase
-    .from("resident_balances")
-    .select("*")
-    .eq("hostel_id", hostelId)
-    .eq("resident_id", residentId)
-    .maybeSingle();
+  const [{ data, error }, credit] = await Promise.all([
+    supabase
+      .from("resident_balances")
+      .select("*")
+      .eq("hostel_id", hostelId)
+      .eq("resident_id", residentId)
+      .maybeSingle(),
+    supabase
+      .from("resident_credit_balances")
+      .select("balance")
+      .eq("hostel_id", hostelId)
+      .eq("resident_id", residentId)
+      .maybeSingle(),
+  ]);
   if (error) throw error;
-  if (!data) return ZERO_BALANCE;
+  if (credit.error) throw credit.error;
+  const advance = Math.max(0, credit.data?.balance ?? 0);
+  if (!data) return { ...ZERO_BALANCE, advance };
   return {
     invoiced: data.invoiced ?? 0,
     paid: data.paid ?? 0,
@@ -214,6 +230,7 @@ export async function getResidentBalance(
     overdue: Math.max(0, data.overdue ?? 0),
     oldestOverdueDueDate: data.oldest_overdue_due_date,
     openInvoices: data.open_invoices ?? 0,
+    advance,
   };
 }
 
@@ -221,6 +238,8 @@ export interface InvoiceRow {
   id: string;
   /** Sequential per hostel and financial year, e.g. INV/26-27/00042. */
   number: string;
+  /** "charges" is a bill for charges on their own, beside the month's. */
+  kind: "monthly" | "charges";
   residentId: string;
   residentName: string;
   residentPhone: string;
@@ -242,7 +261,7 @@ export interface InvoiceRow {
 }
 
 const INVOICE_COLUMNS =
-  "id, resident_id, resident_name, resident_phone, resident_email, room_id, room_number, bed_label, period_month, amount, paid, balance, due_date, status, due_status, void_reason, number, pending_cheques";
+  "id, resident_id, resident_name, resident_phone, resident_email, room_id, room_number, bed_label, period_month, amount, paid, balance, due_date, status, due_status, void_reason, number, kind, pending_cheques";
 
 type InvoiceBalanceRow = {
   id: string | null;
@@ -262,6 +281,7 @@ type InvoiceBalanceRow = {
   due_status: string | null;
   void_reason: string | null;
   number: string | null;
+  kind: string | null;
   pending_cheques: number | null;
 };
 
@@ -269,6 +289,7 @@ function toInvoiceRow(row: InvoiceBalanceRow): InvoiceRow {
   return {
     id: row.id!,
     number: row.number!,
+    kind: row.kind as InvoiceRow["kind"],
     residentId: row.resident_id!,
     residentName: row.resident_name ?? "",
     residentPhone: row.resident_phone ?? "",
@@ -288,36 +309,113 @@ function toInvoiceRow(row: InvoiceBalanceRow): InvoiceRow {
   };
 }
 
+/** An invoice with every payment made on it, void ones included, oldest first. */
+export type InvoiceWithPayments = InvoiceRow & { payments: PaymentRow[] };
+
 /** A resident's invoices, void ones included, newest month first. */
 export async function getResidentInvoices(
   supabase: Supabase,
   hostelId: string,
   residentId: string,
-): Promise<InvoiceRow[]> {
-  const { data, error } = await supabase
-    .from("invoice_balances")
-    .select(INVOICE_COLUMNS)
-    .eq("hostel_id", hostelId)
-    .eq("resident_id", residentId)
-    .order("period_month", { ascending: false })
-    .order("created_at", { ascending: false });
+): Promise<InvoiceWithPayments[]> {
+  const [{ data, error }, payments] = await Promise.all([
+    supabase
+      .from("invoice_balances")
+      .select(INVOICE_COLUMNS)
+      .eq("hostel_id", hostelId)
+      .eq("resident_id", residentId)
+      .order("period_month", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("payments")
+      .select(`${PAYMENT_COLUMNS}, invoice_id, invoices!payments_invoice_fkey!inner(resident_id)`)
+      .eq("hostel_id", hostelId)
+      .eq("invoices.resident_id", residentId)
+      .order("paid_at")
+      .order("created_at"),
+  ]);
   if (error) throw error;
-  return (data ?? []).map(toInvoiceRow);
+  if (payments.error) throw payments.error;
+  const byInvoice = new Map<string, PaymentRow[]>();
+  for (const row of payments.data) {
+    byInvoice.set(row.invoice_id, [...(byInvoice.get(row.invoice_id) ?? []), toPaymentRow(row)]);
+  }
+  return (data ?? []).map((row) => ({
+    ...toInvoiceRow(row),
+    payments: byInvoice.get(row.id!) ?? [],
+  }));
+}
+
+/** Ids travel in the address of the request, which has a length limit. */
+const IDS_PER_REQUEST = 100;
+
+/**
+ * Where each of these residents stands, from their actual bills and payments.
+ * Reads one total per resident and their open bills only, so years of settled
+ * bills cost nothing.
+ */
+export async function getResidentFeeStatuses(
+  supabase: Supabase,
+  hostelId: string,
+  residentIds: readonly string[],
+): Promise<Map<string, ResidentFeeStatus>> {
+  const ids = [...new Set(residentIds)];
+  const groups = Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, i) =>
+    ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST),
+  );
+  const results = await Promise.all(
+    groups.map(async (group) => {
+      const [billed, open, unbilled] = await Promise.all([
+        supabase
+          .from("resident_balances")
+          .select("resident_id, paid")
+          .eq("hostel_id", hostelId)
+          .in("resident_id", group),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("invoice_balances")
+            .select("id, resident_id, paid, balance")
+            .eq("hostel_id", hostelId)
+            .eq("status", "issued")
+            .gt("balance", 0)
+            .in("resident_id", group)
+            .order("id")
+            .range(from, to),
+        ),
+        getUnbilledResidentIds(supabase, hostelId, group),
+      ]);
+      if (billed.error) throw billed.error;
+      return { billed: billed.data, open, unbilled };
+    }),
+  );
+
+  const bills = new Map<string, { status: string; paid: number; balance: number }[]>();
+  const unbilled = new Set(results.flatMap((result) => [...result.unbilled]));
+  for (const { billed, open } of results) {
+    // One settled bill stands for all of them: only open ones change the status.
+    for (const row of billed) {
+      bills.set(row.resident_id!, [{ status: "issued", paid: row.paid ?? 0, balance: 0 }]);
+    }
+    for (const row of open) {
+      bills
+        .get(row.resident_id!)
+        ?.push({ status: "issued", paid: row.paid ?? 0, balance: row.balance ?? 0 });
+    }
+  }
+  return new Map(ids.map((id) => [id, residentFeeStatus(bills.get(id) ?? [], unbilled.has(id))]));
 }
 
 // ---------------------------------------------------------------------------
 // Fee list (E7-T6)
 // ---------------------------------------------------------------------------
 
-export const FEE_SORTS = ["outstanding", "month", "due", "room"] as const;
-export type FeeSort = (typeof FEE_SORTS)[number];
+/** Paid is anything with money in, part-paid included. */
+export type FeeStatusFilter = "pending" | "paid";
 
 export interface FeeListFilters {
-  status: InvoiceDueStatus | null;
-  roomId: string | null;
-  /** `YYYY-MM-01`, or null for every month. */
-  month: string | null;
-  sort: FeeSort;
+  status: FeeStatusFilter | null;
+  /** Null for every room. */
+  roomIds: readonly string[] | null;
   page: number;
 }
 
@@ -334,26 +432,15 @@ export async function getFeeList(supabase: Supabase, hostelId: string, filters: 
     .select(INVOICE_COLUMNS, { count: "exact" })
     .eq("hostel_id", hostelId)
     .eq("status", "issued");
-  if (filters.status) query = query.eq("due_status", filters.status);
-  if (filters.roomId) query = query.eq("room_id", filters.roomId);
-  if (filters.month) query = query.eq("period_month", filters.month);
+  if (filters.status === "pending") query = query.gt("balance", 0);
+  if (filters.status === "paid") query = query.gt("paid", 0);
+  if (filters.roomIds) query = query.in("room_id", filters.roomIds);
 
-  switch (filters.sort) {
-    case "outstanding":
-      query = query.order("balance", { ascending: false }).order("due_date");
-      break;
-    case "month":
-      query = query.order("period_month", { ascending: false }).order("resident_name");
-      break;
-    case "due":
-      query = query.order("due_date").order("resident_name");
-      break;
-    case "room":
-      query = query.order("room_sort").order("bed_label").order("period_month", {
-        ascending: false,
-      });
-      break;
-  }
+  // What is owed: longest waiting first. Everything else: newest first.
+  query =
+    filters.status === "pending"
+      ? query.order("due_date").order("resident_name")
+      : query.order("period_month", { ascending: false }).order("resident_name");
 
   const from = (filters.page - 1) * FEE_PAGE_SIZE;
   const { data, count, error } = await query.order("id").range(from, from + FEE_PAGE_SIZE - 1);
@@ -362,43 +449,68 @@ export async function getFeeList(supabase: Supabase, hostelId: string, filters: 
   return { rows: (data ?? []).map(toInvoiceRow), total: count ?? 0 };
 }
 
-export interface StatusTotal {
-  invoices: number;
-  amount: number;
-  paid: number;
-  balance: number;
+export interface FeeSummary {
+  pending: { invoices: number; amount: number };
+  paid: { invoices: number; amount: number };
 }
 
-/** Running totals per due status, with the list's month and room filters. */
-export async function getFeeTotals(
+/** What is still to come and what has come in, over every issued invoice. */
+export async function getFeeSummary(supabase: Supabase, hostelId: string): Promise<FeeSummary> {
+  const [totals, withMoney] = await Promise.all([
+    supabase.rpc("fee_status_totals", { p_hostel_id: hostelId }),
+    supabase
+      .from("invoice_balances")
+      .select("id", { count: "exact", head: true })
+      .eq("hostel_id", hostelId)
+      .eq("status", "issued")
+      .gt("paid", 0),
+  ]);
+  if (totals.error) throw totals.error;
+  if (withMoney.error) throw withMoney.error;
+  const summary: FeeSummary = {
+    pending: { invoices: 0, amount: 0 },
+    paid: { invoices: withMoney.count ?? 0, amount: 0 },
+  };
+  for (const row of totals.data ?? []) {
+    summary.paid.amount += row.paid;
+    if (row.due_status === "paid") continue;
+    summary.pending.invoices += row.invoices;
+    summary.pending.amount += row.balance;
+  }
+  return summary;
+}
+
+/** Who still needs a bill for the current month; `residentIds` asks about those only. */
+export async function getUnbilledResidentIds(
   supabase: Supabase,
   hostelId: string,
-  filters: Pick<FeeListFilters, "month" | "roomId">,
-): Promise<Record<InvoiceDueStatus, StatusTotal>> {
-  const { data, error } = await supabase.rpc("fee_status_totals", {
-    p_hostel_id: hostelId,
-    p_period_month: filters.month ?? undefined,
-    p_room_id: filters.roomId ?? undefined,
-  });
-  if (error) throw error;
-  const empty = (): StatusTotal => ({ invoices: 0, amount: 0, paid: 0, balance: 0 });
-  const totals = { unpaid: empty(), partial: empty(), paid: empty(), overdue: empty() };
-  for (const row of data ?? []) {
-    totals[row.due_status as InvoiceDueStatus] = {
-      invoices: row.invoices,
-      amount: row.amount,
-      paid: row.paid,
-      balance: row.balance,
-    };
-  }
-  return totals;
+  residentIds?: readonly string[],
+): Promise<Set<string>> {
+  const rows = await fetchAllPages((from, to) =>
+    supabase
+      .rpc("unbilled_resident_ids", {
+        p_hostel_id: hostelId,
+        p_period_month: shiftMonth(todayIst(), 0),
+        ...(residentIds && { p_resident_ids: [...residentIds] }),
+      })
+      .order("resident_id")
+      .range(from, to),
+  );
+  return new Set(rows.map((row) => row.resident_id));
 }
 
-/** Months that have invoices, newest first, for the month filter. */
-export async function getBilledMonths(supabase: Supabase, hostelId: string): Promise<string[]> {
-  const { data, error } = await supabase.rpc("billed_months", { p_hostel_id: hostelId });
+/** How many residents "Bill the month" would still deal with for a month. */
+export async function getUnbilledResidents(
+  supabase: Supabase,
+  hostelId: string,
+  month: string,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("unbilled_residents", {
+    p_hostel_id: hostelId,
+    p_period_month: month,
+  });
   if (error) throw error;
-  return data ?? [];
+  return data ?? 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -419,6 +531,42 @@ export interface PaymentRow {
   voidReason: string | null;
   /** Cheques only (E13-T11). */
   cheque: { bank: string; clearedOn: string | null; bounced: boolean } | null;
+}
+
+const PAYMENT_COLUMNS =
+  "id, number, amount, paid_at, mode, reference, created_at, voided_at, void_reason, recorded_by_name, cheque_bank, cleared_on, bounced";
+
+function toPaymentRow(row: {
+  id: string;
+  number: string | null;
+  amount: number;
+  paid_at: string;
+  mode: string;
+  reference: string | null;
+  created_at: string;
+  voided_at: string | null;
+  void_reason: string | null;
+  recorded_by_name: string | null;
+  cheque_bank: string | null;
+  cleared_on: string | null;
+  bounced: boolean;
+}): PaymentRow {
+  return {
+    id: row.id,
+    number: row.number,
+    amount: row.amount,
+    paidAt: row.paid_at,
+    mode: row.mode as PaymentMode,
+    reference: row.reference,
+    recordedBy: row.recorded_by_name,
+    recordedAt: row.created_at,
+    voidedAt: row.voided_at,
+    voidReason: row.void_reason,
+    cheque:
+      row.mode === "cheque"
+        ? { bank: row.cheque_bank ?? "", clearedOn: row.cleared_on, bounced: row.bounced }
+        : null,
+  };
 }
 
 export async function getInvoice(supabase: Supabase, hostelId: string, invoiceId: string) {
@@ -464,30 +612,13 @@ async function getInvoicePayments(
 ): Promise<PaymentRow[]> {
   const { data, error } = await supabase
     .from("payments")
-    .select(
-      "id, number, amount, paid_at, mode, reference, created_at, voided_at, void_reason, recorded_by_name, cheque_bank, cleared_on, bounced",
-    )
+    .select(PAYMENT_COLUMNS)
     .eq("hostel_id", hostelId)
     .eq("invoice_id", invoiceId)
     .order("paid_at")
     .order("created_at");
   if (error) throw error;
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    number: row.number,
-    amount: row.amount,
-    paidAt: row.paid_at,
-    mode: row.mode as PaymentMode,
-    reference: row.reference,
-    recordedBy: row.recorded_by_name,
-    recordedAt: row.created_at,
-    voidedAt: row.voided_at,
-    voidReason: row.void_reason,
-    cheque:
-      row.mode === "cheque"
-        ? { bank: row.cheque_bank ?? "", clearedOn: row.cleared_on, bounced: row.bounced }
-        : null,
-  }));
+  return data.map(toPaymentRow);
 }
 
 export interface PendingCheque {
@@ -618,6 +749,92 @@ export async function getResidentDiscounts(
     toMonth: row.to_month,
     reason: row.reason,
   }));
+}
+
+export const CHARGE_PAGE_SIZE = 50;
+
+export interface WaitingCharge {
+  id: string;
+  residentId: string;
+  residentName: string;
+  kind: ResidentCharge["kind"];
+  description: string;
+  amount: number;
+  chargeDate: string;
+}
+
+/** Charges, electricity and late fees the next bills will add. Null past the last page. */
+export async function getWaitingCharges(supabase: Supabase, hostelId: string, page: number) {
+  const from = (page - 1) * CHARGE_PAGE_SIZE;
+  const { data, count, error } = await supabase
+    .from("resident_charges")
+    .select(
+      "id, resident_id, kind, description, amount, charge_date, residents!resident_charges_resident_fkey(full_name)",
+      { count: "exact" },
+    )
+    .eq("hostel_id", hostelId)
+    .eq("status", "pending")
+    .order("charge_date", { ascending: false })
+    .order("id")
+    .range(from, from + CHARGE_PAGE_SIZE - 1);
+  if (isPastLastPage(error)) return null;
+  if (error) throw error;
+  return {
+    total: count ?? 0,
+    rows: (data ?? []).map((row): WaitingCharge => ({
+      id: row.id,
+      residentId: row.resident_id,
+      residentName: row.residents?.full_name ?? "",
+      kind: row.kind as ResidentCharge["kind"],
+      description: row.description,
+      amount: row.amount,
+      chargeDate: row.charge_date,
+    })),
+  };
+}
+
+/** Residents whose bills differ from the usual: discounts still running, and charges they are excused from. */
+export async function getBillExceptions(supabase: Supabase, hostelId: string) {
+  const month = `${todayIst().slice(0, 8)}01`;
+  const [discounts, excused] = await Promise.all([
+    fetchAllPages((first, last) =>
+      supabase
+        .from("discounts")
+        .select(
+          "id, resident_id, percent, amount, from_month, to_month, reason, fee_heads(name), residents(full_name)",
+        )
+        .eq("hostel_id", hostelId)
+        .or(`to_month.is.null,to_month.gte.${month}`)
+        .order("id")
+        .range(first, last),
+    ),
+    fetchAllPages((first, last) =>
+      supabase
+        .from("resident_fee_exemptions")
+        .select("resident_id, fee_head_id, fee_heads(name), residents(full_name)")
+        .eq("hostel_id", hostelId)
+        .order("resident_id")
+        .order("fee_head_id")
+        .range(first, last),
+    ),
+  ]);
+  return {
+    discounts: discounts.map((row) => ({
+      id: row.id,
+      residentId: row.resident_id,
+      residentName: row.residents?.full_name ?? "",
+      target: row.fee_heads?.name ?? "rent",
+      percent: row.percent,
+      amount: row.amount,
+      fromMonth: row.from_month,
+      toMonth: row.to_month,
+      reason: row.reason,
+    })),
+    excused: excused.map((row) => ({
+      resident: { id: row.resident_id, name: row.residents?.full_name ?? "" },
+      head: { id: row.fee_head_id, name: row.fee_heads?.name ?? "" },
+    })),
+  };
 }
 
 export interface LateFeeRule {

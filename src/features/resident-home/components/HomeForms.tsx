@@ -2,12 +2,18 @@
 
 import { useActionState, useState } from "react";
 
-import { Alert, Button, CopyButton, Modal } from "@/components/ui";
+import { Alert, Button, buttonClass, CopyButton, Modal } from "@/components/ui";
 import { ResidentComplaintForm } from "@/features/resident-complaints/components/ResidentForms";
 import { initialFormState } from "@/lib/validation/result";
 import { whatsappLink } from "@/lib/whatsapp";
 
-import { giveConsent, makeResidentLink, raiseFromHome, skipMeal } from "../actions";
+import {
+  giveConsent,
+  makeResidentLink,
+  raiseFromHome,
+  skipMeal,
+  withdrawConsent,
+} from "../actions";
 import { useT } from "../i18n/client";
 
 /** The room page's complaint form, sent through the resident's own link. */
@@ -75,6 +81,53 @@ export function ConsentForm({ token }: { token: string }) {
   );
 }
 
+/** One function for good, so that it runs when the heading appears and not on every change. */
+const takeFocus = (element: HTMLElement | null) => element?.focus();
+
+/** Withdraws the consent above, after saying what that does and does not change. */
+export function WithdrawConsentForm({ token }: { token: string }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const [state, action, pending] = useActionState(withdrawConsent, initialFormState);
+  if (!asking) {
+    return (
+      <Button variant="secondary" onClick={() => setAsking(true)}>
+        {t("Withdraw my consent")}
+      </Button>
+    );
+  }
+  return (
+    <form action={action} className="space-y-3 border-t border-slate-200 pt-4">
+      <input type="hidden" name="token" value={token} />
+      {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
+      <h3
+        // The button that was pressed is gone: reading goes on from here.
+        ref={takeFocus}
+        tabIndex={-1}
+        className="font-semibold text-slate-900 outline-none"
+      >
+        {t("Withdraw your consent?")}
+      </h3>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <li>{t("It is recorded with the date that you no longer agree.")}</li>
+        <li>
+          {t("Your stay does not change. Your room, rent and payment records continue as before.")}
+        </li>
+        <li>{t("Nothing is erased. To have your details erased, ask the hostel office.")}</li>
+        <li>{t("You can agree again here at any time.")}</li>
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending}>
+          {t("Yes, withdraw")}
+        </Button>
+        <Button variant="secondary" disabled={pending} onClick={() => setAsking(false)}>
+          {t("Keep my consent")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /** On a resident's record: make their personal link, then share or replace it. */
 export function ResidentLinkPanel({
   residentId,
@@ -101,7 +154,7 @@ export function ResidentLinkPanel({
         {state.formError && <Alert tone="error">{state.formError}</Alert>}
         <p className="text-sm text-slate-600">
           Give {residentName} a page of their own: their rent, the food menu, your notices, their
-          room, and their complaints, and messages to you. They need no account or password.
+          room, and their complaints, and messages to you. They need no password to open it.
         </p>
         <Button type="submit" size="sm" loading={pending}>
           Make their link
@@ -132,7 +185,7 @@ export function ResidentLinkPanel({
                 href={whatsappLink(message, phone)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                className={buttonClass({ variant: "secondary", size: "sm" })}
               >
                 Send on WhatsApp
               </a>
@@ -148,7 +201,7 @@ export function ResidentLinkPanel({
         open={open}
         onClose={() => setOpen(false)}
         title={`Replace ${residentName}'s link`}
-        description="Do this if their phone is lost or the link was passed around. The current link stops working at once; send them the new one."
+        description="Do this if their phone is lost or the link was passed around. The current link stops working at once, and they are signed out on every phone; send them the new one. A password they chose from the current link is removed too."
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>

@@ -170,7 +170,7 @@ test("a day at the hostel: expense, visitor, food, roll call, messages", async (
     const resident = await context.newPage();
     await resident.goto(`/home/${token}`);
     await resident.getByRole("button", { name: "I have read it and I agree" }).click();
-    await expect(resident.getByRole("region", { name: "Your personal data" })).toHaveCount(0);
+    await expect(resident.getByText(/^You agreed on /)).toBeVisible();
     await resident.goto(`/home/${token}?view=menu`);
     await expectAccessible(resident);
     await resident
@@ -204,10 +204,5 @@ test("a day at the hostel: expense, visitor, food, roll call, messages", async (
     await expect(main.getByText("Message settings saved.")).toBeVisible();
     await page.reload();
     await expect(main.getByLabel("Payment receipts to residents")).toBeChecked();
-  });
-
-  await test.step("the resident's record shows the consent", async () => {
-    await page.goto(`/residents/${residentId}`);
-    await expect(main.getByText(/Agreed to the .* on their own page/)).toBeVisible();
   });
 });

@@ -21,18 +21,18 @@ import type { BedStatus } from "@/types";
 
 export const metadata: Metadata = { title: "Occupancy" };
 
-/** Each state has its own colour and border style, and is always labelled in text too. */
+/** Each state has its own fill and border style, and is always labelled in text too. */
 const BED_STYLES: Record<BedStatus, string> = {
   occupied: "border-brand-100 bg-brand-50",
   available: "border-slate-300 bg-white",
-  blocked: "border-dashed border-amber-400 bg-amber-50",
-  maintenance: "border-dashed border-red-300 bg-red-50",
+  blocked: "border-dashed border-slate-400 bg-slate-100",
+  maintenance: "border-dashed border-slate-400 bg-slate-100",
 };
 const BED_TEXT: Record<BedStatus, string> = {
-  occupied: "text-brand-800",
-  available: "text-emerald-700",
-  blocked: "text-amber-800",
-  maintenance: "text-red-700",
+  occupied: "text-slate-600",
+  available: "font-medium text-slate-900",
+  blocked: "font-medium text-slate-900",
+  maintenance: "font-medium text-slate-900",
 };
 
 function Summary({ totals }: { totals: OccupancyTotals }) {
@@ -51,14 +51,18 @@ function Summary({ totals }: { totals: OccupancyTotals }) {
 
 function Bed({ bed }: { bed: OccupancyBed }) {
   return (
-    <li className={cn("rounded-md border px-3 py-2 text-sm", BED_STYLES[bed.status])}>
+    // The link or button covers the whole bed, so a thumb can land anywhere on it.
+    <li
+      className={cn(
+        "relative rounded-md border px-3 py-2 text-sm [&_:is(a,button)]:after:absolute [&_:is(a,button)]:after:inset-0",
+        BED_STYLES[bed.status],
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-slate-900">{bed.label}</span>
-        <span className={cn("text-xs font-medium", BED_TEXT[bed.status])}>
-          {BED_STATUS_LABELS[bed.status]}
-        </span>
+        <span className={cn("text-xs", BED_TEXT[bed.status])}>{BED_STATUS_LABELS[bed.status]}</span>
       </div>
-      <div className="mt-1 min-h-5 truncate text-xs text-slate-600">
+      <div className="mt-1 min-h-5 text-[0.8125rem] leading-5 break-words text-slate-600">
         {bed.occupant ? (
           <Link
             href={`/residents/${bed.occupant.id}`}
@@ -97,10 +101,7 @@ export default async function OccupancyPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Occupancy"
-        description="Live bed status for today. Occupancy is occupied beds out of all beds."
-      />
+      <PageHeader title="Occupancy" description="Who is in each bed today." />
 
       {snapshot.hostel.totalBeds === 0 ? (
         <EmptyState
@@ -118,7 +119,7 @@ export default async function OccupancyPage() {
 
           {leaving.length > 0 && (
             <section aria-labelledby="leaving" className="mt-8 space-y-3">
-              <h2 id="leaving" className="scroll-mt-20 text-base font-semibold text-slate-900">
+              <h2 id="leaving" className="scroll-mt-20 text-lg font-semibold text-slate-900">
                 Beds opening soon
               </h2>
               <LeavingList notices={leaving} beds={beds} />
@@ -132,7 +133,7 @@ export default async function OccupancyPage() {
               className="mt-8 space-y-3"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id={`floor-${floor.floor}`} className="text-base font-semibold text-slate-900">
+                <h2 id={`floor-${floor.floor}`} className="text-lg font-semibold text-slate-900">
                   {floorLabel(floor.floor)}
                 </h2>
                 <p className="text-sm text-slate-600 tabular-nums">
@@ -145,10 +146,13 @@ export default async function OccupancyPage() {
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {floor.roomList.map((room) => (
                   <article key={room.id} aria-labelledby={`room-${room.id}`} className="panel p-4">
-                    <h3 id={`room-${room.id}`} className="mb-3 flex items-baseline gap-2 text-sm">
+                    <h3
+                      id={`room-${room.id}`}
+                      className="-mt-2 mb-1 flex items-center gap-2 text-sm md:-mt-1"
+                    >
                       <Link
                         href={`/rooms/${room.id}`}
-                        className="font-semibold text-brand-700 hover:underline"
+                        className="inline-flex min-h-11 items-center rounded font-semibold text-brand-700 hover:underline md:min-h-8"
                       >
                         Room {room.number}
                       </Link>

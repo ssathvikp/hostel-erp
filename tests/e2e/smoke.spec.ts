@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
@@ -102,10 +102,6 @@ test("signup → hostel → room → resident → bed → invoice → payment", 
   await page.getByLabel(/^Full name/).fill("Smoke Resident");
   await page.getByLabel(/^Gender/).selectOption("female");
   await page.getByLabel(/^Date of birth/).fill("2002-02-02");
-  await page.getByLabel(/^ID proof type/).selectOption("aadhaar");
-  await page
-    .getByLabel(/^ID proof number/)
-    .fill(`${randomInt(2, 10)}${String(randomInt(0, 1e11)).padStart(11, "0")}`);
   await page.getByLabel(/^Mobile number/).fill(randomMobile());
   await page.getByLabel(/^Permanent address/).fill("2 Test Lane, Nashik");
   await page.getByRole("button", { name: "Register resident" }).click();
@@ -120,7 +116,7 @@ test("signup → hostel → room → resident → bed → invoice → payment", 
   await expect(inMain(page).getByText(/^Room 1A, bed 1A-A since/)).toBeVisible();
 
   // 7. Generate this month's invoice.
-  await page.goto("/fees");
+  await page.goto("/settings/fees");
   await inMain(page)
     .getByLabel(/^Billing month/)
     .fill(todayIst().slice(0, 7));
@@ -128,6 +124,7 @@ test("signup → hostel → room → resident → bed → invoice → payment", 
   await expect(inMain(page).getByText(new RegExp(`^Created 1 invoice for ${month}`))).toBeVisible();
 
   // 8. Record the payment in full.
+  await page.goto("/fees?show=details");
   const row = inMain(page)
     .getByRole("table", { name: "Invoices" })
     .getByRole("row", {
@@ -143,5 +140,5 @@ test("signup → hostel → room → resident → bed → invoice → payment", 
   // And the dashboard reflects it.
   await page.goto("/dashboard");
   await expect(inMain(page).locator("dl", { hasText: "Occupancy" })).toContainText("100%");
-  await expect(inMain(page).locator("dl", { hasText: "Outstanding" })).toContainText("₹0");
+  await expect(inMain(page).locator("dl", { hasText: "Pending" })).toContainText("₹0");
 });

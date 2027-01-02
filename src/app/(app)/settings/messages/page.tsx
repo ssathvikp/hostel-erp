@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/shell/PageHeader";
 import {
   Alert,
   Badge,
   EmptyState,
-  focusRing,
+  FilterTabs,
   pageNumber,
   Pager,
   Table,
@@ -28,7 +28,6 @@ import {
 import { getMessages, getMessageSettings, MESSAGE_PAGE_SIZE } from "@/features/messages/queries";
 import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
 import { pushPublicKey } from "@/features/push/config";
-import { cn } from "@/lib/cn";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { smsProvider } from "@/lib/sms/provider";
 import { createClient } from "@/lib/supabase/server";
@@ -62,14 +61,11 @@ export default async function MessagesPage({
   const filter = problems ? "&show=problems" : "";
 
   return (
-    <div className="max-w-4xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Messages</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          What {hostel.name} sends by itself. Every SMS costs money, so each kind is off until you
-          turn it on.
-        </p>
-      </div>
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        title="Messages"
+        description={`What ${hostel.name} sends by itself. Every SMS costs money, so each kind is off until you turn it on.`}
+      />
       {publicKey && (
         <PhoneNotifications
           publicKey={publicKey}
@@ -91,30 +87,22 @@ export default async function MessagesPage({
         <section aria-labelledby="log-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 id="log-heading" className="text-base font-semibold text-slate-900">
+              <h2 id="log-heading" className="text-lg font-semibold text-slate-900">
                 SMS log
               </h2>
-              <p className="text-sm text-slate-600">The last 180 days.</p>
+              <p className="text-sm text-slate-600">
+                The last 180 days.
+                {smsProvider()?.name === "log" &&
+                  " SMS is in test mode: these were written to the test log, not sent."}
+              </p>
             </div>
-            <nav aria-label="Filter messages" className="flex gap-4 text-sm font-medium">
-              {[
+            <FilterTabs
+              label="Filter messages"
+              items={[
                 { href: "/settings/messages", label: "All", active: !problems },
                 { href: "/settings/messages?show=problems", label: "Problems", active: problems },
-              ].map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={cn(
-                    "rounded",
-                    focusRing,
-                    item.active ? "text-slate-900 underline" : "text-brand-700 hover:underline",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+              ]}
+            />
           </div>
           {log.rows.length === 0 ? (
             <EmptyState title={problems ? "Nothing failed" : "No messages yet"} />

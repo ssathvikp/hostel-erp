@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Staff" };
 const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" });
 const at = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 
-const card = "space-y-4 panel p-5 sm:p-6";
+const card = "panel space-y-4 p-5 sm:p-6";
 
 /** Who can sign in to this hostel, and who is on its payroll (EP-12). Owner only. */
 export default async function StaffPage() {
@@ -120,7 +120,7 @@ export default async function StaffPage() {
                 href="/staff-attendance/month"
                 className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
               >
-                See this month&apos;s attendance →
+                See this month&apos;s attendance
               </Link>
             )}
           </div>

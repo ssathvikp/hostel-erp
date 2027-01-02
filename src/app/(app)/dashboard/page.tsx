@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shell/PageHeader";
 import { Alert, buttonClass } from "@/components/ui";
 import { RangeFilter } from "@/features/dashboard/components/RangeFilter";
 import {
-  AttentionSection,
+  TodoSection,
   BedSection,
   MoneySection,
   SectionHeading,
@@ -14,10 +14,11 @@ import {
   WorkQueueSection,
 } from "@/features/dashboard/components/Sections";
 import {
-  AttentionSkeleton,
+  TodoSkeleton,
   BedSkeleton,
   FiguresSkeleton,
   PanelSkeleton,
+  WorkQueueSkeleton,
 } from "@/features/dashboard/components/Skeletons";
 import { parseRange } from "@/features/dashboard/range";
 import { requireActiveHostel } from "@/lib/hostels/active";
@@ -55,9 +56,9 @@ export default async function DashboardPage({
         </Alert>
       )}
 
-      <div className="mb-6">
-        <Suspense fallback={<AttentionSkeleton />}>
-          <AttentionSection hostelId={hostel.id} today={today} />
+      <div className="mb-6 empty:mb-0">
+        <Suspense fallback={<TodoSkeleton />}>
+          <TodoSection hostelId={hostel.id} />
         </Suspense>
       </div>
 
@@ -65,7 +66,7 @@ export default async function DashboardPage({
       <nav aria-label="Quick actions" className="mb-4 md:hidden">
         <ul className="grid grid-cols-2 gap-2">
           {[
-            { href: "/fees?status=overdue", label: "Collect dues" },
+            { href: "/fees?show=pending", label: "Collect dues" },
             { href: "/residents/new", label: "New resident" },
             { href: "/messages", label: "Message residents" },
             { href: "/visitors", label: "Visitor at the gate" },
@@ -92,21 +93,14 @@ export default async function DashboardPage({
             <RangeFilter key={rangeKey} range={range} today={today} />
           </div>
           {range.error && <Alert tone="error">{range.error} Showing this month instead.</Alert>}
-          <Suspense key={`money-${rangeKey}`} fallback={<FiguresSkeleton />}>
+          <Suspense key={`money-${rangeKey}`} fallback={<FiguresSkeleton count={2} />}>
             <MoneySection hostelId={hostel.id} range={range} />
           </Suspense>
         </section>
         <Suspense key={`trend-${rangeKey}`} fallback={<PanelSkeleton height="h-60" />}>
           <TrendSection hostelId={hostel.id} range={range} />
         </Suspense>
-        <Suspense
-          fallback={
-            <div className="grid gap-6 lg:grid-cols-2">
-              <PanelSkeleton />
-              <PanelSkeleton />
-            </div>
-          }
-        >
+        <Suspense fallback={<WorkQueueSkeleton />}>
           <WorkQueueSection hostelId={hostel.id} today={today} />
         </Suspense>
       </div>

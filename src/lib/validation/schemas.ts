@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import {
   COMPLAINT_PRIORITIES,
-  COMPLAINT_STATUSES,
   FEE_HEAD_BILLINGS,
   FEE_HEAD_PRICINGS,
   GENDERS,
@@ -14,7 +13,6 @@ import {
   INVOICE_PAYMENT_MODES,
   PAYMENT_MODES,
   PAYOUT_MODES,
-  RESIDENT_STATUSES,
   SHARING_TYPES,
   TRADES,
   WORKER_KINDS,
@@ -222,18 +220,6 @@ export type BedStatusInput = z.output<typeof bedStatusSchema>;
 export const MIN_RESIDENT_AGE = 15;
 export const MAX_RESIDENT_AGE = 80;
 
-/** ID numbers are stored without spaces or dashes, upper-cased. */
-const idProofNumber = z
-  .string({ error: "ID proof number is required" })
-  .transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
-  .pipe(
-    z
-      .string()
-      .min(4, { error: "ID proof number is too short" })
-      .max(30, { error: "ID proof number is too long" })
-      .regex(/^[A-Z0-9]+$/, { error: "Use only letters and digits" }),
-  );
-
 export const residentSchema = z
   .object({
     full_name: requiredText("Full name", 120),
@@ -242,8 +228,6 @@ export const residentSchema = z
     email: optional(email),
     gender: z.enum(GENDERS, { error: "Choose a gender" }),
     dob: isoDate("Date of birth"),
-    id_proof_type: z.enum(ID_PROOF_TYPES, { error: "Choose an ID proof type" }),
-    id_proof_number: idProofNumber,
     guardian_name: optional(requiredText("Guardian name", 120)),
     guardian_phone: optional(indianMobile),
     permanent_address: requiredText("Permanent address", 500),
@@ -260,13 +244,6 @@ export const residentSchema = z
       path: ["dob"],
     },
   )
-  .refine(
-    (resident) => ID_PROOF_FORMATS[resident.id_proof_type].pattern.test(resident.id_proof_number),
-    {
-      error: "ID proof number does not match the chosen document",
-      path: ["id_proof_number"],
-    },
-  )
   .refine((resident) => resident.joining_date >= resident.dob, {
     error: "Joining date cannot be before the date of birth",
     path: ["joining_date"],
@@ -277,13 +254,43 @@ export const residentSchema = z
  * catch a number typed against the wrong document type, loose enough for
  * older formats (driving licences and voter IDs vary by state).
  */
-export const ID_PROOF_FORMATS: Record<IdProofType, { pattern: RegExp; example: string }> = {
-  aadhaar: { pattern: /^[2-9][0-9]{11}$/, example: "12 digits" },
-  pan: { pattern: /^[A-Z]{5}[0-9]{4}[A-Z]$/, example: "ABCDE1234F" },
-  passport: { pattern: /^[A-Z][0-9]{7}$/, example: "A1234567" },
-  driving_licence: { pattern: /^[A-Z]{2}[0-9A-Z]{8,14}$/, example: "KA0120190001234" },
-  voter_id: { pattern: /^[A-Z]{3}[0-9]{7}$/, example: "ABC1234567" },
+const ID_PROOF_FORMATS: Record<IdProofType, RegExp> = {
+  aadhaar: /^[2-9][0-9]{11}$/,
+  pan: /^[A-Z]{5}[0-9]{4}[A-Z]$/,
+  passport: /^[A-Z][0-9]{7}$/,
+  driving_licence: /^[A-Z]{2}[0-9A-Z]{8,14}$/,
+  voter_id: /^[A-Z]{3}[0-9]{7}$/,
 };
+
+/** ID numbers are compared without spaces or dashes, upper-cased. */
+const idProofNumber = z
+  .string()
+  .transform((value) => value.replace(/[\s-]/g, "").toUpperCase())
+  .pipe(z.string().regex(/^[A-Z0-9]{4,30}$/, { error: "ID proof number is not valid" }));
+
+/**
+ * ID proof in an imported spreadsheet. The app no longer asks for it, but
+ * files that already have it are still accepted.
+ */
+export const importedIdProofSchema = z
+  .object({
+    id_proof_type: optional(z.enum(ID_PROOF_TYPES, { error: "ID proof type is not valid" })),
+    id_proof_number: optional(idProofNumber),
+  })
+  .refine((id) => (id.id_proof_type === null) === (id.id_proof_number === null), {
+    error: "Give both the ID proof type and number, or neither",
+    path: ["id_proof_number"],
+  })
+  .refine(
+    (id) =>
+      id.id_proof_type === null ||
+      id.id_proof_number === null ||
+      ID_PROOF_FORMATS[id.id_proof_type].test(id.id_proof_number),
+    {
+      error: "ID proof number does not match the chosen document",
+      path: ["id_proof_number"],
+    },
+  );
 
 /** Editing a resident: contact, address, guardian and notes (E5-T2). */
 export const residentUpdateSchema = z.object({
@@ -297,9 +304,9 @@ export const residentUpdateSchema = z.object({
 });
 
 /** A status change (E5-T6). Allowed transitions are enforced by the database. */
-export const residentStatusSchema = z.object({
+export const residentLeftSchema = z.object({
   resident_id: uuid("Resident"),
-  status: z.enum(RESIDENT_STATUSES, { error: "Choose a status" }),
+  left: z.enum(["yes", "no"]),
 });
 
 export type ResidentInput = z.output<typeof residentSchema>;
@@ -719,10 +726,9 @@ export const complaintSchema = z
     path: ["room_id"],
   });
 
-export const complaintStatusSchema = z.object({
+export const complaintFinishedSchema = z.object({
   id: uuid("Complaint"),
-  status: z.enum(COMPLAINT_STATUSES, { error: "Choose a status" }),
-  note: optional(requiredText("Note", 2000)),
+  finished: z.enum(["yes", "no"]),
 });
 
 export const complaintAssignSchema = z.object({

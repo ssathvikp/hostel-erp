@@ -4,28 +4,27 @@ import { focusRing } from "@/components/ui";
 import { floorLabel } from "@/features/rooms/options";
 import { cn } from "@/lib/cn";
 
-import { MARKS, type Mark } from "../marks";
-import type { OccupancyBed, OccupancyRoom, OccupancySnapshot } from "../queries";
+import { MARKS, markOf, type Mark } from "../marks";
+import type { OccupancyRoom, OccupancySnapshot } from "../queries";
 
-const LEGEND: readonly { mark: Mark; label: string }[] = [
-  { mark: "taken", label: "Taken" },
-  { mark: "owes", label: "Taken, rent overdue" },
-  { mark: "free", label: "Free" },
-  { mark: "closed", label: "Out of service" },
+/** `always` is off for the two that are only explained when a bed has them. */
+const LEGEND: readonly { mark: Mark; label: string; always: boolean }[] = [
+  { mark: "owes", label: "Pending", always: true },
+  { mark: "paid", label: "Paid", always: true },
+  { mark: "unbilled", label: "No bill yet", always: false },
+  { mark: "free", label: "Empty", always: true },
+  { mark: "closed", label: "Out of service", always: false },
 ];
 
-function markOf(bed: OccupancyBed, owing: ReadonlySet<string>): Mark {
-  if (bed.occupant) return owing.has(bed.occupant.id) ? "owes" : "taken";
-  return bed.status === "available" ? "free" : bed.status === "occupied" ? "taken" : "closed";
-}
-
-/** "Room 101: 2 of 3 beds taken, 1 overdue, 1 free". */
+/** "Room 101: 2 of 3 beds taken, 1 pending, 1 paid, 1 empty". */
 function describe(room: OccupancyRoom, marks: readonly Mark[]): string {
   const count = (mark: Mark) => marks.filter((m) => m === mark).length;
   const parts = [
-    `${count("taken") + count("owes")} of ${marks.length} beds taken`,
-    count("owes") > 0 && `${count("owes")} overdue`,
-    count("free") > 0 && `${count("free")} free`,
+    `${count("unbilled") + count("paid") + count("owes")} of ${marks.length} beds taken`,
+    count("owes") > 0 && `${count("owes")} pending`,
+    count("paid") > 0 && `${count("paid")} paid`,
+    count("unbilled") > 0 && `${count("unbilled")} with no bill yet`,
+    count("free") > 0 && `${count("free")} empty`,
     count("closed") > 0 && `${count("closed")} out of service`,
   ];
   return `Room ${room.number}: ${parts.filter(Boolean).join(", ")}`;
@@ -41,12 +40,20 @@ function Slot({ mark }: { mark: Mark }) {
  */
 export function BedBoard({
   snapshot,
-  owing,
+  owed,
+  unbilled,
 }: {
   snapshot: OccupancySnapshot;
-  /** Residents with rent past its due date. */
-  owing: ReadonlySet<string>;
+  /** What each resident who has been billed still owes, in paise. */
+  owed: ReadonlyMap<string, number>;
+  /** Who still needs a bill for this month. */
+  unbilled: ReadonlySet<string>;
 }) {
+  const used = new Set(
+    snapshot.floors.flatMap((floor) =>
+      floor.roomList.flatMap((room) => room.beds.map((bed) => markOf(bed, owed, unbilled))),
+    ),
+  );
   return (
     <div>
       <ul className="divide-y divide-slate-100">
@@ -57,7 +64,7 @@ export function BedBoard({
             </p>
             <ul className="flex flex-wrap gap-1.5">
               {floor.roomList.map((room) => {
-                const marks = room.beds.map((bed) => markOf(bed, owing));
+                const marks = room.beds.map((bed) => markOf(bed, owed, unbilled));
                 return (
                   <li key={room.id}>
                     <Link
@@ -84,7 +91,7 @@ export function BedBoard({
         ))}
       </ul>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
-        {LEGEND.map(({ mark, label }) => (
+        {LEGEND.filter(({ mark, always }) => always || used.has(mark)).map(({ mark, label }) => (
           <li key={mark} className="flex items-center gap-1.5">
             <span aria-hidden="true" className={cn("h-3.5 w-2 rounded-[2px]", MARKS[mark])} />
             {label}

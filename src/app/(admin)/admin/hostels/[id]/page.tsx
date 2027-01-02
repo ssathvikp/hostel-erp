@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `${title.toLowerCase().replace(/\W+/g, "-")}-heading`;
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="text-base font-semibold text-slate-900">
+      <h2 id={id} className="text-lg font-semibold text-slate-900">
         {title}
       </h2>
       {children}
@@ -47,13 +47,8 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
     // Nothing about the hostel is read until a reason is given.
     return (
       <div className="space-y-6">
-        <Link
-          href="/admin/hostels"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All hostels
-        </Link>
         <PageHeader
+          back={{ href: "/admin/hostels", label: "All hostels" }}
           title="Open a hostel for support"
           description="You will see its rooms, residents, occupancy and fees exactly as the owner does, without being able to change anything."
         />
@@ -74,36 +69,28 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
   return (
     <div className="space-y-8">
       <div>
-        <Link
-          href="/admin/hostels"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← All hostels
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={hostel.name}
-            description={
-              <>
-                {hostel.address} ·{" "}
-                <Link
-                  href={`/admin/customers/${hostel.owner_id}`}
-                  className="text-brand-700 hover:underline"
-                >
-                  {hostel.owner_email}
-                </Link>
-              </>
-            }
-            actions={<SuspendButton hostelId={hostel.id} status={hostel.status} />}
-          />
-        </div>
+        <PageHeader
+          back={{ href: "/admin/hostels", label: "All hostels" }}
+          title={hostel.name}
+          description={
+            <>
+              {hostel.address} ·{" "}
+              <Link
+                href={`/admin/customers/${hostel.owner_id}`}
+                className="text-brand-700 hover:underline"
+              >
+                {hostel.owner_email}
+              </Link>
+            </>
+          }
+          actions={<SuspendButton hostelId={hostel.id} status={hostel.status} />}
+        />
         <div className="flex flex-wrap items-center gap-3">
           <HostelStatusBadge status={hostel.status} />
           {hostel.phone && <span className="text-sm text-slate-600">{hostel.phone}</span>}
         </div>
         <Alert tone="info" className="mt-4" title="Read-only support view">
-          Reason recorded: {reason}. The owner can see this visit. ID proof files are never shown
-          here.
+          Reason recorded: {reason}. The owner can see this visit.
         </Alert>
       </div>
 
@@ -166,7 +153,6 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
                 <Th>Phone</Th>
                 <Th>Bed</Th>
                 <Th>Status</Th>
-                <Th>ID proof</Th>
               </tr>
             </THead>
             <TBody>
@@ -176,9 +162,6 @@ export default async function AdminHostelPage({ params }: { params: Promise<{ id
                   <Td label="Phone">{resident.phone ?? "—"}</Td>
                   <Td label="Bed">{resident.bed_label ?? "—"}</Td>
                   <Td label="Status">{resident.status}</Td>
-                  <Td label="ID proof" className="text-slate-600">
-                    {resident.id_proof}
-                  </Td>
                 </Tr>
               ))}
             </TBody>

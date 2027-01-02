@@ -8,17 +8,18 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded bg-slate-200 ${className}`} />;
 }
 
-export function FiguresSkeleton() {
+export function FiguresSkeleton({ count = 4 }: { count?: 2 | 4 }) {
   return (
     <div
       role="status"
       aria-label="Loading figures"
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-slate-100 lg:grid-cols-4"
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-slate-100 ${count === 4 ? "md:grid-cols-4" : ""}`}
     >
-      {[0, 1, 2, 3].map((i) => (
+      {Array.from({ length: count }, (_, i) => (
         <div key={i} className="bg-white p-3 md:p-4">
           <Block className="h-4 w-20" />
           <Block className="mt-2 h-7 w-24" />
+          {count === 2 && <Block className="mt-1 h-4 w-full max-w-44" />}
         </div>
       ))}
     </div>
@@ -35,11 +36,24 @@ export function BedSkeleton() {
   );
 }
 
-export function AttentionSkeleton() {
+export function TodoSkeleton() {
   return (
-    <div role="status" aria-label="Loading what needs you today">
-      <Block className="mb-2 h-4 w-32" />
-      <Block className="h-14 w-full" />
+    <div role="status" aria-label="Loading what there is to do">
+      <Block className="mb-3 h-7 w-52" />
+      <Block className="h-[4.5rem] w-full" />
+    </div>
+  );
+}
+
+/** Weekly complaints, then recent activity and pending payments. */
+export function WorkQueueSkeleton() {
+  return (
+    <div className="space-y-6">
+      <PanelSkeleton height="h-20" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <PanelSkeleton />
+        <PanelSkeleton />
+      </div>
     </div>
   );
 }

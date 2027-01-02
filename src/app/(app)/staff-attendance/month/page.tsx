@@ -30,12 +30,12 @@ import { todayIst } from "@/lib/validation";
 export const metadata: Metadata = { title: "Staff attendance, month" };
 
 const CELL: Record<DayState, string> = {
-  present: "bg-emerald-50 text-emerald-800",
-  half_day: "bg-amber-50 text-amber-900",
-  absent: "bg-red-50 font-semibold text-red-800",
+  present: "bg-slate-50 text-slate-800",
+  half_day: "bg-slate-200 text-slate-900",
+  absent: "bg-slate-800 font-semibold text-white",
   leave: "bg-brand-50 text-slate-800",
   week_off: "bg-slate-100 text-slate-700",
-  unmarked: "text-amber-800",
+  unmarked: "text-slate-900",
   outside: "bg-slate-50",
 };
 
@@ -67,30 +67,21 @@ export default async function AttendanceMonthPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/staff-attendance"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline md:min-h-0"
-        >
-          ← Mark a day
-        </Link>
-        <div className="mt-2">
-          <PageHeader
-            title={`Staff attendance, ${formatMonth(month)}`}
-            actions={
-              people.length > 0 && (
-                <Link
-                  href={`/staff-attendance/export?month=${month.slice(0, 7)}`}
-                  prefetch={false}
-                  className={link}
-                >
-                  Download (CSV)
-                </Link>
-              )
-            }
-          />
-        </div>
-      </div>
+      <PageHeader
+        back={{ href: "/staff-attendance", label: "Mark a day" }}
+        title={`Staff attendance, ${formatMonth(month)}`}
+        actions={
+          people.length > 0 && (
+            <Link
+              href={`/staff-attendance/export?month=${month.slice(0, 7)}`}
+              prefetch={false}
+              className={link}
+            >
+              Download (CSV)
+            </Link>
+          )
+        }
+      />
       <nav aria-label="Months" className="flex gap-3">
         <Link href={href(shiftMonth(month, -1))} className={link}>
           Month before
@@ -118,7 +109,7 @@ export default async function AttendanceMonthPage({
                   <p className="text-slate-600">{STAFF_JOB_LABELS[person.job as StaffJob]}</p>
                   <p className="text-slate-900">{countsLine(counts)}</p>
                   {counts.unmarked > 0 && (
-                    <p className="font-medium text-amber-800">{unmarkedLine(counts)}</p>
+                    <p className="font-medium text-slate-900">{unmarkedLine(counts)}</p>
                   )}
                   <details>
                     <summary className="flex min-h-11 cursor-pointer items-center font-medium text-brand-700">
@@ -219,7 +210,7 @@ export default async function AttendanceMonthPage({
                         <td
                           className={cn(
                             "border-l border-slate-100 tabular-nums",
-                            counts.unmarked > 0 ? "font-semibold text-amber-800" : "text-slate-900",
+                            counts.unmarked > 0 ? "font-semibold text-slate-900" : "text-slate-900",
                           )}
                         >
                           {counts.unmarked}

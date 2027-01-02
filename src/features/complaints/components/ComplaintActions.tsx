@@ -2,7 +2,16 @@
 
 import { useActionState, useEffect, useState } from "react";
 
-import { Alert, Button, Checkbox, Input, Modal, Select, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  buttonClass,
+  Checkbox,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+} from "@/components/ui";
 import { paiseToInput } from "@/lib/money";
 import { todayIst } from "@/lib/validation";
 import { shrinkInputFiles } from "@/lib/images/shrink";
@@ -10,11 +19,10 @@ import { COMPLAINT_VIDEO_MAX_BYTES } from "@/lib/complaints/file-type";
 import { FORM_FILE_MAX_BYTES } from "@/lib/uploads";
 import { formFailure, initialFormState, type FormState } from "@/lib/validation/result";
 import { whatsappLink } from "@/lib/whatsapp";
-import { COMPLAINT_NEXT_STATUSES, type ComplaintPriority, type ComplaintStatus } from "@/types";
+import type { ComplaintPriority } from "@/types";
 
 import {
   assignComplaint,
-  changeComplaintStatus,
   commentOnComplaint,
   createJobLink,
   finishComplaintUpload,
@@ -25,7 +33,7 @@ import {
   updateComplaint,
   uploadComplaintFile,
 } from "../actions";
-import { COMPLAINT_STATUS_ACTIONS, PAYOUT_MODE_OPTIONS, PRIORITY_OPTIONS } from "../options";
+import { PAYOUT_MODE_OPTIONS, PRIORITY_OPTIONS } from "../options";
 
 /** A form inside a modal opened by a button; closes itself once saved. */
 function useDialog(state: FormState) {
@@ -39,7 +47,7 @@ function useDialog(state: FormState) {
 function Announce({ state }: { state: FormState }) {
   if (state.status === "success" && state.message) {
     return (
-      <p role="status" className="text-sm text-emerald-700">
+      <p role="status" className="text-sm text-slate-900">
         {state.message}
       </p>
     );
@@ -48,87 +56,6 @@ function Announce({ state }: { state: FormState }) {
     return <Alert tone="error">{state.formError}</Alert>;
   }
   return null;
-}
-
-/** Statuses that need a note, and what the note is called. */
-const NOTE_REQUIRED: Partial<Record<ComplaintStatus, string>> = {
-  on_hold: "Why is it on hold",
-  reopened: "Why reopen it",
-};
-
-/**
- * One button per status the complaint can move to next (E15-T1). Assigning
- * happens through the worker picker instead, so "assigned" is not offered.
- */
-export function StatusButtons({ id, status }: { id: string; status: ComplaintStatus }) {
-  const [state, action, pending] = useActionState(changeComplaintStatus, initialFormState);
-  const { open, setOpen } = useDialog(state);
-  const [target, setTarget] = useState<ComplaintStatus | null>(null);
-  // "Back to open" only makes sense to take a complaint off hold.
-  const next = COMPLAINT_NEXT_STATUSES[status].filter(
-    (s) => s !== "assigned" && (s !== "open" || status === "on_hold"),
-  );
-  const formId = `status-${id}`;
-  const noteLabel = target ? NOTE_REQUIRED[target] : undefined;
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        {next.map((s) => (
-          <Button
-            key={s}
-            size="sm"
-            variant={s === "resolved" ? "primary" : "secondary"}
-            onClick={() => {
-              setTarget(s);
-              setOpen(true);
-            }}
-          >
-            {COMPLAINT_STATUS_ACTIONS[s]}
-          </Button>
-        ))}
-      </div>
-      {state.status === "success" && <Announce state={state} />}
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={target ? COMPLAINT_STATUS_ACTIONS[target] : ""}
-        description={
-          target === "resolved"
-            ? "The resident should confirm the fix. A bed taken out of service comes back now."
-            : target === "closed"
-              ? "Closing ends the complaint and any job link. It can be reopened later."
-              : undefined
-        }
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" form={formId} loading={pending}>
-              {target ? COMPLAINT_STATUS_ACTIONS[target] : "Save"}
-            </Button>
-          </>
-        }
-      >
-        <form key={state.id} id={formId} action={action} noValidate className="space-y-4">
-          {state.formError && <Alert tone="error">{state.formError}</Alert>}
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="status" value={target ?? ""} />
-          <Textarea
-            id={`${formId}-note`}
-            name="note"
-            label={noteLabel ?? "Note"}
-            required={Boolean(noteLabel)}
-            hint={noteLabel ? undefined : "Optional. Saved in the history."}
-            defaultValue={state.values?.note ?? ""}
-            maxLength={2000}
-            error={state.fieldErrors.note?.[0]}
-          />
-        </form>
-      </Modal>
-    </div>
-  );
 }
 
 /** Choose or change the worker, or let routing find one (E15-T7). */
@@ -233,7 +160,7 @@ export function PriorityForm({
         label="Priority"
         options={PRIORITY_OPTIONS}
         defaultValue={priority}
-        hint="Sets the response and fix targets."
+        hint="Urgent ones stand out in the list."
       />
       {hasResident && (
         <Checkbox
@@ -352,7 +279,7 @@ export function JobLinkPanel({
                 href={whatsappLink(message, workerPhone)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                className={buttonClass({ variant: "secondary", size: "sm" })}
               >
                 Send on WhatsApp
               </a>

@@ -1,13 +1,11 @@
 import type { BadgeTone, SelectOption } from "@/components/ui";
 import {
   COMPLAINT_PRIORITIES,
-  COMPLAINT_STATUSES,
   MAINTENANCE_UNITS,
   PAYOUT_MODES,
   TRADES,
   type ComplaintPriority,
   type ComplaintStatus,
-  type ComplaintTargetState,
   type MaintenanceUnit,
   type PayoutMode,
   type Trade,
@@ -34,20 +32,22 @@ export const COMPLAINT_STATUS_TONES: Record<ComplaintStatus, BadgeTone> = {
   reopened: "danger",
 };
 
-/** The verb on the button that moves a complaint to each status. */
-export const COMPLAINT_STATUS_ACTIONS: Record<ComplaintStatus, string> = {
-  open: "Back to open",
-  assigned: "Assigned",
-  in_progress: "Start work",
-  on_hold: "Put on hold",
-  resolved: "Mark resolved",
-  closed: "Close",
-  reopened: "Reopen",
-};
+/** All a hostel needs to know: still in progress, or finished. */
+export const isFinished = (complaint: { status: ComplaintStatus }) =>
+  complaint.status === "resolved" || complaint.status === "closed";
 
-export const COMPLAINT_STATUS_OPTIONS: readonly SelectOption[] = COMPLAINT_STATUSES.map(
-  (status) => ({ value: status, label: COMPLAINT_STATUS_LABELS[status] }),
-);
+/** The resident's "it is fixed" counts only for this fix, not one before it was brought back. */
+export const isConfirmed = (complaint: {
+  status: ComplaintStatus;
+  resolvedAt: string | null;
+  confirmedAt: string | null | undefined;
+}) =>
+  isFinished(complaint) &&
+  Boolean(complaint.confirmedAt) &&
+  (!complaint.resolvedAt || new Date(complaint.confirmedAt!) >= new Date(complaint.resolvedAt));
+
+/** The reason the database needs, where the history already says it in its headline. */
+export const NOT_FINISHED_NOTE = "Marked not finished.";
 
 export const PRIORITY_LABELS: Record<ComplaintPriority, string> = {
   urgent: "Urgent",
@@ -67,22 +67,6 @@ export const PRIORITY_OPTIONS: readonly SelectOption[] = COMPLAINT_PRIORITIES.ma
   value: priority,
   label: PRIORITY_LABELS[priority],
 }));
-
-export const TARGET_LABELS: Record<ComplaintTargetState, string> = {
-  on_track: "On track",
-  due_soon: "Due soon",
-  overdue: "Overdue",
-  paused: "Paused",
-  done: "Done",
-};
-
-export const TARGET_TONES: Record<ComplaintTargetState, BadgeTone> = {
-  on_track: "success",
-  due_soon: "warning",
-  overdue: "danger",
-  paused: "neutral",
-  done: "neutral",
-};
 
 export const TRADE_LABELS: Record<Trade, string> = {
   electrician: "Electrician",
@@ -126,14 +110,6 @@ export const PAYOUT_MODE_OPTIONS: readonly SelectOption[] = PAYOUT_MODES.map((mo
   value: mode,
   label: PAYOUT_MODE_LABELS[mode],
 }));
-
-export function isComplaintStatus(value: unknown): value is ComplaintStatus {
-  return (COMPLAINT_STATUSES as readonly unknown[]).includes(value);
-}
-
-export function isPriority(value: unknown): value is ComplaintPriority {
-  return (COMPLAINT_PRIORITIES as readonly unknown[]).includes(value);
-}
 
 /** "every 3 months", "every week". */
 export function everyLabel(every: number, unit: MaintenanceUnit): string {

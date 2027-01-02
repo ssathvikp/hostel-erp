@@ -66,9 +66,9 @@ export async function importResidents(
   const { data, error } = await context.supabase.rpc("import_residents", {
     p_hostel_id: context.hostel.id,
     // The full ID number stops here: only its fingerprint is sent on.
-    p_rows: parsed.rows.map(({ id_proof_number, ...row }) => ({
+    p_rows: parsed.rows.map(({ id_proof_type, id_proof_number, ...row }) => ({
       ...row,
-      ...protectIdProof(row.id_proof_type, id_proof_number),
+      ...(id_proof_type && id_proof_number && protectIdProof(id_proof_type, id_proof_number)),
     })),
   });
   if (error) return importFailure("importResidents", error);

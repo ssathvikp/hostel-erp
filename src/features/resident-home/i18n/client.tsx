@@ -55,7 +55,9 @@ export function LanguagePicker() {
           aria-pressed={code === language}
           disabled={pending}
           onClick={() => {
-            document.cookie = `${LANGUAGE_COOKIE}=${code}; path=/home; max-age=${YEAR_SECONDS}; samesite=lax`;
+            // Kept for /home alone before residents could sign in at /resident.
+            document.cookie = `${LANGUAGE_COOKIE}=; path=/home; max-age=0; samesite=lax`;
+            document.cookie = `${LANGUAGE_COOKIE}=${code}; path=/; max-age=${YEAR_SECONDS}; samesite=lax`;
             startTransition(() => router.refresh());
           }}
           className={cn(

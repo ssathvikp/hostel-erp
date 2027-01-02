@@ -15,9 +15,9 @@ either, both or neither.
    rupee to it to check, and turns it on.
 2. Rent on the [resident's own page](resident-home.md) shows what is owed, a
    button that opens a UPI app, and a QR code. The resident pays, then sends
-   the 12-digit UPI reference and a screenshot.
-3. The payment waits at **Fees → UPI payments** (`/fees/upi`) and on the
-   dashboard. The owner or staff check that the money is in the bank and
+   the screenshot. They are not asked for the UPI reference (UTR).
+3. The payment waits, with its screenshot, at the top of **Fees** under
+   "Payments to confirm". The owner or staff check that the money is in the bank and
    choose **Received**, or **Not received** with a reason the resident sees.
 4. Only then is a payment recorded, with a receipt number. Anything over the
    dues becomes the resident's credit.
@@ -26,13 +26,16 @@ either, both or neither.
 
 Money goes straight from the resident's bank to the hostel's. No bank tells
 Hostel ERP about it, so the app cannot know that it arrived. **A screenshot
-is not proof**: fake ones are easy to make. Match the reference and the
-amount with the bank statement or UPI app, never with the screenshot alone.
+is not proof**: fake ones are easy to make. Match the amount, the
+day and the payer with the bank statement or UPI app, never with the
+screenshot alone.
 
 ### What limits fraud
 
-- A reference works once per hostel, in claims waiting or received and in
-  payments recorded by hand.
+- The same screenshot sent twice is pointed out.
+- The same amount for the same day, sent again within 10 minutes, is refused.
+- Claims sent with a reference (before 1 January 2027) keep it, and it works
+  once per hostel.
 - A resident can claim at most what they owe, up to 5 times a day, for a
   payment made in the last 30 days.
 - Every change of UPI ID is kept with who made it and when, and staff cannot

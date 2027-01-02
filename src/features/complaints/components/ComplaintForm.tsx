@@ -116,7 +116,7 @@ export function ComplaintForm({
         <legend className="text-sm font-medium text-slate-800">Where</legend>
         <div className="flex gap-6 text-sm">
           {(["room", "area"] as const).map((option) => (
-            <label key={option} className="flex items-center gap-2">
+            <label key={option} className="flex min-h-11 items-center gap-2 md:min-h-0">
               <input
                 type="radio"
                 name="place"

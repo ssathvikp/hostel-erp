@@ -4,9 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { focusRing } from "@/components/ui";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
+
+import { KeyTag } from "./KeyTag";
+
+/** The usual ring is black, so on the dark header it is white. */
+const paintRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 const NAV = [
   { href: "/admin", label: "Overview" },
@@ -20,7 +25,7 @@ const NAV = [
 
 /**
  * The platform admin area's own chrome (E10-T2): no hostel switcher, no
- * tenant navigation, and a colour that makes it obvious where you are.
+ * tenant navigation, and its own name on top so it is obvious where you are.
  */
 export function AdminShell({ email, children }: { email: string; children: ReactNode }) {
   const pathname = usePathname();
@@ -33,18 +38,23 @@ export function AdminShell({ email, children }: { email: string; children: React
         Skip to content
       </a>
       <header className="bg-slate-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-2 sm:px-6">
           <Link
             href="/admin"
-            className={cn("flex items-center gap-2 rounded-md font-semibold", focusRing)}
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-md font-semibold md:min-h-0",
+              paintRing,
+            )}
           >
-            <span className="grid size-7 place-items-center rounded-md bg-amber-400 text-sm font-bold text-slate-900">
-              A
-            </span>
+            <KeyTag className="h-7 w-auto shrink-0" />
             Hostel ERP admin
           </Link>
-          <nav aria-label="Admin" className="flex-1">
-            <ul className="flex flex-wrap gap-1">
+          {/* On a phone or tablet: a line of its own that scrolls sideways. */}
+          <nav
+            aria-label="Admin"
+            className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:overflow-visible lg:px-0"
+          >
+            <ul className="flex gap-1 py-1 whitespace-nowrap">
               {NAV.map((item) => {
                 const active =
                   item.href === "/admin"
@@ -56,9 +66,11 @@ export function AdminShell({ email, children }: { email: string; children: React
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "block rounded-md px-3 py-1.5 text-sm font-medium",
-                        focusRing,
-                        active ? "bg-white/15 text-white" : "text-slate-300 hover:text-white",
+                        "flex min-h-11 items-center rounded-md px-3 py-1.5 text-sm font-medium lg:min-h-9",
+                        paintRing,
+                        active
+                          ? "bg-white font-semibold text-slate-900"
+                          : "text-slate-200 hover:bg-white/10",
                       )}
                     >
                       {item.label}
@@ -68,12 +80,15 @@ export function AdminShell({ email, children }: { email: string; children: React
               })}
             </ul>
           </nav>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-slate-300">{email}</span>
+          <div className="ml-auto flex min-w-0 items-center gap-3 text-sm">
+            <span className="max-w-56 truncate text-slate-300 max-sm:hidden">{email}</span>
             <form action={signOut}>
               <button
                 type="submit"
-                className={cn("rounded-md px-2 py-1 font-medium hover:bg-white/10", focusRing)}
+                className={cn(
+                  "min-h-11 rounded-md px-3 font-medium whitespace-nowrap md:min-h-9 hover:bg-white/10",
+                  paintRing,
+                )}
               >
                 Sign out
               </button>
