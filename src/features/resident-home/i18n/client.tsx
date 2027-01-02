@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useMemo, useTransition, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, useTransition, type ReactNode } from "react";
 
+import { Modal } from "@/components/ui/Modal";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
 
@@ -41,6 +42,52 @@ export const useLanguage = () => useContext(LanguageContext).language;
 
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
+function saveLanguage(code: Language) {
+  // Kept for /home alone before residents could sign in at /resident.
+  document.cookie = `${LANGUAGE_COOKIE}=; path=/home; max-age=0; samesite=lax`;
+  document.cookie = `${LANGUAGE_COOKIE}=${code}; path=/; max-age=${YEAR_SECONDS}; samesite=lax`;
+}
+
+/** Asks for the language once, on the first visit from a phone. */
+export function LanguageWelcome() {
+  const { language, t } = useContext(LanguageContext);
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  return (
+    <Modal
+      open={open}
+      // Closed without choosing, and after choosing: the answer is kept either way.
+      onClose={() => {
+        if (!document.cookie.includes(`${LANGUAGE_COOKIE}=`)) saveLanguage(language);
+        setOpen(false);
+      }}
+      title={t("Choose your language")}
+      description={t("You can change this any time in Settings.")}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        {LANGUAGES.map(({ code, label }) => (
+          <button
+            key={code}
+            type="button"
+            lang={code}
+            onClick={() => {
+              saveLanguage(code);
+              setOpen(false);
+              router.refresh();
+            }}
+            className={cn(
+              "min-h-14 rounded-md border border-slate-300 bg-white px-3 text-base font-medium text-slate-900 hover:border-brand-600 hover:bg-brand-50",
+              focusRing,
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
 export function LanguagePicker() {
   const { language, t } = useContext(LanguageContext);
   const router = useRouter();
@@ -55,9 +102,7 @@ export function LanguagePicker() {
           aria-pressed={code === language}
           disabled={pending}
           onClick={() => {
-            // Kept for /home alone before residents could sign in at /resident.
-            document.cookie = `${LANGUAGE_COOKIE}=; path=/home; max-age=0; samesite=lax`;
-            document.cookie = `${LANGUAGE_COOKIE}=${code}; path=/; max-age=${YEAR_SECONDS}; samesite=lax`;
+            saveLanguage(code);
             startTransition(() => router.refresh());
           }}
           className={cn(

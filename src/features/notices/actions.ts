@@ -26,7 +26,7 @@ import {
 } from "@/lib/validation";
 
 import { checkNoticeFile } from "./file";
-import { NOTICE_BUCKET, NOTICE_KINDS } from "./options";
+import { lastDay, NOTICE_BUCKET, NOTICE_KINDS, NOTICE_STAYS } from "./options";
 
 const NOT_FOUND = "This notice could not be found. Refresh the page.";
 
@@ -45,6 +45,7 @@ const noticeSchema = z.object({
   title: requiredText("Title", 120),
   body: optional(z.string().trim().max(4000, { error: "Keep it under 4000 characters" })),
   pinned: z.enum(["on"]).optional(),
+  stay: z.enum(NOTICE_STAYS, { error: "Choose how long it stays" }),
   show_until: optional(isoDate("Last day")),
 });
 
@@ -52,11 +53,14 @@ const noticeSchema = z.object({
 export async function postNotice(_previous: FormState, formData: FormData): Promise<FormState> {
   const denied = await ownerOnly();
   if (denied) return denied;
-  const values = formValues(formData, ["kind", "title", "body", "pinned", "show_until"]);
+  const values = formValues(formData, ["kind", "title", "body", "pinned", "stay", "show_until"]);
   const parsed = validateFormData(noticeSchema, formData);
   if (!parsed.ok) return formFailure(undefined, values, parsed.fieldErrors);
-  const { kind, title, body, pinned, show_until } = parsed.data;
-  if (show_until && show_until < todayIst()) {
+  const { kind, title, body, pinned, stay, show_until } = parsed.data;
+  if (stay === "date" && !show_until) {
+    return formFailure(undefined, values, { show_until: ["Choose the last day"] });
+  }
+  if (stay === "date" && show_until && show_until < todayIst()) {
     return formFailure(undefined, values, { show_until: ["Choose today or a later day"] });
   }
   const { active } = await getHostelContext();
@@ -91,7 +95,7 @@ export async function postNotice(_previous: FormState, formData: FormData): Prom
     body: body ?? null,
     file_path: path,
     pinned: pinned === "on",
-    show_until: show_until ?? null,
+    show_until: lastDay(stay, todayIst(), show_until),
   });
   if (error) {
     if (path) await supabase.storage.from(NOTICE_BUCKET).remove([path]);

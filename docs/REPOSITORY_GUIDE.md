@@ -513,10 +513,15 @@ a settings check, a backup command and `/api/health`
 ([launch.md](launch.md)).
 
 **Taken off the screens, kept in the database:** ID proof, deposits, credit,
-one-off charges, discounts and consent recorded by staff. Residents agree and
-withdraw on their own page. A deposit still held for someone who has left can
+one-off charges, discounts and consent recorded by staff. A deposit still held for someone who has left can
 be settled from their record. Everything taken out, and how to bring it back:
 [REMOVED_FEATURES_FOR_THE_FUTURE.md](../REMOVED_FEATURES_FOR_THE_FUTURE.md).
+
+**Changed on the resident's page.** The first visit shows a popup to choose the
+language, which can be changed in Settings there. The newest notice is at the
+top, with no notices item when there are none, and the next meal shows without
+opening the menu. Taken off: agreeing to the privacy notice, skipping a meal,
+and private messages to only the owner ([resident-home.md](resident-home.md)).
 
 **Not tested.** A hosted project, real email, SMS, a real phone's
 notifications, and the translations.

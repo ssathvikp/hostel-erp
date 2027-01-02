@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { choosePin, enterPin, sendFromHome } from "@/features/conversations/home-actions";
+import { sendFromHome } from "@/features/conversations/home-actions";
 import { tellLeaving, tellStaying } from "@/features/leaving/home-actions";
 import {
   notificationsAreOn,
@@ -11,12 +11,7 @@ import {
 } from "@/features/push/actions";
 import { changePassword } from "@/features/resident-accounts/home-actions";
 import { respondToFix } from "@/features/resident-complaints/actions";
-import {
-  giveConsent,
-  raiseFromHome,
-  skipMeal,
-  withdrawConsent,
-} from "@/features/resident-home/actions";
+import { raiseFromHome } from "@/features/resident-home/actions";
 import { claimPayment } from "@/features/upi/resident-actions";
 
 import { connectToDatabase } from "../support/db";
@@ -117,24 +112,13 @@ const ACTIONS: [string, (token: string) => Promise<unknown>][] = [
       ),
   ],
   [
-    "skipMeal",
-    (token) => skipMeal(idle, form({ token, day: daysFromToday(2), meal: "lunch", skip: "true" })),
-  ],
-  ["giveConsent", (token) => giveConsent(idle, form({ token }))],
-  ["withdrawConsent", (token) => withdrawConsent(idle, form({ token }))],
-  [
     "changePassword",
     (token) =>
       changePassword(idle, form({ token, current: password, password: "Forged pass word" })),
   ],
   ["tellLeaving", (token) => tellLeaving(idle, form({ token, leave_on: daysFromToday(20) }))],
   ["tellStaying", (token) => tellStaying(idle, form({ token }))],
-  [
-    "sendFromHome",
-    (token) => sendFromHome(idle, form({ token, audience: "office", body: "Forged message" })),
-  ],
-  ["choosePin", (token) => choosePin(idle, form({ token, pin: "7391" }))],
-  ["enterPin", (token) => enterPin(idle, form({ token, pin: "1111" }))],
+  ["sendFromHome", (token) => sendFromHome(idle, form({ token, body: "Forged message" }))],
   [
     "respondToFix",
     (token) =>
@@ -186,21 +170,13 @@ describe("a signed-in resident's address, copied to another phone", () => {
 
 it("still works from their own phone, and from the private link", async () => {
   jar.set("resident_session", session);
-  const consents = async () =>
-    (await everything()).consents.filter(
-      (row: { withdrawn_at: string | null }) => !row.withdrawn_at,
-    ).length;
-  expect(await withdrawConsent(idle, form({ token: key }))).toMatchObject({ status: "success" });
-  expect(await consents()).toBe(0);
   expect(await turnOnNotifications(key, subscription)).toBe(true);
   expect(await notificationsAreOn(key, endpoint)).toBe(true);
-  expect(
-    await sendFromHome(idle, form({ token: key, audience: "office", body: "Really me" })),
-  ).toMatchObject({ status: "success" });
+  expect(await sendFromHome(idle, form({ token: key, body: "Really me" }))).toMatchObject({
+    status: "success",
+  });
   jar.clear();
-  expect(await giveConsent(idle, form({ token: link }))).toMatchObject({ status: "success" });
-  expect(await consents()).toBe(1);
-  expect(await choosePin(idle, form({ token: link, pin: "7391" }))).toMatchObject({
+  expect(await sendFromHome(idle, form({ token: link, body: "From my link" }))).toMatchObject({
     status: "success",
   });
 });

@@ -69,8 +69,8 @@ A resident can have a username and password. The password is stored only as a
 slow hash, each sign-in lasts 30 days at most, and all of it is deleted when
 the resident is erased ([resident-accounts.md](resident-accounts.md)).
 
-Residents agree to the privacy notice on their own page, and can withdraw
-there. Both are kept with their dates in `resident_consents`, also after
+Residents are not asked to agree to the privacy notice for now (see Consent
+below). Agreements and withdrawals made earlier are kept with their dates in `resident_consents`, also after
 erasure, as proof that consent was asked for; the record then names nobody. No
 screen lets staff record consent for them (the function `record_consent` still
 exists for imports and tests). The resident's record tells the office when
@@ -89,12 +89,20 @@ month, and it is part of the export.
 
 ## Consent
 
-Residents are asked to agree to the notice at `/legal/residents`, on their
-own page. Staff no longer have a screen to record it. Each
-consent keeps the notice version, date, method and who recorded it; a
-withdrawal is recorded with its date. Changing the notice's text means
-changing `RESIDENT_NOTICE_VERSION`, which asks everyone again. The app does
-not refuse a resident who has not agreed. The text is a draft for the lawyer.
+**Nobody is asked for consent for now.** The owner had it taken off the
+resident's page on 2 January 2027. Residents can read the notice
+(`/legal/residents`) from Settings on their page. Staff have no screen to record
+consent either.
+
+Bring it back before charging hostels or opening to many of them: the DPDP Act
+generally expects consent, and a lawyer should confirm what is needed. The old
+code is listed in
+[REMOVED_FEATURES_FOR_THE_FUTURE.md](../REMOVED_FEATURES_FOR_THE_FUTURE.md).
+
+Consents given earlier are kept with the notice version, date, method and who
+recorded them, and the date of any withdrawal. The notice tells residents to ask
+the hostel office to withdraw; no screen records that yet. Changing the notice's
+text means changing `RESIDENT_NOTICE_VERSION`. The text is a draft for the lawyer.
 
 ## Retention (proposed)
 

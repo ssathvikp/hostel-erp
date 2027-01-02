@@ -1,21 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect } from "react";
 
-import { Alert, Button, Input, Modal, Textarea } from "@/components/ui";
+import { Alert, Button, Input, Textarea } from "@/components/ui";
 import { tError } from "@/features/resident-home/i18n";
 import { useT } from "@/features/resident-home/i18n/client";
 import { shrinkInputFiles } from "@/lib/images/shrink";
 import { initialFormState } from "@/lib/validation/result";
 
-import { finishThread, markRead, resetPin, sendToResident } from "../actions";
-import { choosePin, enterPin, sendFromHome } from "../home-actions";
+import { finishThread, markRead, sendToResident } from "../actions";
+import { sendFromHome } from "../home-actions";
 import { MESSAGE_MAX_LENGTH, type Audience } from "../options";
 
 const REFRESH_MS = 30_000;
 
-/** A refresh can replace the form, for example when a PIN session has ended. */
+/** A refresh can replace the form. */
 const isWriting = () =>
   [
     ...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(
@@ -102,60 +102,13 @@ export function FinishForm({ threadId }: { threadId: string }) {
   );
 }
 
-/** The owner removes a forgotten PIN. */
-export function ResetPinForm({
-  residentId,
-  residentName,
-}: {
-  residentId: string;
-  residentName: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(resetPin, initialFormState);
-  return (
-    <div className="space-y-2">
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        They forgot their PIN
-      </Button>
-      {state.formError && <Alert tone="error">{state.formError}</Alert>}
-      {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={`Remove ${residentName}'s PIN`}
-        description="Do this only when they ask you themselves. They choose a new PIN on their page. Earlier private messages stay with you but no longer show on their page."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Keep the PIN
-            </Button>
-            <Button
-              type="submit"
-              form="reset-resident-pin"
-              loading={pending}
-              onClick={() => setTimeout(() => setOpen(false), 0)}
-            >
-              Remove the PIN
-            </Button>
-          </>
-        }
-      >
-        <form id="reset-resident-pin" action={action}>
-          <input type="hidden" name="resident_id" value={residentId} />
-        </form>
-      </Modal>
-    </div>
-  );
-}
-
-/** The resident writes to the office or the owner. */
-export function HomeSendForm({ token, audience }: { token: string; audience: Audience }) {
+/** The resident writes to the office. */
+export function HomeSendForm({ token }: { token: string }) {
   const t = useT();
   const [state, action, pending] = useActionState(sendFromHome, initialFormState);
   return (
     <form key={state.id} action={action} noValidate className="space-y-4">
       <input type="hidden" name="token" value={token} />
-      <input type="hidden" name="audience" value={audience} />
       {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
       {state.status === "success" && <Alert tone="success">{t(state.message ?? "")}</Alert>}
       <Textarea
@@ -179,37 +132,6 @@ export function HomeSendForm({ token, audience }: { token: string; audience: Aud
       />
       <Button type="submit" className="w-full" loading={pending}>
         {t("Send message")}
-      </Button>
-    </form>
-  );
-}
-
-/** Opens the resident's messages to the owner, or sets the PIN that will. */
-export function PinForm({ token, isSet }: { token: string; isSet: boolean }) {
-  const t = useT();
-  const [state, action, pending] = useActionState(isSet ? enterPin : choosePin, initialFormState);
-  return (
-    <form key={state.id} action={action} noValidate className="space-y-4">
-      <input type="hidden" name="token" value={token} />
-      {state.formError && <Alert tone="error">{t(state.formError)}</Alert>}
-      <Input
-        id="pin"
-        name="pin"
-        type="password"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={4}
-        required
-        label={isSet ? t("Your 4-digit PIN") : t("Choose a 4-digit PIN")}
-        hint={
-          isSet
-            ? t("Forgot it? Ask the owner to remove it, then choose a new one.")
-            : t("You will need it each time you open these messages. Do not tell anyone.")
-        }
-        error={tError(t, state.fieldErrors.pin?.[0])}
-      />
-      <Button type="submit" className="w-full" loading={pending}>
-        {isSet ? t("Open messages") : t("Set PIN")}
       </Button>
     </form>
   );

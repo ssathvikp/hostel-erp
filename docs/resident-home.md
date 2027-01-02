@@ -7,32 +7,33 @@ and password that open the same page from any phone:
 
 | Main menu  | What is there                                                                                |
 | ---------- | -------------------------------------------------------------------------------------------- |
-| (top)      | Their room and bed, and since when                                                           |
+| (top)      | Their room and bed; the newest notice or event, or the one kept at the top                   |
+| Food menu  | First in the menu, with the next meal; the week's food, and menus the owner has posted       |
 | Rent       | What they owe, paying by UPI, sending the screenshot, and what the hostel answered; receipts |
-| Food menu  | The week's food, a way to skip a coming meal, and menus the owner has posted                 |
-| Notices    | Notices, events and house rules                                                              |
+| Notices    | Notices and events, from "See all"; not in the menu                                          |
 | Complaints | Report a problem in their room with photos, follow it, then confirm the fix or say it is not |
-| Messages   | Write to the hostel office, or to only the owner, with a photo; replies appear there         |
+| Messages   | Write to the hostel office, with a photo; replies appear there                               |
 | Leaving    | Tell the hostel the day they move out, and see when it is confirmed                          |
 | Username   | Their username, and choosing or changing the password; only if the office made an account    |
+| Settings   | The language, phone notifications, and the privacy notice                                    |
+| (bottom)   | The house rules, when the owner has posted them                                              |
 
 ## For the hostel
 
 - **Notice board** (`/notices`): the owner posts a message, a photo or PDF,
-  or both, with an optional last day. Staff can read it but not post.
+  or both, and chooses how long it stays: today, a few days, a week, 30 days,
+  until a day, or until removed. Staff can read it but not post.
 - **Sharing a page**: on a resident's record, "Resident's own page" makes
   the link. Send it on WhatsApp, copy it, or let them scan the QR code.
 - **Replace link** if a phone is lost or a link was passed around: the old
   one stops at once. It also signs them out on every phone, and removes a
   password that was chosen from the old link.
 - **Inbox** (`/inbox`): one conversation per resident with the office, which
-  all staff read, and one marked "Only you" that only the owner sees. Those
-  waiting for a reply come first, longest waiting at the top. "Mark as
+  all staff read. Those waiting for a reply come first, longest waiting at the top. "Mark as
   finished" ends one that needs no reply.
 - Complaints from the page join `/complaints` and are routed as usual.
 - Settings → Complaints → Residents turns reporting and messages to the
-  office off. Messages to only the owner still work, and the page still shows
-  the room, menu and notices.
+  office off. The page still shows the room, menu and notices.
 
 - **Rent** shows once the hostel has turned on UPI
   ([online-payments.md](online-payments.md)). A payment stays "waiting" until
@@ -57,32 +58,23 @@ to someone. The resident can then give a new day. Nothing is vacated by itself: 
 when a bed is due to be vacated, and vacating it finishes the notice. The app
 does not enforce a notice period; the page tells residents to ask.
 
-## Messages to only the owner
+## Messages
 
-- Staff cannot read, count or open them, or their photos: row-level security
-  and the storage policy both leave them out, and the functions answer staff
-  as if the conversation did not exist.
-- Staff can see a resident's link, so the link is not enough. The resident
-  sets a **4-digit PIN** on first use. It opens the messages for 30 minutes on
-  that phone. Five wrong tries wait an hour; ten need the owner.
-- The owner cannot write there first: until the resident has a PIN, staff could
-  choose one and read it. The owner's page says so and asks for the PIN.
-- **Forgot the PIN**: only the owner can remove it, from that conversation.
-  The page then starts empty, so whoever chooses the new PIN cannot read what
-  was written before. The owner keeps it all.
-- The page does not say that the owner has replied until the PIN is entered,
-  because anyone with the link would see it. For the same reason the phone
-  notification of a private reply looks like that of any other message.
+- One conversation with the hostel office. All staff can read and answer it, and
+  the page says so.
 - An open conversation refreshes every 30 seconds, but not while something is
   being written.
-- They are private, not anonymous: the page says that the owner sees the
-  name. It also shows 112, as the owner may not read a message straight away.
+- Until 2 January 2027 residents could also write to only the owner, behind a
+  PIN. Those messages are kept. The owner reads them under "Only you" in the
+  Inbox, and replies under Office. Row-level security and the storage policy
+  still hide them and their photos from staff. Why it went and where the code is:
+  [REMOVED_FEATURES_FOR_THE_FUTURE.md](../REMOVED_FEATURES_FOR_THE_FUTURE.md).
 
 ## Languages
 
 The page is in English, Hindi, Telugu and Tamil (`src/features/resident-home/i18n`).
-It follows the phone's language until the resident picks one, which is kept
-in a cookie on that phone. English text in the code is the key; a missing
+The first visit shows a popup to choose the language, and says it can be changed
+at any time in Settings on the page. The choice is kept in a cookie on that phone. English text in the code is the key; a missing
 translation shows English, and `tests/unit/resident-language.test.ts` fails.
 **The translations were drafted by machine: a speaker of each language should
 read them before hostels rely on them.** The privacy notice is in English only.
@@ -102,11 +94,8 @@ service and is not built ([the plan](plan-payments-messages-attendance.md)).
   and no other residents. A screenshot cannot be opened again from it.
 - The link is 24 random bytes, works only while the resident holds a bed in an
   active hostel, and is kept out of search engines and referrers.
-- The page asks for consent to the privacy notice until it is given
-  ([data-protection.md](data-protection.md)). It then shows when they agreed,
-  with "Withdraw my consent" and a step that says what that changes: the
-  withdrawal is recorded, and the stay and its records go on. They can agree
-  again. Every consent keeps both dates in `resident_consents`.
+- The page does not ask for consent to the privacy notice for now; it can be
+  read from Settings ([data-protection.md](data-protection.md)).
 - `resident_home*` functions run only with the service role from the
   server, and check the link on every call. Members of the hostel can read
   its links (to share them again); nobody else can.

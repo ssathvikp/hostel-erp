@@ -9,7 +9,6 @@ hostel. No account and no cost for each message.
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Resident        | New notice or menu, a reply, a complaint marked as fixed, a payment confirmed or not received, the day they leave confirmed, rent due |
 | Owner and staff | A new message, a new complaint, a complaint that is not fixed, a payment to confirm, a resident leaving                               |
-| Owner alone     | A private message                                                                                                                     |
 
 Rent reminders go out in the morning, three days before the due date, on the
 day, and three days after, unless a payment is waiting for the hostel to

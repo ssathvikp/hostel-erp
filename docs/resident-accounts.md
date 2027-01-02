@@ -33,8 +33,7 @@ one to change it.
 Nobody at the hostel sees or chooses a password. But whoever makes a set-up link
 could open it themselves instead of sending it, just as staff can already open
 the private link. The resident would notice: their password stops working, and
-their page shows when it was last changed. Messages to only the owner still need
-the PIN, which neither link gives.
+their page shows when it was last changed.
 
 ## How signing in works
 

@@ -897,7 +897,8 @@ parts. Part A is useful without part B, so build A first.
 
 ### Part A: a private message to the owner
 
-**Done on 29 December 2026.** See [resident-home.md](resident-home.md).
+**Done on 29 December 2026, and taken off the screens on 2 January 2027**, because the owner and the office are the
+same for now. See [REMOVED_FEATURES_FOR_THE_FUTURE.md](../REMOVED_FEATURES_FOR_THE_FUTURE.md).
 
 **What exists.** On their page a resident can already use **Questions**, and the answer appears there. But every
 staff member can read those questions, there is one question and one answer, and there are no photos. So

@@ -36,13 +36,11 @@ const phones: PhoneText[] = LANGUAGES.map(({ code, label }) => {
       },
       {
         label: t("Food menu"),
-        detail: t("Today: {meals}", {
-          meals: ["Breakfast", "Lunch", "Dinner"].map((meal) => t(meal)).join(", "),
-        }),
+        detail: t("Next: {meal}, today", { meal: t("Dinner") }),
       },
-      { label: t("Notices"), detail: t("{count} on the board", { count: 2 }) },
       { label: t("Complaints"), detail: t("Report a problem in your room") },
-      { label: t("Messages"), detail: t("Write to the office or the owner") },
+      { label: t("Messages"), detail: t("Message the hostel office") },
+      { label: t("Settings"), detail: t("Language and privacy notice") },
     ],
   };
 });
@@ -58,11 +56,11 @@ const REST = [
   },
   {
     name: "Residents",
-    does: "Complaints with photos, a notice board, private messages, and writing to many people through WhatsApp.",
+    does: "Complaints with photos, a notice board, messages, and writing to many people through WhatsApp.",
   },
   {
     name: "Every day",
-    does: "Food menu and who will not eat, night roll call, visitors at the gate, calling back people who ask about a bed, staff attendance and pay.",
+    does: "Food menu and how many to cook for, night roll call, visitors at the gate, calling back people who ask about a bed, staff attendance and pay.",
   },
 ];
 
@@ -83,8 +81,7 @@ const QUESTIONS = [
   },
   {
     ask: "Can my staff see everything?",
-    answer:
-      "Staff get their own sign-in for the daily work. Staff pay and messages meant only for you stay with you.",
+    answer: "Staff get their own sign-in for the daily work. Only you can see staff pay.",
   },
   {
     ask: "What if I want to leave?",
@@ -207,7 +204,7 @@ export default function Welcome() {
                 with the username you give them and a password they choose.
               </p>
               <p>
-                If something is too personal for the office, they can write to only the owner.
+                The page is in English, Hindi, Telugu and Tamil.
                 {pushPublicKey() && " Rent reminders and replies can reach their phone for free."}
               </p>
             </>

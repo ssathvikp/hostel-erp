@@ -61,12 +61,18 @@ test("a resident and the owner turn phone notifications on and off", async ({ br
   // It is remembered, and follows the language of the page.
   await page.reload();
   await expect(page.getByRole("button", { name: "Turn off notifications" })).toBeVisible();
+  await page.goto(`/home/${token}?view=settings`);
   await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.getByRole("button", { name: "हिन्दी" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect
     .poll(
       async () => (await admin.rpc("push_residents", { p_hostel_id: hostel.id })).data![0].language,
     )
     .toBe("hi");
+  await page.goto(`/home/${token}`);
   await page.getByRole("button", { name: "सूचनाएँ बंद करें" }).click();
   await expect(page.getByRole("button", { name: "सूचनाएँ चालू करें" })).toBeVisible();
   expect(await reached()).toBe(0);

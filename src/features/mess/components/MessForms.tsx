@@ -60,7 +60,7 @@ export function MenuForm({ menu }: { menu: readonly MenuItem[] }) {
   );
 }
 
-/** Tick who ate. Until it is saved, everyone who did not say they would skip is ticked. */
+/** Tick who ate. Until it is saved, everyone is ticked, except those with a skip saved earlier. */
 export function MealSheetForm({
   day,
   meal,

@@ -17,6 +17,51 @@ Saved records were not deleted for any of these.
 
 ## 2 January 2027
 
+### Residents agreeing to the privacy notice
+
+- **What it was:** the resident's page asked them to agree to the privacy
+  notice, showed when they had agreed, and let them withdraw.
+- **Why:** the owner does not want it for now.
+- **What is left:** the notice can still be read from Settings on their page.
+  Past agreements and withdrawals are kept. To withdraw now, a resident asks the
+  hostel office.
+- **Bring it back before charging hostels or opening to many of them.** India's
+  data protection law (the DPDP Act) generally expects consent. A lawyer should
+  confirm what is needed.
+- **Old code:** commit `dd3460b`, `PersonalData` in
+  `src/app/home/[token]/page.tsx`, `ConsentForm` and `WithdrawConsentForm` in
+  `src/features/resident-home/components/HomeForms.tsx`, `giveConsent` and
+  `withdrawConsent` in `src/features/resident-home/actions.ts`
+
+### "Skip" a meal
+
+- **What it was:** a button beside each coming meal on the resident's page, to
+  say they would not eat it.
+- **Why:** the owner asked for it to go.
+- **What is left:** the kitchen's head count on the Food page, which now counts
+  everyone with a bed. Skips saved earlier still count until their day has passed.
+- **Old code:** commit `dd3460b`, `WeekMenu` in
+  `src/app/home/[token]/page.tsx`, `SkipMealForm` in
+  `src/features/resident-home/components/HomeForms.tsx`, `skipMeal` in
+  `src/features/resident-home/actions.ts`
+
+### Private messages to only the owner
+
+- **What it was:** a second conversation that staff could not read. The resident
+  opened it with a 4-digit PIN, and the owner could remove a forgotten PIN. It
+  also showed "Call 112" for someone in danger.
+- **Why:** for now the owner and the office are the same.
+- **What is left:** one conversation with the hostel office, which all staff can
+  read. The owner can still read old private messages in the Inbox, under "Only
+  you". Residents cannot open them any more.
+- **Bring it back when** a hostel has staff that residents may need to complain
+  about.
+- **Old code:** commit `dd3460b`, `Messages` in
+  `src/app/home/[token]/page.tsx`, `PinForm` and `ResetPinForm` in
+  `src/features/conversations/components/ConversationForms.tsx`, `choosePin` and
+  `enterPin` in `src/features/conversations/home-actions.ts`, and
+  `src/app/(app)/inbox/[residentId]/page.tsx`
+
 ### "Also send it on WhatsApp"
 
 - **What it was:** after a message was sent by the app, a list to send the same
@@ -71,7 +116,7 @@ Old code: `src/app/(app)/residents/[id]/page.tsx`, and the files named below.
 | Status                                     | Changing someone between active, notice, vacated and blocked | The status is still saved                                       | `src/features/residents/components/ResidentStatusControl.tsx`         |
 | Leaving                                    | Recording a leaving notice on the resident's page            | Transfer and Vacate. Residents can still give notice themselves | `src/features/leaving/components/OfficeLeaving.tsx`                   |
 | KYC and ID proof                           | The kind of ID, its last 4 digits and a copy                 | Records already saved                                           | `src/features/residents/components/IdProofUpload.tsx`                 |
-| Privacy consent recorded by staff          | Staff noting that someone agreed                             | Residents agree on their own page                               | `src/features/consent/`                                               |
+| Privacy consent recorded by staff          | Staff noting that someone agreed                             | Past records. Residents are not asked either since 2 January    | `src/features/consent/`                                               |
 | Credit and deposit                         | Taking a deposit or advance, and keeping or returning it     | A deposit already held can be settled when someone leaves       | `src/features/fees/components/MoneyForms.tsx`                         |
 | Extra charges and discounts for one person | Adding a one-off charge or a discount                        | Settings, Fees, "Extra charges" shows and stops those waiting   | `src/features/fees/components/ResidentCharges.tsx`, `ChargeForms.tsx` |
 | Complaints on the resident's page          | Their open complaints                                        | The Complaints page                                             | The page itself                                                       |

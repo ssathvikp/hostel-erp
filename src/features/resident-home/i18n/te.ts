@@ -15,30 +15,18 @@ export const te: Record<string, string> = {
   "{amount} overdue": "{amount} గడువు దాటింది",
   "{amount} due {date}": "{amount} చెల్లించాలి, {date} లోపు",
   "{amount} due": "{amount} చెల్లించాలి",
-  "Today: {meals}": "ఈరోజు: {meals}",
   "See this week's food": "ఈ వారం భోజనం చూడండి",
   "Nothing posted yet": "ఇంకా ఏమీ పెట్టలేదు",
-  "Nothing new": "కొత్తవి ఏమీ లేవు",
-  "{count} on the board": "బోర్డుపై {count}",
   "{count} to confirm": "{count} నిర్ధారించాలి",
   "{count} open": "{count} తెరిచి ఉన్నాయి",
   "Report a problem in your room": "మీ గదిలోని సమస్యను తెలియజేయండి",
   "Report a problem in room {room}": "గది {room}లోని సమస్యను తెలియజేయండి",
   "New reply from the office": "ఆఫీసు నుండి కొత్త జవాబు",
-  "Write to the office or the owner": "ఆఫీసుకు లేదా యజమానికి రాయండి",
   Breakfast: "అల్పాహారం",
   Lunch: "మధ్యాహ్న భోజనం",
   Snacks: "చిరుతిండి",
   Dinner: "రాత్రి భోజనం",
   "Today, {date}": "ఈరోజు, {date}",
-  "Not eating? Tell the kitchen by the day before, so food is not wasted.":
-    "తినడం లేదా? ఆహారం వృథా కాకుండా ముందు రోజే వంటగదికి చెప్పండి.",
-  Skip: "వద్దు",
-  "Skipping. Undo": "వద్దన్నారు. రద్దు చేయండి",
-  "Skip {meal}": "{meal}: వద్దు",
-  "Skipping. Undo: {meal}": "వద్దన్నారు. రద్దు చేయండి: {meal}",
-  "It is too late to change this meal. Refresh the page.":
-    "ఈ భోజనాన్ని మార్చడానికి సమయం దాటిపోయింది. పేజీని రిఫ్రెష్ చేయండి.",
   "No food menu has been posted yet.": "భోజనం మెనూ ఇంకా పెట్టలేదు.",
   "There are no notices right now.": "ప్రస్తుతం ప్రకటనలు ఏమీ లేవు.",
   "Posted {date}": "{date}న పెట్టారు",
@@ -48,11 +36,7 @@ export const te: Record<string, string> = {
   "The file could not be loaded. Refresh the page.": "ఫైల్ తెరవలేకపోయాం. పేజీని రిఫ్రెష్ చేయండి.",
   "Open the PDF: {title}": "PDF తెరవండి: {title}",
   "Photo for {title}. Opens full size.": "{title} ఫోటో. పూర్తి పరిమాణంలో తెరుచుకుంటుంది.",
-  "Your personal data": "మీ వ్యక్తిగత సమాచారం",
-  "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.":
-    "మీ బస కోసం {hostel} మీ వివరాలు ఉంచుకుంటుంది. ప్రకటన చదివి, మీకు అంగీకారమో కాదో చెప్పండి.",
   "Privacy notice for residents (in English)": "నివాసితుల గోప్యతా ప్రకటన (ఇంగ్లీషులో)",
-  "I have read it and I agree": "నేను చదివాను, అంగీకరిస్తున్నాను",
   "Reporting is turned off right now. Please tell the warden or the office.":
     "ప్రస్తుతం ఇక్కడ తెలియజేయడం ఆపివేయబడింది. దయచేసి వార్డెన్‌కు లేదా ఆఫీసుకు చెప్పండి.",
   "Complaint #{number} is reported. Come back to this page to follow it.":
@@ -136,27 +120,9 @@ export const te: Record<string, string> = {
     "చెల్లించిన తర్వాత మీ UPI యాప్‌లో స్క్రీన్‌షాట్ తీసుకోండి. అందులో మొత్తం, తేదీ కనిపించాలి.",
   "I have paid": "నేను చెల్లించాను",
   "Hostel office": "హాస్టల్ ఆఫీసు",
-  "Only the owner": "యజమానికి మాత్రమే",
-  Owner: "యజమాని",
   You: "మీరు",
-  "Who reads this": "దీన్ని ఎవరు చదువుతారు",
-  "Staff cannot see this. The owner sees your name with what you write.":
-    "సిబ్బంది దీన్ని చూడలేరు. యజమానికి మీ పేరు కనిపిస్తుంది.",
   "Anyone working in the hostel office can read and answer this.":
     "హాస్టల్ ఆఫీసులో పనిచేసే ఎవరైనా దీన్ని చదివి జవాబు ఇవ్వగలరు.",
-  "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.":
-    "ప్రమాదంలో ఉన్నారా, లేదా ఎవరైనా మిమ్మల్ని హింసిస్తున్నారా? వెంటనే 112కు కాల్ చేయండి. యజమాని దీన్ని వెంటనే చదవకపోవచ్చు.",
-  "Call 112": "112కు కాల్ చేయండి",
-  "Enter your PIN": "మీ PIN ఇవ్వండి",
-  "Keep these messages private": "ఈ సందేశాలను గోప్యంగా ఉంచండి",
-  "Your 4-digit PIN": "మీ 4 అంకెల PIN",
-  "Choose a 4-digit PIN": "4 అంకెల PIN ఎంచుకోండి",
-  "Forgot it? Ask the owner to remove it, then choose a new one.":
-    "మర్చిపోయారా? తీసివేయమని యజమానిని అడిగి, కొత్తది ఎంచుకోండి.",
-  "You will need it each time you open these messages. Do not tell anyone.":
-    "ఈ సందేశాలు తెరిచిన ప్రతిసారీ ఇది కావాలి. ఎవరికీ చెప్పవద్దు.",
-  "Open messages": "సందేశాలు తెరవండి",
-  "Set PIN": "PIN సెట్ చేయండి",
   "Your message": "మీ సందేశం",
   "Write a message": "సందేశం రాయండి",
   "Photo (optional)": "ఫోటో (తప్పనిసరి కాదు)",
@@ -168,20 +134,6 @@ export const te: Record<string, string> = {
     "ఆఫీసుకు సందేశాలు ప్రస్తుతం ఆపివేయబడ్డాయి. దయచేసి వార్డెన్‌కు లేదా ఆఫీసుకు చెప్పండి.",
   "You have sent many messages today. Please call or visit the hostel office.":
     "ఈరోజు మీరు చాలా సందేశాలు పంపారు. దయచేసి హాస్టల్ ఆఫీసుకు ఫోన్ చేయండి లేదా వెళ్లండి.",
-  "Your PIN has timed out. Refresh the page and enter it again.":
-    "PIN సమయం ముగిసింది. పేజీని రిఫ్రెష్ చేసి మళ్లీ ఇవ్వండి.",
-  "Enter 4 digits": "4 అంకెలు ఇవ్వండి",
-  "Choose 4 digits.": "4 అంకెలు ఎంచుకోండి.",
-  "That is too easy to guess. Choose another.": "ఇది ఊహించడం చాలా సులభం. వేరేది ఎంచుకోండి.",
-  "A PIN is already set. Refresh the page and enter it.":
-    "PIN ఇప్పటికే సెట్ అయింది. పేజీని రిఫ్రెష్ చేసి దాన్ని ఇవ్వండి.",
-  "That PIN is not right.": "ఈ PIN సరైనది కాదు.",
-  "Too many wrong tries. Try again in an hour.":
-    "చాలాసార్లు తప్పు PIN ఇచ్చారు. గంట తర్వాత ప్రయత్నించండి.",
-  "Too many wrong tries. Ask the owner to remove the PIN, then choose a new one.":
-    "చాలాసార్లు తప్పు PIN ఇచ్చారు. PIN తీసివేయమని యజమానిని అడిగి, కొత్తది ఎంచుకోండి.",
-  "No PIN is set yet. Refresh the page to choose one.":
-    "ఇంకా PIN సెట్ కాలేదు. ఎంచుకోవడానికి పేజీని రిఫ్రెష్ చేయండి.",
   "This link no longer works. Ask the hostel office for a new one.":
     "ఈ లింక్ ఇక పనిచేయదు. హాస్టల్ ఆఫీసులో కొత్తది అడగండి.",
   Translate: "అనువదించండి",
@@ -323,18 +275,13 @@ export const te: Record<string, string> = {
   "That is not your present password.": "ఇది మీ ఇప్పటి పాస్‌వర్డ్ కాదు.",
   "Password saved. Sign in with it from any phone.":
     "పాస్‌వర్డ్ సేవ్ అయింది. దీనితో ఏ ఫోన్ నుంచైనా సైన్ ఇన్ చేయండి.",
-  "Withdraw my consent": "నా సమ్మతిని వెనక్కి తీసుకోండి",
-  "Withdraw your consent?": "మీ సమ్మతిని వెనక్కి తీసుకుంటారా?",
-  "It is recorded with the date that you no longer agree.":
-    "మీరు ఇకపై అంగీకరించడం లేదని తేదీతో నమోదవుతుంది.",
-  "Your stay does not change. Your room, rent and payment records continue as before.":
-    "మీ బసలో ఏమీ మారదు. మీ గది, అద్దె, చెల్లింపుల రికార్డులు ఎప్పటిలాగే కొనసాగుతాయి.",
-  "Nothing is erased. To have your details erased, ask the hostel office.":
-    "ఏదీ తొలగించబడదు. మీ వివరాలు తొలగించాలంటే హాస్టల్ ఆఫీసును అడగండి.",
-  "You can agree again here at any time.": "మీరు ఎప్పుడైనా ఇక్కడ మళ్లీ అంగీకరించవచ్చు.",
-  "Yes, withdraw": "అవును, వెనక్కి తీసుకోండి",
-  "Keep my consent": "నా సమ్మతి అలాగే ఉంచండి",
-  "You agreed on {date} to the privacy notice of {version}.":
-    "మీరు {date}న {version} నాటి గోప్యతా నోటీసుకు అంగీకరించారు.",
-  "You withdrew your consent on {date}.": "మీరు {date}న మీ సమ్మతిని వెనక్కి తీసుకున్నారు.",
+  "Choose your language": "మీ భాషను ఎంచుకోండి",
+  "You can change this any time in Settings.": "దీన్ని సెట్టింగ్‌లలో ఎప్పుడైనా మార్చుకోవచ్చు.",
+  Settings: "సెట్టింగ్‌లు",
+  "Language and privacy notice": "భాష, గోప్యతా ప్రకటన",
+  "Next: {meal}, today": "తర్వాత: {meal}, ఈరోజు",
+  "Next: {meal}, tomorrow": "తర్వాత: {meal}, రేపు",
+  "Next: {meal}, {day}": "తర్వాత: {meal}, {day}",
+  "See all {count} notices": "మొత్తం {count} ప్రకటనలు చూడండి",
+  "Message the hostel office": "హాస్టల్ ఆఫీసుకు సందేశం పంపండి",
 };

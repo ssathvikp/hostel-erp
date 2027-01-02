@@ -34,6 +34,23 @@ export default defineConfig({
   use: {
     baseURL: ORIGIN,
     trace: "retain-on-failure",
+    // A resident's first visit asks for a language, over the whole page. Every
+    // browser here has already answered; the test of that question starts empty.
+    storageState: {
+      cookies: [
+        {
+          name: "home_language",
+          value: "en",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     { name: "desktop", testIgnore: /free\.spec/, use: { ...devices["Desktop Chrome"] } },

@@ -3,16 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Alert, BackLink, Badge, buttonClass, focusRing } from "@/components/ui";
-import {
-  HomeSendForm,
-  KeepFresh,
-  PinForm,
-} from "@/features/conversations/components/ConversationForms";
+import { HomeSendForm, KeepFresh } from "@/features/conversations/components/ConversationForms";
 import { MessageList } from "@/features/conversations/components/MessageList";
-import type { Audience } from "@/features/conversations/options";
 import { getHomeConversation } from "@/features/conversations/queries";
 import { LeavingForm, StayingForm } from "@/features/leaving/components/HomeLeaving";
-import { MEAL_LABELS } from "@/features/mess/options";
+import { nextMeal } from "@/features/mess/next-meal";
+import { MEAL_LABELS, type Meal } from "@/features/mess/options";
 import { NoticeBody } from "@/features/notices/components/NoticeBody";
 import { NOTICE_KIND_LABELS, NOTICE_KIND_TONES } from "@/features/notices/options";
 import {
@@ -25,12 +21,7 @@ import {
   type HomeAccount,
 } from "@/features/resident-accounts/session";
 import { ResidentComplaintList } from "@/features/resident-complaints/components/ResidentComplaintList";
-import {
-  ConsentForm,
-  HomeComplaintForm,
-  SkipMealForm,
-  WithdrawConsentForm,
-} from "@/features/resident-home/components/HomeForms";
+import { HomeComplaintForm } from "@/features/resident-home/components/HomeForms";
 import {
   getResidentHome,
   type HomeNotice,
@@ -43,14 +34,17 @@ import {
   type Language,
   type Translate,
 } from "@/features/resident-home/i18n";
-import { LanguagePicker, LanguageProvider } from "@/features/resident-home/i18n/client";
+import {
+  LanguagePicker,
+  LanguageProvider,
+  LanguageWelcome,
+} from "@/features/resident-home/i18n/client";
 import { getLanguage } from "@/features/resident-home/i18n/server";
 import { PhoneNotifications } from "@/features/push/components/PhoneNotifications";
 import { pushPublicKey } from "@/features/push/config";
 import { rentDetail, RentPanel } from "@/features/upi/components/RentPanel";
 import { cn } from "@/lib/cn";
 import { addDays, isoWeekday } from "@/lib/days";
-import { RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 import { todayIst } from "@/lib/validation";
 
 export async function generateMetadata({
@@ -89,6 +83,7 @@ const VIEWS = [
   "messages",
   "leaving",
   "account",
+  "settings",
 ] as const;
 type View = (typeof VIEWS)[number];
 
@@ -160,112 +155,58 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 const REPORTING_OFF = "Reporting is turned off right now. Please tell the warden or the office.";
 
-/** What is for food today, or the latest menu posted on the notice board. */
-function menuDetail(home: ResidentHome, posted: string | undefined, t: Translate): string {
-  const served = home.meals.filter((item) => item.weekday === isoWeekday(todayIst()));
-  if (served.length > 0) {
-    return t("Today: {meals}", {
-      meals: served.map((item) => t(MEAL_LABELS[item.meal])).join(", "),
-    });
-  }
-  return posted ?? t(home.meals.length > 0 ? "See this week's food" : "Nothing posted yet");
+/** When the next meal is, in words. */
+function mealTime({ date, meal }: { date: string; meal: Meal }, { t, dates }: Words): string {
+  const today = todayIst();
+  const name = t(MEAL_LABELS[meal]);
+  if (date === today) return t("Next: {meal}, today", { meal: name });
+  if (date === addDays(today, 1)) return t("Next: {meal}, tomorrow", { meal: name });
+  return t("Next: {meal}, {day}", { meal: name, day: dates.weekday(date) });
 }
 
-/** One conversation with the office, and a private one with the owner. */
+/** The conversation with the hostel office. */
 async function Messages({
   home,
-  base,
   token,
-  audience,
   words: { t, dates, language },
 }: {
   home: ResidentHome;
-  base: string;
   token: string;
-  audience: Audience;
   words: Words;
 }) {
-  const messages = await getHomeConversation(token, audience);
-  const isPrivate = audience === "owner";
+  const messages = await getHomeConversation(token);
   return (
     <>
-      <nav aria-label={t("Who reads this")} className="grid grid-cols-2 gap-2">
-        {[
-          { to: "office", label: t("Hostel office") },
-          { to: "owner", label: t("Only the owner") },
-        ].map((tab) => (
-          <Link
-            key={tab.to}
-            href={`${base}?view=messages&to=${tab.to}`}
-            aria-current={tab.to === audience ? "page" : undefined}
-            className={buttonClass({ variant: tab.to === audience ? "primary" : "secondary" })}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
       <p className="text-sm text-slate-600">
-        {isPrivate
-          ? t("Staff cannot see this. The owner sees your name with what you write.")
-          : t("Anyone working in the hostel office can read and answer this.")}
+        {t("Anyone working in the hostel office can read and answer this.")}
       </p>
-      {isPrivate && (
-        <p className="border-l-[3px] border-red-600 pl-3 text-sm text-slate-800">
-          {t(
-            "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.",
-          )}{" "}
-          <a
-            href="tel:112"
-            className="flex min-h-11 w-fit items-center font-semibold text-red-700 underline"
-          >
-            {t("Call 112")}
-          </a>
-        </p>
+      <KeepFresh />
+      {messages.length > 0 && (
+        <MessageList
+          messages={messages}
+          reader="resident"
+          otherName={t("Hostel office")}
+          t={t}
+          dates={dates}
+          language={language}
+        />
       )}
-      {messages === null ? (
-        <Panel title={t(home.pin_set ? "Enter your PIN" : "Keep these messages private")}>
-          <PinForm token={token} isSet={home.pin_set} />
-        </Panel>
-      ) : (
-        <>
-          <KeepFresh />
-          {messages.length > 0 && (
-            <MessageList
-              messages={messages}
-              reader="resident"
-              otherName={t(isPrivate ? "Owner" : "Hostel office")}
-              t={t}
-              dates={dates}
-              language={language}
-            />
-          )}
-          <section aria-label={t("Write a message")} className="panel p-5">
-            {isPrivate || home.reporting ? (
-              <HomeSendForm key={audience} token={token} audience={audience} />
-            ) : (
-              <p className="text-sm text-slate-600">{t(REPORTING_OFF)}</p>
-            )}
-          </section>
-        </>
-      )}
+      <section aria-label={t("Write a message")} className="panel p-5">
+        {home.reporting ? (
+          <HomeSendForm token={token} />
+        ) : (
+          <p className="text-sm text-slate-600">{t(REPORTING_OFF)}</p>
+        )}
+      </section>
     </>
   );
 }
 
 const DAYS_SHOWN = 7;
 
-/** The next seven days' food, with a way to skip any meal from tomorrow on. */
-function WeekMenu({
-  home,
-  token,
-  words: { t, dates },
-}: {
-  home: ResidentHome;
-  token: string;
-  words: Words;
-}) {
+/** The next seven days' food. */
+function WeekMenu({ home, words: { t, dates } }: { home: ResidentHome; words: Words }) {
   const today = todayIst();
-  const skipping = new Set(home.skipping.map((item) => `${item.day}:${item.meal}`));
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today, i))
     .map((date) => ({
       date,
@@ -275,9 +216,6 @@ function WeekMenu({
   if (days.length === 0) return null;
   return (
     <>
-      <p className="text-sm text-slate-600">
-        {t("Not eating? Tell the kitchen by the day before, so food is not wasted.")}
-      </p>
       {days.map(({ date, meals }) => (
         <Panel
           key={date}
@@ -287,20 +225,9 @@ function WeekMenu({
         >
           <ul className="space-y-3">
             {meals.map((item) => (
-              <li key={item.meal} className="flex items-start justify-between gap-3">
-                <div className="min-w-0 text-sm">
-                  <p className="font-medium text-slate-900">{t(MEAL_LABELS[item.meal])}</p>
-                  <p className="break-words whitespace-pre-line text-slate-600">{item.items}</p>
-                </div>
-                {date > today && (
-                  <SkipMealForm
-                    token={token}
-                    day={date}
-                    meal={item.meal}
-                    label={`${t(MEAL_LABELS[item.meal])}, ${dates.weekday(date)}`}
-                    skipping={skipping.has(`${date}:${item.meal}`)}
-                  />
-                )}
+              <li key={item.meal} className="text-sm">
+                <p className="font-medium text-slate-900">{t(MEAL_LABELS[item.meal])}</p>
+                <p className="break-words whitespace-pre-line text-slate-600">{item.items}</p>
               </li>
             ))}
           </ul>
@@ -402,54 +329,65 @@ function Account({
   );
 }
 
-/** Agreeing to the privacy notice, what was agreed to, and taking it back. */
-function PersonalData({
-  home,
-  account,
-  token,
-  words: { t, dates },
-}: {
-  home: ResidentHome;
-  account: HomeAccount | null;
-  token: string;
-  words: Words;
-}) {
-  const consent = account?.consent;
-  const withdrawn = !consent && account?.consent_withdrawn_at;
+function Notifications({ token }: { token: string }) {
+  const publicKey = pushPublicKey();
+  if (!publicKey) return null;
   return (
-    <Panel title={t("Your personal data")}>
-      {consent?.version !== RESIDENT_NOTICE_VERSION && (
-        <p className="text-sm text-slate-600">
-          {t(
-            "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.",
-            { hostel: home.hostel_name },
-          )}
-        </p>
-      )}
-      {consent && (
-        <p className="text-sm text-slate-600">
-          {t("You agreed on {date} to the privacy notice of {version}.", {
-            date: dates.postedOn(consent.given_at),
-            version: /^\d{4}-\d\d-\d\d$/.test(consent.version)
-              ? dates.day(consent.version)
-              : consent.version,
-          })}
-        </p>
-      )}
-      {withdrawn && (
-        <p role="status" className="text-sm text-slate-800">
-          {t("You withdrew your consent on {date}.", { date: dates.postedOn(withdrawn) })}
-        </p>
-      )}
+    <PhoneNotifications
+      publicKey={publicKey}
+      token={token}
+      description="New notices, replies, complaint updates and rent reminders. Names and amounts are never shown."
+    />
+  );
+}
+
+/** The language, notifications, and how their details are used. */
+function Settings({ token, t }: { token: string; t: Translate }) {
+  return (
+    <>
+      <Panel title={t("Language")}>
+        <LanguagePicker />
+      </Panel>
+      {/* Beside the language, so that a new choice reaches the notifications too. */}
+      <Notifications token={token} />
       <Link
         href="/legal/residents"
         className="inline-flex min-h-11 items-center text-sm text-brand-700 underline"
       >
         {t("Privacy notice for residents (in English)")}
       </Link>
-      {consent?.version !== RESIDENT_NOTICE_VERSION && <ConsentForm token={token} />}
-      {consent && <WithdrawConsentForm token={token} />}
-    </Panel>
+    </>
+  );
+}
+
+/** Notices and events. The menu and the house rules have places of their own. */
+const news = (home: ResidentHome) =>
+  home.notices.filter((notice) => notice.kind === "notice" || notice.kind === "event");
+
+/** The newest notice in full, or the one the owner keeps at the top, so nobody has to open anything to read it. */
+function LatestNotice({
+  notices,
+  base,
+  words,
+}: {
+  notices: readonly HomeNotice[];
+  base: string;
+  words: Words;
+}) {
+  const { t } = words;
+  if (notices.length === 0) return null;
+  return (
+    <section aria-label={t("Notices")} className="space-y-2">
+      <Notices notices={notices.slice(0, 1)} empty="" words={words} />
+      {notices.length > 1 && (
+        <Link
+          href={`${base}?view=notices`}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline"
+        >
+          {t("See all {count} notices", { count: notices.length })}
+        </Link>
+      )}
+    </section>
   );
 }
 
@@ -468,20 +406,18 @@ function MainMenu({
 }) {
   const { t, dates } = words;
   const menus = home.notices.filter((notice) => notice.kind === "menu");
-  const others = home.notices.filter((notice) => notice.kind !== "menu");
+  const rules = home.notices.filter((notice) => notice.kind === "rules");
   const open = home.complaints.filter((c) => c.status !== "closed").length;
   const toConfirm = home.complaints.filter((c) => c.status === "resolved").length;
-  const items: { view: View; label: string; detail: string }[] = [
-    { view: "rent", label: t("Rent"), detail: rentDetail(home.rent, t, dates) },
-    { view: "menu", label: t("Food menu"), detail: menuDetail(home, menus[0]?.title, t) },
+  const meal = nextMeal(home.meals);
+  const items: { view: View; label: string; detail: string; more?: string }[] = [
     {
-      view: "notices",
-      label: t("Notices"),
-      detail:
-        others.length === 0
-          ? t("Nothing new")
-          : t("{count} on the board", { count: others.length }),
+      view: "menu",
+      label: t("Food menu"),
+      detail: meal ? mealTime(meal, words) : (menus[0]?.title ?? t("Nothing posted yet")),
+      more: meal?.items,
     },
+    { view: "rent", label: t("Rent"), detail: rentDetail(home.rent, t, dates) },
     {
       view: "complaints",
       label: t("Complaints"),
@@ -495,9 +431,7 @@ function MainMenu({
     {
       view: "messages",
       label: t("Messages"),
-      detail: home.office_unread
-        ? t("New reply from the office")
-        : t("Write to the office or the owner"),
+      detail: home.office_unread ? t("New reply from the office") : t("Message the hostel office"),
     },
     {
       view: "leaving",
@@ -516,12 +450,17 @@ function MainMenu({
       detail: account.password_set_at ? account.username : t("You have not chosen a password yet."),
     });
   }
-  const pinned = home.notices.filter((notice) => notice.pinned);
-  const publicKey = pushPublicKey();
-  const agreed = account?.consent?.version === RESIDENT_NOTICE_VERSION;
+  items.push({
+    view: "settings",
+    label: t("Settings"),
+    detail: t("Language and privacy notice"),
+  });
 
   return (
     <>
+      <LatestNotice notices={news(home)} base={base} words={words} />
+      {/* A menu posted as a photo or a message, when no weekly one is saved. */}
+      {!meal && <Notices notices={menus.slice(0, 1)} empty="" words={words} />}
       <nav aria-label={t("Main menu")}>
         <ul className="panel divide-y divide-slate-100 overflow-hidden">
           {items.map((item) => (
@@ -536,6 +475,11 @@ function MainMenu({
                 <span className="min-w-0">
                   <span className="block font-semibold text-slate-900">{item.label}</span>
                   <span className="block text-sm break-words text-slate-600">{item.detail}</span>
+                  {item.more && (
+                    <span className="mt-0.5 block text-sm break-words whitespace-pre-line text-slate-900">
+                      {item.more}
+                    </span>
+                  )}
                 </span>
                 <svg
                   aria-hidden="true"
@@ -552,25 +496,20 @@ function MainMenu({
           ))}
         </ul>
       </nav>
-      {publicKey && (
-        <PhoneNotifications
-          publicKey={publicKey}
-          token={token}
-          description="New notices, replies, complaint updates and rent reminders. Names and amounts are never shown."
-        />
-      )}
-      <LanguagePicker />
+      <Notifications token={token} />
       {account?.via === "session" && <SignOutButton />}
-      {!agreed && <PersonalData home={home} account={account} token={token} words={words} />}
-      {pinned.length > 0 && <Notices notices={pinned} empty="" words={words} />}
-      {agreed && <PersonalData home={home} account={account} token={token} words={words} />}
+      {rules.length > 0 && (
+        <section aria-label={t("House rules")}>
+          <Notices notices={rules} empty="" words={words} />
+        </section>
+      )}
     </>
   );
 }
 
 /**
- * A resident's own page: a main menu, then the food menu, notices, their
- * complaints and their messages. Opened from the personal link the hostel
+ * A resident's own page: the newest notice and a main menu with the next
+ * meal, then a page for each item. Opened from the personal link the hostel
  * shares, or by signing in at /resident.
  */
 export default async function ResidentHomePage({
@@ -581,7 +520,7 @@ export default async function ResidentHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { token } = await params;
-  const { view: requested, raised, photos, sent, proof, to, changed } = await searchParams;
+  const { view: requested, raised, photos, sent, proof, changed } = await searchParams;
   const [home, account] = await Promise.all([getResidentHome(token), getHomeAccount(token)]);
 
   if (!home) {
@@ -604,7 +543,7 @@ export default async function ResidentHomePage({
     );
   }
 
-  const { language, dictionary } = await getLanguage();
+  const { language, dictionary, chosen } = await getLanguage();
   const words: Words = { t: translator(dictionary), dates: dateFormats(language), language };
   const { t, dates } = words;
   const asked: View = isView(requested)
@@ -621,6 +560,7 @@ export default async function ResidentHomePage({
     messages: t("Messages"),
     leaving: t("Leaving the hostel"),
     account: t("Username and password"),
+    settings: t("Settings"),
   }[view];
 
   return (
@@ -668,7 +608,7 @@ export default async function ResidentHomePage({
         )}
         {view === "menu" && (
           <>
-            <WeekMenu home={home} token={token} words={words} />
+            <WeekMenu home={home} words={words} />
             <Notices
               notices={home.notices.filter((notice) => notice.kind === "menu")}
               empty={home.meals.length > 0 ? "" : t("No food menu has been posted yet.")}
@@ -678,7 +618,7 @@ export default async function ResidentHomePage({
         )}
         {view === "notices" && (
           <Notices
-            notices={home.notices.filter((notice) => notice.kind !== "menu")}
+            notices={news(home)}
             empty={t("There are no notices right now.")}
             words={words}
           />
@@ -724,15 +664,9 @@ export default async function ResidentHomePage({
           </>
         )}
         {view === "leaving" && <Leaving home={home} base={base} token={token} words={words} />}
-        {view === "messages" && (
-          <Messages
-            home={home}
-            base={base}
-            token={token}
-            audience={to === "owner" ? "owner" : "office"}
-            words={words}
-          />
-        )}
+        {view === "messages" && <Messages home={home} token={token} words={words} />}
+        {view === "settings" && <Settings token={token} t={t} />}
+        {!chosen && <LanguageWelcome />}
       </Shell>
     </LanguageProvider>
   );

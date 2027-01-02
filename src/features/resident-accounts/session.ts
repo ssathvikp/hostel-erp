@@ -6,7 +6,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { PIN_COOKIE } from "@/features/conversations/queries";
 import { serverEnv } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -45,10 +44,7 @@ export async function keepSession(session: string): Promise<string> {
 }
 
 export async function forgetSession(): Promise<void> {
-  const session = await residentSession();
-  const jar = await cookies();
-  if (session) jar.delete({ name: PIN_COOKIE, path: `/home/${pageKey(session)}` });
-  jar.delete(SESSION_COOKIE);
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
 export interface HomeAccount {
@@ -56,9 +52,6 @@ export interface HomeAccount {
   via: "link" | "session" | "elsewhere";
   username: string | null;
   password_set_at: string | null;
-  /** The privacy notice they agreed to, unless they have withdrawn it. */
-  consent: { version: string; given_at: string } | null;
-  consent_withdrawn_at: string | null;
 }
 
 /** How this page was opened, and the account that goes with it. */

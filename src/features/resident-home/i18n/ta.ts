@@ -15,30 +15,18 @@ export const ta: Record<string, string> = {
   "{amount} overdue": "{amount} கெடு கடந்துவிட்டது",
   "{amount} due {date}": "{amount} செலுத்த வேண்டும், {date}க்குள்",
   "{amount} due": "{amount} செலுத்த வேண்டும்",
-  "Today: {meals}": "இன்று: {meals}",
   "See this week's food": "இந்த வார உணவைப் பாருங்கள்",
   "Nothing posted yet": "இன்னும் எதுவும் இடப்படவில்லை",
-  "Nothing new": "புதிதாக எதுவும் இல்லை",
-  "{count} on the board": "பலகையில் {count}",
   "{count} to confirm": "{count} உறுதிப்படுத்த வேண்டும்",
   "{count} open": "{count} திறந்துள்ளன",
   "Report a problem in your room": "உங்கள் அறையின் பிரச்சினையைத் தெரிவியுங்கள்",
   "Report a problem in room {room}": "அறை {room} பிரச்சினையைத் தெரிவியுங்கள்",
   "New reply from the office": "அலுவலகத்திலிருந்து புதிய பதில்",
-  "Write to the office or the owner": "அலுவலகத்திற்கோ உரிமையாளருக்கோ எழுதுங்கள்",
   Breakfast: "காலை உணவு",
   Lunch: "மதிய உணவு",
   Snacks: "சிற்றுண்டி",
   Dinner: "இரவு உணவு",
   "Today, {date}": "இன்று, {date}",
-  "Not eating? Tell the kitchen by the day before, so food is not wasted.":
-    "சாப்பிடவில்லையா? உணவு வீணாகாமல் இருக்க முந்தைய நாளே சமையலறைக்குச் சொல்லுங்கள்.",
-  Skip: "வேண்டாம்",
-  "Skipping. Undo": "வேண்டாம் என்றீர்கள். மாற்று",
-  "Skip {meal}": "{meal}: வேண்டாம்",
-  "Skipping. Undo: {meal}": "வேண்டாம் என்றீர்கள். மாற்று: {meal}",
-  "It is too late to change this meal. Refresh the page.":
-    "இந்த உணவை மாற்ற நேரம் கடந்துவிட்டது. பக்கத்தைப் புதுப்பியுங்கள்.",
   "No food menu has been posted yet.": "உணவுப் பட்டியல் இன்னும் இடப்படவில்லை.",
   "There are no notices right now.": "தற்போது அறிவிப்புகள் இல்லை.",
   "Posted {date}": "{date} அன்று இடப்பட்டது",
@@ -49,12 +37,8 @@ export const ta: Record<string, string> = {
     "கோப்பைத் திறக்க முடியவில்லை. பக்கத்தைப் புதுப்பியுங்கள்.",
   "Open the PDF: {title}": "PDF-ஐத் திற: {title}",
   "Photo for {title}. Opens full size.": "{title} படம். முழு அளவில் திறக்கும்.",
-  "Your personal data": "உங்கள் தனிப்பட்ட தகவல்",
-  "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.":
-    "உங்கள் தங்குதலுக்காக {hostel} உங்கள் விவரங்களை வைத்திருக்கிறது. அறிவிப்பைப் படித்து, சம்மதமா என்று சொல்லுங்கள்.",
   "Privacy notice for residents (in English)":
     "குடியிருப்போருக்கான தனியுரிமை அறிவிப்பு (ஆங்கிலத்தில்)",
-  "I have read it and I agree": "படித்தேன், சம்மதிக்கிறேன்",
   "Reporting is turned off right now. Please tell the warden or the office.":
     "தற்போது இங்கே தெரிவிப்பது நிறுத்தப்பட்டுள்ளது. வார்டனிடமோ அலுவலகத்திலோ சொல்லுங்கள்.",
   "Complaint #{number} is reported. Come back to this page to follow it.":
@@ -141,27 +125,9 @@ export const ta: Record<string, string> = {
     "செலுத்திய பிறகு உங்கள் UPI செயலியில் ஸ்கிரீன்ஷாட் எடுங்கள். அதில் தொகையும் தேதியும் தெரிய வேண்டும்.",
   "I have paid": "நான் செலுத்திவிட்டேன்",
   "Hostel office": "விடுதி அலுவலகம்",
-  "Only the owner": "உரிமையாளர் மட்டும்",
-  Owner: "உரிமையாளர்",
   You: "நீங்கள்",
-  "Who reads this": "இதை யார் படிப்பார்",
-  "Staff cannot see this. The owner sees your name with what you write.":
-    "ஊழியர்கள் இதைப் பார்க்க முடியாது. உரிமையாளருக்கு உங்கள் பெயர் தெரியும்.",
   "Anyone working in the hostel office can read and answer this.":
     "விடுதி அலுவலகத்தில் பணிபுரியும் எவரும் இதைப் படித்துப் பதிலளிக்கலாம்.",
-  "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.":
-    "ஆபத்தில் இருக்கிறீர்களா, அல்லது யாராவது உங்களைத் துன்புறுத்துகிறார்களா? உடனே 112-ஐ அழையுங்கள். உரிமையாளர் இதை உடனே படிக்காமல் இருக்கலாம்.",
-  "Call 112": "112-ஐ அழை",
-  "Enter your PIN": "உங்கள் PIN-ஐ உள்ளிடுங்கள்",
-  "Keep these messages private": "இந்தச் செய்திகளைத் தனிப்பட்டதாக வையுங்கள்",
-  "Your 4-digit PIN": "உங்கள் 4 இலக்க PIN",
-  "Choose a 4-digit PIN": "4 இலக்க PIN-ஐத் தேர்ந்தெடுங்கள்",
-  "Forgot it? Ask the owner to remove it, then choose a new one.":
-    "மறந்துவிட்டதா? அதை நீக்கும்படி உரிமையாளரிடம் கேட்டு, புதியதைத் தேர்ந்தெடுங்கள்.",
-  "You will need it each time you open these messages. Do not tell anyone.":
-    "இந்தச் செய்திகளைத் திறக்கும் ஒவ்வொரு முறையும் இது தேவை. யாரிடமும் சொல்ல வேண்டாம்.",
-  "Open messages": "செய்திகளைத் திற",
-  "Set PIN": "PIN-ஐ அமை",
   "Your message": "உங்கள் செய்தி",
   "Write a message": "செய்தி எழுதுங்கள்",
   "Photo (optional)": "படம் (கட்டாயமில்லை)",
@@ -173,21 +139,6 @@ export const ta: Record<string, string> = {
     "அலுவலகத்திற்குச் செய்தி அனுப்புவது தற்போது நிறுத்தப்பட்டுள்ளது. வார்டனிடமோ அலுவலகத்திலோ சொல்லுங்கள்.",
   "You have sent many messages today. Please call or visit the hostel office.":
     "இன்று பல செய்திகளை அனுப்பியுள்ளீர்கள். விடுதி அலுவலகத்தை அழையுங்கள் அல்லது நேரில் செல்லுங்கள்.",
-  "Your PIN has timed out. Refresh the page and enter it again.":
-    "PIN நேரம் முடிந்தது. பக்கத்தைப் புதுப்பித்து மீண்டும் உள்ளிடுங்கள்.",
-  "Enter 4 digits": "4 இலக்கங்களை உள்ளிடுங்கள்",
-  "Choose 4 digits.": "4 இலக்கங்களைத் தேர்ந்தெடுங்கள்.",
-  "That is too easy to guess. Choose another.":
-    "இதை எளிதில் யூகிக்கலாம். வேறொன்றைத் தேர்ந்தெடுங்கள்.",
-  "A PIN is already set. Refresh the page and enter it.":
-    "PIN ஏற்கனவே அமைக்கப்பட்டுள்ளது. பக்கத்தைப் புதுப்பித்து அதை உள்ளிடுங்கள்.",
-  "That PIN is not right.": "இந்த PIN சரியல்ல.",
-  "Too many wrong tries. Try again in an hour.":
-    "பல முறை தவறான PIN. ஒரு மணி நேரம் கழித்து முயலுங்கள்.",
-  "Too many wrong tries. Ask the owner to remove the PIN, then choose a new one.":
-    "பல முறை தவறான PIN. PIN-ஐ நீக்கும்படி உரிமையாளரிடம் கேட்டு, புதியதைத் தேர்ந்தெடுங்கள்.",
-  "No PIN is set yet. Refresh the page to choose one.":
-    "இன்னும் PIN அமைக்கப்படவில்லை. தேர்ந்தெடுக்கப் பக்கத்தைப் புதுப்பியுங்கள்.",
   "This link no longer works. Ask the hostel office for a new one.":
     "இந்த இணைப்பு இனி வேலை செய்யாது. விடுதி அலுவலகத்தில் புதியதைக் கேளுங்கள்.",
   Translate: "மொழிபெயர்",
@@ -334,19 +285,13 @@ export const ta: Record<string, string> = {
   "That is not your present password.": "இது உங்கள் இப்போதைய பாஸ்வேர்டு அல்ல.",
   "Password saved. Sign in with it from any phone.":
     "பாஸ்வேர்டு சேமிக்கப்பட்டது. இதைக் கொண்டு எந்த போனிலும் உள்நுழையலாம்.",
-  "Withdraw my consent": "என் சம்மதத்தைத் திரும்பப் பெறு",
-  "Withdraw your consent?": "உங்கள் சம்மதத்தைத் திரும்பப் பெறவா?",
-  "It is recorded with the date that you no longer agree.":
-    "நீங்கள் இனி சம்மதிக்கவில்லை என்பது தேதியுடன் பதிவாகும்.",
-  "Your stay does not change. Your room, rent and payment records continue as before.":
-    "நீங்கள் தங்குவதில் எதுவும் மாறாது. உங்கள் அறை, வாடகை, கட்டணப் பதிவுகள் முன்பு போலவே தொடரும்.",
-  "Nothing is erased. To have your details erased, ask the hostel office.":
-    "எதுவும் அழிக்கப்படாது. உங்கள் விவரங்களை அழிக்க ஹாஸ்டல் அலுவலகத்தில் கேளுங்கள்.",
-  "You can agree again here at any time.":
-    "நீங்கள் எப்போது வேண்டுமானாலும் இங்கே மீண்டும் சம்மதிக்கலாம்.",
-  "Yes, withdraw": "ஆம், திரும்பப் பெறு",
-  "Keep my consent": "என் சம்மதம் இருக்கட்டும்",
-  "You agreed on {date} to the privacy notice of {version}.":
-    "{version} தேதியிட்ட தனியுரிமை அறிவிப்புக்கு {date} அன்று சம்மதித்தீர்கள்.",
-  "You withdrew your consent on {date}.": "{date} அன்று உங்கள் சம்மதத்தைத் திரும்பப் பெற்றீர்கள்.",
+  "Choose your language": "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்",
+  "You can change this any time in Settings.": "இதை அமைப்புகளில் எப்போது வேண்டுமானாலும் மாற்றலாம்.",
+  Settings: "அமைப்புகள்",
+  "Language and privacy notice": "மொழியும் தனியுரிமை அறிவிப்பும்",
+  "Next: {meal}, today": "அடுத்தது: {meal}, இன்று",
+  "Next: {meal}, tomorrow": "அடுத்தது: {meal}, நாளை",
+  "Next: {meal}, {day}": "அடுத்தது: {meal}, {day}",
+  "See all {count} notices": "எல்லா {count} அறிவிப்புகளையும் பாருங்கள்",
+  "Message the hostel office": "விடுதி அலுவலகத்திற்குச் செய்தி அனுப்புங்கள்",
 };

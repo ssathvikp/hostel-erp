@@ -14,7 +14,7 @@
 | Settings → Fees → Bill the month  | Owner        | Makes the month's rent invoices. Nothing makes them by itself                      |
 | Reports → All hostels             | Owner        | Every hostel side by side, with a CSV                                              |
 | Settings → Import                 | Owner        | Rooms and residents from CSV files                                                 |
-| Resident's own page               | Resident     | The week's food, skip a meal, agree to the privacy notice or withdraw              |
+| Resident's own page               | Resident     | The newest notice, the next meal, rent, complaints and messages to the office      |
 
 ## Staff
 
@@ -63,10 +63,10 @@
 ## Food
 
 - A meal is served on the weekdays it has a menu for. Everyone with a bed is
-  expected unless they skip on their own page, from tomorrow up to 14 days
-  ahead. The page shows the next 7 days.
-- Saving "who ate" marks the rest as missed, except those who had said they
-  would skip.
+  counted. Residents see the next meal and the next 7 days on their page, and
+  can no longer skip one. Skips saved before 2 January 2027 still count, and show
+  on the Food page, until their day has passed.
+- Saving "who ate" marks the rest as missed, except those with a saved skip.
 
 ## Import
 

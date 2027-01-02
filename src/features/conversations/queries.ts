@@ -1,7 +1,5 @@
 import "server-only";
 
-import { cookies } from "next/headers";
-
 import { isPastLastPage } from "@/lib/pagination";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { createClient } from "@/lib/supabase/server";
@@ -14,9 +12,6 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 export const INBOX_PAGE_SIZE = 20;
 /** As many as the resident's own page shows. */
 const MESSAGES_SHOWN = 100;
-
-/** Holds the resident's half hour of access after their PIN. */
-export const PIN_COOKIE = "home_pin";
 
 export interface InboxThread {
   id: string;
@@ -117,30 +112,14 @@ export async function getConversation(
   };
 }
 
-/** Whether a resident has the PIN that keeps the owner's messages private. */
-export async function hasPin(supabase: Supabase, residentId: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc("resident_pin_is_set", { p_resident_id: residentId });
-  if (error) throw error;
-  return data;
-}
-
-/**
- * The resident's side of a conversation, or null when their PIN is needed.
- * They have no account, so the database checks the link and the PIN session.
- */
-export async function getHomeConversation(
-  token: string,
-  audience: Audience,
-): Promise<ConversationMessage[] | null> {
+/** The resident's side of their conversation with the office. */
+export async function getHomeConversation(token: string): Promise<ConversationMessage[]> {
   const admin = createAdminClient();
-  const session = (await cookies()).get(PIN_COOKIE)?.value ?? "";
-  if (audience === "owner" && !session) return null;
   const { data, error } = await admin.rpc("resident_home_thread", {
     p_token: token,
-    p_audience: audience,
-    p_session: session,
+    p_audience: "office",
+    p_session: "",
   });
-  if (error?.hint === "pin_needed") return null;
   if (error) throw error;
   return withPhotoLinks(admin.storage, data as unknown as MessageRow[]);
 }

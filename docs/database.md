@@ -323,7 +323,8 @@ security.
   answers were moved. Both are read-only to the app and written by functions.
   Row-level security shows `office` threads to members and `owner` threads to
   owners; messages follow their thread. `private.resident_pins` holds the hash
-  of the PIN that opens `owner` messages on the resident's page.
+  of the PIN that opened `owner` messages on the resident's page. Since 2 January
+  2027 residents write only to the office; old `owner` threads and PINs are kept.
 - Photos are in the private bucket `message-photos` at
   `<hostel_id>/<audience>/<message_id>/<file>`. The policy reads the audience
   from the path, and the function that attaches a photo checks that it matches.
@@ -365,7 +366,8 @@ security.
   `follow_up_on` and `outcome`. The cron job `purge-enquiries` deletes old rows.
 - `confirm_leaving(notice)` refuses a leaving notice that has since been
   replaced (`leave_changed`). `resident_pin_is_set(resident)` is the owner's
-  only; `message_resident` refuses a private message until a PIN exists.
+  only; `message_resident` refuses a private message until a PIN exists. No screen uses
+  either for private messages now.
 - `meal_attendance` has a row only when something is known; everyone with a
   bed is expected otherwise.
 
@@ -378,7 +380,8 @@ security.
   `hostel_erp.importing`, which first-stay charges, deposits and messages
   check.
 - `resident_consents` keeps withdrawn rows. A consent names the version of
-  the notice (`RESIDENT_NOTICE_VERSION` in `src/lib/legal.ts`).
+  the notice (`RESIDENT_NOTICE_VERSION` in `src/lib/legal.ts`). Residents are
+  not asked for one since 2 January 2027; earlier rows stay.
 - `invoice_lines` are stamped with the GST rate, SAC, CGST and SGST in force
   when made, and only if the hostel has a GSTIN. `amount` includes the tax.
 

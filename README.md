@@ -162,7 +162,7 @@ up.
   ([docs/resident-complaints.md](docs/resident-complaints.md)).
 - Each resident can have a page of their own, from a personal link with no SMS:
   their rent, the food menu, notices, their room, complaints, and messages
-  to the office or privately to the owner
+  to the hostel office
   ([docs/resident-home.md](docs/resident-home.md)).
 
 ## Errors and logging

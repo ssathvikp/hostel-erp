@@ -93,18 +93,3 @@ export async function markRead(threadId: string): Promise<void> {
   const { error } = await supabase.rpc("mark_thread_read", { p_thread_id: threadId });
   if (error && !(error.hint && error.hint in RULES)) await logUnexpected("markRead", error);
 }
-
-const residentSchema = z.object({ resident_id: uuid("Resident") });
-
-/** For a resident who forgot the PIN of their private messages. Owners only. */
-export async function resetPin(_previous: FormState, formData: FormData): Promise<FormState> {
-  const context = await actionContext(["owner"]);
-  if (!context.ok) return context.state;
-  const parsed = validateFormData(residentSchema, formData);
-  if (!parsed.ok) return formFailure("That resident could not be found.");
-  const { error } = await context.supabase.rpc("reset_resident_pin", {
-    p_resident_id: parsed.data.resident_id,
-  });
-  if (error) return ruleFailure("resetPin", error, RULES);
-  return formSuccess("PIN removed. They choose a new one the next time they open the page.");
-}

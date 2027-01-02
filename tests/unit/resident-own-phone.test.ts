@@ -19,7 +19,7 @@ it("checks the phone in every action that takes a resident's token", () => {
         .map((body) => ({ name: `${file}: ${/^\w+/.exec(body)![0]}`, body })),
     )
     .filter(({ body }) => body.includes('"resident_home'));
-  expect(actions.length).toBeGreaterThanOrEqual(15);
+  expect(actions.length).toBeGreaterThanOrEqual(10);
   const unchecked = actions.filter(({ body }) => {
     const check = body.indexOf("await requireOwnPhone(");
     return check < 0 || check > body.indexOf('"resident_home');

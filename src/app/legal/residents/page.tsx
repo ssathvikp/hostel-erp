@@ -6,8 +6,8 @@ import { business, RESIDENT_NOTICE_VERSION } from "@/lib/legal";
 export const metadata: Metadata = { title: "Privacy notice for residents" };
 
 /**
- * What a hostel tells each resident before they agree (DPDP Act 2023).
- * Change RESIDENT_NOTICE_VERSION with the text, so residents are asked again.
+ * What a hostel tells each resident about their data (DPDP Act 2023). Nobody
+ * is asked to agree to it for now. Change RESIDENT_NOTICE_VERSION with the text.
  */
 export default function ResidentNoticePage() {
   return (
@@ -35,15 +35,15 @@ export default function ResidentNoticePage() {
           such as your balance.
         </li>
         <li>
-          Complaints and messages you send, with any photos. What you write to only the owner is not
-          shown to the hostel&apos;s staff.
+          Complaints and messages you send, with any photos. Everyone working in the hostel office
+          can read them. Messages you sent earlier to only the owner stay with the owner.
         </li>
         <li>
           If you turn on phone notifications: the address your browser gives for this phone. They
           travel through your browser&apos;s maker (Google, Apple, Mozilla or Microsoft), and never
           hold your name or an amount.
         </li>
-        <li>Meals you skip or eat, the night roll call and your visitors.</li>
+        <li>The meals you eat, the night roll call and your visitors.</li>
       </ul>
 
       <h2>Why</h2>
@@ -63,10 +63,11 @@ export default function ResidentNoticePage() {
 
       <h2>Your choices</h2>
       <p>
-        You can ask the hostel office to show you, correct or erase your data, and you can withdraw
-        your consent at any time. Withdrawing does not undo what was already done, and the hostel
-        may still keep what the law requires. If the hostel does not help, write to{" "}
-        {business.grievanceEmail}, or complain to the Data Protection Board of India.
+        You can ask the hostel office to show you, correct or erase your data. If you agreed to this
+        notice earlier, you can withdraw your consent at any time: ask the hostel office.
+        Withdrawing does not undo what was already done, and the hostel may still keep what the law
+        requires. If the hostel does not help, write to {business.grievanceEmail}, or complain to
+        the Data Protection Board of India.
       </p>
     </>
   );

@@ -160,7 +160,7 @@ test("a day at the hostel: expense, visitor, food, roll call, messages", async (
     await expect(main.getByText("No visitors inside")).toBeVisible();
   });
 
-  await test.step("save the week's food; the resident skips a meal and agrees to the notice", async () => {
+  await test.step("save the week's food; the resident sees the next meal without opening it", async () => {
     await page.goto("/mess");
     for (const box of await main.getByLabel("Dinner").all()) await box.fill("Rice and dal");
     await main.getByRole("button", { name: "Save menu" }).click();
@@ -169,21 +169,19 @@ test("a day at the hostel: expense, visitor, food, roll call, messages", async (
     const context = await browser.newContext();
     const resident = await context.newPage();
     await resident.goto(`/home/${token}`);
-    await resident.getByRole("button", { name: "I have read it and I agree" }).click();
-    await expect(resident.getByText(/^You agreed on /)).toBeVisible();
-    await resident.goto(`/home/${token}?view=menu`);
+    const food = resident.getByRole("link", { name: /^Food menu/ });
+    await expect(food).toContainText(/Next: Dinner, (today|tomorrow)/);
+    await expect(food).toContainText("Rice and dal");
     await expectAccessible(resident);
-    await resident
-      .getByRole("button", { name: /^Skip Dinner/ })
-      .first()
-      .click();
-    await expect(resident.getByRole("button", { name: /^Skipping. Undo/ })).toBeVisible();
+    await food.click();
+    await expect(resident.getByRole("region", { name: /^Today, / })).toContainText("Rice and dal");
+    await expect(resident.getByRole("button", { name: /skip/i })).toHaveCount(0);
+    await expectAccessible(resident);
     await context.close();
 
     await page.goto("/mess");
-    await main.getByRole("link", { name: "Day after" }).click();
-    await expect(main.getByText("1 skipping")).toBeVisible();
-    await main.getByRole("link", { name: "Day before" }).click();
+    await expect(main.getByRole("link", { name: "Mark who ate Dinner" })).toBeVisible();
+    await expect(main.getByText(/\d+ skipping/)).toHaveCount(0);
     await main.getByRole("link", { name: "Mark who ate Dinner" }).click();
     await main.getByRole("button", { name: "Save dinner" }).click();
     await expect(main.getByText("Dinner saved: 1 ate.")).toBeVisible();

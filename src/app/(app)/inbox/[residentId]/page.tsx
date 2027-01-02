@@ -8,18 +8,20 @@ import {
   FinishForm,
   KeepFresh,
   MarkRead,
-  ResetPinForm,
   SendForm,
 } from "@/features/conversations/components/ConversationForms";
 import { MessageList } from "@/features/conversations/components/MessageList";
-import { getConversation, hasPin } from "@/features/conversations/queries";
+import { getConversation } from "@/features/conversations/queries";
 import { requireActiveHostel } from "@/lib/hostels/active";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Messages" };
 
-/** One resident's conversation. Owners also have a private one with them. */
+/**
+ * One resident's conversation with the office. Residents once had a private
+ * one with the owner too: the owner can still read it where it exists.
+ */
 export default async function ConversationPage({
   params,
   searchParams,
@@ -33,22 +35,24 @@ export default async function ConversationPage({
   const wantsPrivate = (await searchParams).with === "owner";
   // Said the same way as a resident who does not exist.
   if (!uuid("Resident").safeParse(residentId).success || (wantsPrivate && !isOwner)) notFound();
-  const audience = wantsPrivate ? "owner" : "office";
 
   const supabase = await createClient();
-  const [resident, conversation, pinSet] = await Promise.all([
+  const [resident, office, old] = await Promise.all([
     supabase
       .from("resident_directory")
       .select("full_name, room_number, bed_label")
       .eq("hostel_id", hostel.id)
       .eq("id", residentId)
       .maybeSingle(),
-    getConversation(supabase, hostel.id, residentId, audience),
-    audience === "owner" ? hasPin(supabase, residentId) : true,
+    getConversation(supabase, hostel.id, residentId, "office"),
+    isOwner ? getConversation(supabase, hostel.id, residentId, "owner") : null,
   ]);
   if (resident.error) throw resident.error;
   if (!resident.data) notFound();
   const name = resident.data.full_name ?? "Resident";
+  const oldPrivate = old && old.messages.length > 0 ? old : null;
+  const isPrivate = wantsPrivate && oldPrivate !== null;
+  const conversation = isPrivate ? oldPrivate : office;
   const { threadId, waiting, messages } = conversation;
 
   return (
@@ -71,26 +75,26 @@ export default async function ConversationPage({
           </Link>
         }
       />
-      {isOwner && (
+      {oldPrivate && (
         <FilterTabs
           label="Who reads this"
           items={[
             {
               label: "Office",
-              active: audience === "office",
+              active: !isPrivate,
               href: `/inbox/${residentId}?with=office`,
             },
             {
               label: "Only you",
-              active: audience === "owner",
+              active: isPrivate,
               href: `/inbox/${residentId}?with=owner`,
             },
           ]}
         />
       )}
       <p className="text-sm text-slate-600">
-        {audience === "owner"
-          ? "Staff cannot see this conversation. The resident opens it with a PIN."
+        {isPrivate
+          ? "Old private messages. Staff cannot see them."
           : "All staff of this hostel can read and answer here."}
       </p>
 
@@ -98,31 +102,21 @@ export default async function ConversationPage({
         <MessageList messages={messages} reader="hostel" otherName={name} />
       ) : (
         <p className="panel p-4 text-sm text-slate-600">
-          Nothing written yet.{pinSet && ` What you send appears on ${name}'s own page.`}
+          Nothing written yet. What you send appears on {name}&apos;s own page.
         </p>
       )}
 
       <section aria-label="Write" className="panel p-4">
-        {pinSet ? (
-          <SendForm
-            key={audience}
-            residentId={residentId}
-            audience={audience}
-            first={messages.length === 0}
-          />
-        ) : (
+        {isPrivate ? (
           <p className="text-sm text-slate-700">
-            {name} has not chosen a PIN yet, so staff could open what you write here. Ask them to
-            open their page, then Messages, then Only the owner, and choose one.
+            Residents now write only to the office, and {name} cannot open this conversation any
+            more. Reply under Office. All staff can read what you write there.
           </p>
+        ) : (
+          <SendForm residentId={residentId} audience="office" first={messages.length === 0} />
         )}
       </section>
-      <div className="flex flex-wrap items-start gap-3">
-        {threadId && waiting && <FinishForm threadId={threadId} />}
-        {audience === "owner" && pinSet && (
-          <ResetPinForm residentId={residentId} residentName={name} />
-        )}
-      </div>
+      {threadId && waiting && <FinishForm threadId={threadId} />}
     </div>
   );
 }

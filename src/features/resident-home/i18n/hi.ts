@@ -15,30 +15,18 @@ export const hi: Record<string, string> = {
   "{amount} overdue": "{amount} की तारीख निकल चुकी है",
   "{amount} due {date}": "{amount} देना है, {date} तक",
   "{amount} due": "{amount} देना है",
-  "Today: {meals}": "आज: {meals}",
   "See this week's food": "इस हफ्ते का खाना देखें",
   "Nothing posted yet": "अभी कुछ नहीं डाला गया",
-  "Nothing new": "कुछ नया नहीं",
-  "{count} on the board": "बोर्ड पर {count}",
   "{count} to confirm": "{count} की पुष्टि करनी है",
   "{count} open": "{count} खुली हैं",
   "Report a problem in your room": "अपने कमरे की समस्या बताएँ",
   "Report a problem in room {room}": "कमरा {room} की समस्या बताएँ",
   "New reply from the office": "ऑफ़िस से नया जवाब",
-  "Write to the office or the owner": "ऑफ़िस या मालिक को लिखें",
   Breakfast: "नाश्ता",
   Lunch: "दोपहर का खाना",
   Snacks: "शाम का नाश्ता",
   Dinner: "रात का खाना",
   "Today, {date}": "आज, {date}",
-  "Not eating? Tell the kitchen by the day before, so food is not wasted.":
-    "नहीं खाना है? एक दिन पहले रसोई को बता दें, ताकि खाना बर्बाद न हो।",
-  Skip: "नहीं खाना",
-  "Skipping. Undo": "नहीं खाना है। वापस लें",
-  "Skip {meal}": "{meal}: नहीं खाना है",
-  "Skipping. Undo: {meal}": "नहीं खाना है। वापस लें: {meal}",
-  "It is too late to change this meal. Refresh the page.":
-    "अब इस खाने को बदलने का समय निकल गया है। पेज रीफ़्रेश करें।",
   "No food menu has been posted yet.": "अभी खाने का मेन्यू नहीं डाला गया है।",
   "There are no notices right now.": "अभी कोई सूचना नहीं है।",
   "Posted {date}": "{date} को डाला गया",
@@ -48,11 +36,7 @@ export const hi: Record<string, string> = {
   "The file could not be loaded. Refresh the page.": "फ़ाइल नहीं खुल सकी। पेज रीफ़्रेश करें।",
   "Open the PDF: {title}": "PDF खोलें: {title}",
   "Photo for {title}. Opens full size.": "{title} की फ़ोटो। पूरे आकार में खुलती है।",
-  "Your personal data": "आपकी निजी जानकारी",
-  "{hostel} keeps your details to run your stay. Read the notice, then say if you agree.":
-    "{hostel} आपके रहने के लिए आपकी जानकारी रखता है। सूचना पढ़ें, फिर बताएँ कि आप सहमत हैं या नहीं।",
   "Privacy notice for residents (in English)": "निवासियों के लिए गोपनीयता सूचना (अंग्रेज़ी में)",
-  "I have read it and I agree": "मैंने पढ़ लिया है और मैं सहमत हूँ",
   "Reporting is turned off right now. Please tell the warden or the office.":
     "अभी यहाँ से बताना बंद है। कृपया वार्डन या ऑफ़िस को बताएँ।",
   "Complaint #{number} is reported. Come back to this page to follow it.":
@@ -135,27 +119,9 @@ export const hi: Record<string, string> = {
     "पैसे देने के बाद अपने UPI ऐप में स्क्रीनशॉट लें। उसमें रकम और तारीख दिखनी चाहिए।",
   "I have paid": "मैंने पैसे दे दिए हैं",
   "Hostel office": "हॉस्टल ऑफ़िस",
-  "Only the owner": "सिर्फ़ मालिक",
-  Owner: "मालिक",
   You: "आप",
-  "Who reads this": "इसे कौन पढ़ता है",
-  "Staff cannot see this. The owner sees your name with what you write.":
-    "स्टाफ़ इसे नहीं देख सकता। मालिक को आपका नाम दिखता है।",
   "Anyone working in the hostel office can read and answer this.":
     "हॉस्टल ऑफ़िस में काम करने वाला कोई भी इसे पढ़ और जवाब दे सकता है।",
-  "In danger, or someone is hurting you? Call 112 now. The owner may not read this straight away.":
-    "खतरे में हैं, या कोई आपको नुकसान पहुँचा रहा है? अभी 112 पर कॉल करें। मालिक शायद इसे तुरंत न पढ़ें।",
-  "Call 112": "112 पर कॉल करें",
-  "Enter your PIN": "अपना PIN डालें",
-  "Keep these messages private": "इन संदेशों को निजी रखें",
-  "Your 4-digit PIN": "आपका 4 अंकों का PIN",
-  "Choose a 4-digit PIN": "4 अंकों का PIN चुनें",
-  "Forgot it? Ask the owner to remove it, then choose a new one.":
-    "भूल गए? मालिक से हटाने को कहें, फिर नया चुनें।",
-  "You will need it each time you open these messages. Do not tell anyone.":
-    "ये संदेश खोलने के लिए हर बार इसकी ज़रूरत होगी। किसी को न बताएँ।",
-  "Open messages": "संदेश खोलें",
-  "Set PIN": "PIN सेट करें",
   "Your message": "आपका संदेश",
   "Write a message": "संदेश लिखें",
   "Photo (optional)": "फ़ोटो (ज़रूरी नहीं)",
@@ -167,19 +133,6 @@ export const hi: Record<string, string> = {
     "ऑफ़िस को संदेश भेजना अभी बंद है। कृपया वार्डन या हॉस्टल ऑफ़िस को बताएँ।",
   "You have sent many messages today. Please call or visit the hostel office.":
     "आज आप कई संदेश भेज चुके हैं। कृपया हॉस्टल ऑफ़िस को फ़ोन करें या वहाँ जाएँ।",
-  "Your PIN has timed out. Refresh the page and enter it again.":
-    "PIN का समय खत्म हो गया। पेज रीफ़्रेश करके फिर से डालें।",
-  "Enter 4 digits": "4 अंक डालें",
-  "Choose 4 digits.": "4 अंक चुनें।",
-  "That is too easy to guess. Choose another.": "इसका अंदाज़ा लगाना बहुत आसान है। दूसरा चुनें।",
-  "A PIN is already set. Refresh the page and enter it.":
-    "PIN पहले से सेट है। पेज रीफ़्रेश करके उसे डालें।",
-  "That PIN is not right.": "यह PIN सही नहीं है।",
-  "Too many wrong tries. Try again in an hour.": "कई बार गलत PIN डाला गया। एक घंटे बाद कोशिश करें।",
-  "Too many wrong tries. Ask the owner to remove the PIN, then choose a new one.":
-    "कई बार गलत PIN डाला गया। मालिक से PIN हटाने को कहें, फिर नया चुनें।",
-  "No PIN is set yet. Refresh the page to choose one.":
-    "अभी कोई PIN सेट नहीं है। चुनने के लिए पेज रीफ़्रेश करें।",
   "This link no longer works. Ask the hostel office for a new one.":
     "यह लिंक अब काम नहीं करता। हॉस्टल ऑफ़िस से नया लिंक माँगें।",
   Translate: "अनुवाद करें",
@@ -323,18 +276,13 @@ export const hi: Record<string, string> = {
   "That is not your present password.": "यह आपका अभी का पासवर्ड नहीं है।",
   "Password saved. Sign in with it from any phone.":
     "पासवर्ड सेव हो गया। इससे किसी भी फ़ोन पर साइन इन करें।",
-  "Withdraw my consent": "मेरी सहमति वापस लें",
-  "Withdraw your consent?": "अपनी सहमति वापस लें?",
-  "It is recorded with the date that you no longer agree.":
-    "तारीख के साथ दर्ज होगा कि अब आप सहमत नहीं हैं।",
-  "Your stay does not change. Your room, rent and payment records continue as before.":
-    "आपके रहने में कुछ नहीं बदलता। आपके कमरे, किराए और भुगतान का रिकॉर्ड पहले की तरह चलता रहेगा।",
-  "Nothing is erased. To have your details erased, ask the hostel office.":
-    "कुछ भी मिटाया नहीं जाता। अपनी जानकारी मिटवाने के लिए हॉस्टल ऑफ़िस से कहें।",
-  "You can agree again here at any time.": "आप यहाँ कभी भी फिर से सहमति दे सकते हैं।",
-  "Yes, withdraw": "हाँ, वापस लें",
-  "Keep my consent": "मेरी सहमति रहने दें",
-  "You agreed on {date} to the privacy notice of {version}.":
-    "आपने {date} को {version} की गोपनीयता सूचना पर सहमति दी थी।",
-  "You withdrew your consent on {date}.": "आपने {date} को अपनी सहमति वापस ले ली।",
+  "Choose your language": "अपनी भाषा चुनें",
+  "You can change this any time in Settings.": "आप इसे सेटिंग में कभी भी बदल सकते हैं।",
+  Settings: "सेटिंग",
+  "Language and privacy notice": "भाषा और गोपनीयता सूचना",
+  "Next: {meal}, today": "अगला: {meal}, आज",
+  "Next: {meal}, tomorrow": "अगला: {meal}, कल",
+  "Next: {meal}, {day}": "अगला: {meal}, {day}",
+  "See all {count} notices": "सभी {count} सूचनाएँ देखें",
+  "Message the hostel office": "हॉस्टल ऑफ़िस को संदेश भेजें",
 };

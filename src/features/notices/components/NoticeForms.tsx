@@ -4,10 +4,10 @@ import { useActionState, useState } from "react";
 
 import { Alert, Button, Checkbox, Input, Modal, Select, Textarea } from "@/components/ui";
 import { shrinkInputFiles } from "@/lib/images/shrink";
-import { initialFormState } from "@/lib/validation/result";
+import { initialFormState, type FormState } from "@/lib/validation/result";
 
 import { pinNotice, postNotice, removeNotice } from "../actions";
-import { NOTICE_KIND_OPTIONS } from "../options";
+import { NOTICE_KIND_OPTIONS, NOTICE_STAY_OPTIONS, usualStay } from "../options";
 
 /** Posts to the board: a message, a photo or PDF, or both. */
 export function NoticeForm({
@@ -21,6 +21,30 @@ export function NoticeForm({
   const [state, action, pending] = useActionState(postNotice, initialFormState);
   return (
     <form key={state.id} action={action} noValidate className="space-y-4">
+      <NoticeFields today={today} draft={draft} state={state} />
+      <Button type="submit" loading={pending}>
+        Post to residents
+      </Button>
+    </form>
+  );
+}
+
+/** Starts again with the form, after each answer from the server. */
+function NoticeFields({
+  today,
+  draft,
+  state,
+}: {
+  today: string;
+  draft?: { title: string; body: string } | null;
+  state: FormState;
+}) {
+  const [kind, setKind] = useState(state.values?.kind || (draft ? "notice" : "menu"));
+  // Follows the kind until someone chooses.
+  const [chosen, setChosen] = useState(state.values?.stay);
+  const stay = chosen || usualStay(kind);
+  return (
+    <>
       {state.formError && <Alert tone="error">{state.formError}</Alert>}
       {state.status === "success" && <Alert tone="success">{state.message}</Alert>}
       <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
@@ -30,7 +54,8 @@ export function NoticeForm({
           label="What is it?"
           required
           options={NOTICE_KIND_OPTIONS}
-          defaultValue={state.values?.kind || (draft ? "notice" : "menu")}
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
           error={state.fieldErrors.kind?.[0]}
         />
         <Input
@@ -64,16 +89,33 @@ export function NoticeForm({
           onChange={(event) => void shrinkInputFiles(event.currentTarget)}
           error={state.fieldErrors.file?.[0]}
         />
-        <Input
-          id="show_until"
-          name="show_until"
-          type="date"
-          min={today}
-          label="Last day to show it"
-          hint="Optional. Without it, the notice stays until you remove it."
-          defaultValue={state.values?.show_until ?? ""}
-          error={state.fieldErrors.show_until?.[0]}
-        />
+        <div className="space-y-4">
+          <Select
+            id="stay"
+            name="stay"
+            label="How long should it stay?"
+            required
+            options={NOTICE_STAY_OPTIONS}
+            value={stay}
+            onChange={(event) => setChosen(event.target.value)}
+            hint={
+              stay === "always" ? undefined : "After that it leaves residents' pages by itself."
+            }
+            error={state.fieldErrors.stay?.[0]}
+          />
+          {stay === "date" && (
+            <Input
+              id="show_until"
+              name="show_until"
+              type="date"
+              min={today}
+              required
+              label="Last day to show it"
+              defaultValue={state.values?.show_until ?? ""}
+              error={state.fieldErrors.show_until?.[0]}
+            />
+          )}
+        </div>
       </div>
       <Checkbox
         id="pinned"
@@ -81,10 +123,7 @@ export function NoticeForm({
         label="Keep at the top"
         defaultChecked={state.values?.pinned === "on"}
       />
-      <Button type="submit" loading={pending}>
-        Post to residents
-      </Button>
-    </form>
+    </>
   );
 }
 

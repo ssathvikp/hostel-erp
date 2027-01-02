@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Meal, MenuItem } from "@/features/mess/options";
+import type { MenuItem } from "@/features/mess/options";
 import type { Letterhead } from "@/features/fees/components/InvoiceDocument";
 import type { NoticeKind } from "@/features/notices/options";
 import { signNoticeFiles } from "@/features/notices/queries";
@@ -34,18 +34,12 @@ export interface ResidentHome {
   notices: HomeNotice[];
   categories: { id: string; name: string }[];
   complaints: ResidentComplaint[];
-  /** A reply from the office they have not opened. Says nothing about the owner. */
+  /** A reply from the office they have not opened. */
   office_unread: boolean;
-  /** They have chosen the PIN that opens their messages to the owner. */
-  pin_set: boolean;
   /** The day they said they leave, until they do. */
   leaving: { id: string; leave_on: string; confirmed: boolean } | null;
-  /** The privacy notice the resident agreed to last, if any. */
-  consent_version: string | null;
   /** The weekly menu. */
   meals: MenuItem[];
-  /** Meals from tomorrow on that the resident will not eat. */
-  skipping: { day: string; meal: Meal }[];
 }
 
 /**

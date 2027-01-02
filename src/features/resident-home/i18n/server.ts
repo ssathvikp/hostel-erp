@@ -18,10 +18,15 @@ const DICTIONARIES: Record<Language, Dictionary> = { en: {}, hi, te, ta };
 export const dictionaryFor = (language: Language) => DICTIONARIES[language];
 
 /** What the resident chose on this phone, or the phone's own language. */
-export async function getLanguage(): Promise<{ language: Language; dictionary: Dictionary }> {
+export async function getLanguage(): Promise<{
+  language: Language;
+  dictionary: Dictionary;
+  /** False until they have picked one, so the page can ask once. */
+  chosen: boolean;
+}> {
   const chosen = (await cookies()).get(LANGUAGE_COOKIE)?.value;
   const language = isLanguage(chosen)
     ? chosen
     : preferredLanguage((await headers()).get("accept-language"));
-  return { language, dictionary: DICTIONARIES[language] };
+  return { language, dictionary: DICTIONARIES[language], chosen: isLanguage(chosen) };
 }

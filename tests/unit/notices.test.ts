@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkNoticeFile } from "@/features/notices/file";
-import { NOTICE_FILE_MAX_BYTES } from "@/features/notices/options";
+import { lastDay, NOTICE_FILE_MAX_BYTES, usualStay } from "@/features/notices/options";
 
 const starting = (head: number[], size = 64) => {
   const bytes = new Uint8Array(size);
@@ -31,5 +31,23 @@ describe("notice files", () => {
   it("refuses a file over 4 MB", () => {
     expect(checkNoticeFile(starting(PDF, NOTICE_FILE_MAX_BYTES)).ok).toBe(true);
     expect(checkNoticeFile(starting(PDF, NOTICE_FILE_MAX_BYTES + 1)).ok).toBe(false);
+  });
+});
+
+describe("how long a notice stays", () => {
+  it("counts from today, across a month, or stays until it is removed", () => {
+    expect(lastDay("0", "2027-01-30")).toBe("2027-01-30");
+    expect(lastDay("7", "2027-01-30")).toBe("2027-02-06");
+    expect(lastDay("date", "2027-01-30", "2027-03-01")).toBe("2027-03-01");
+    // A day left over from before is not used with another choice.
+    expect(lastDay("always", "2027-01-30", "2027-03-01")).toBeNull();
+  });
+  it("suggests a week for news, and no end for a menu or rules", () => {
+    expect(["notice", "event", "menu", "rules"].map(usualStay)).toEqual([
+      "7",
+      "7",
+      "always",
+      "always",
+    ]);
   });
 });

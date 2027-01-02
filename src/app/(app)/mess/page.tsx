@@ -41,7 +41,7 @@ export default async function MessPage({
     <div className="space-y-8">
       <PageHeader
         title="Food"
-        description="How many to cook for, who ate, and the week's menu. Everyone with a bed is counted unless they say on their own page that they will skip."
+        description="How many to cook for, who ate, and the week's menu. Everyone with a bed is counted."
       />
 
       <section aria-labelledby="counts-heading" className="space-y-4">
@@ -70,10 +70,15 @@ export default async function MessPage({
                   <span className="text-sm font-normal text-slate-500"> to cook for</span>
                 </p>
                 <p className="text-xs text-slate-600">{count.items}</p>
-                <p className="text-xs text-slate-500">
-                  {count.skipping} skipping
-                  {count.ate + count.missed > 0 && ` · ${count.ate} ate, ${count.missed} missed`}
-                </p>
+                {/* Residents can no longer skip a meal; a few saved skips are still to come. */}
+                {count.skipping > 0 && (
+                  <p className="text-xs text-slate-500">{count.skipping} skipping</p>
+                )}
+                {count.ate + count.missed > 0 && (
+                  <p className="text-xs text-slate-500">
+                    {count.ate} ate, {count.missed} missed
+                  </p>
+                )}
                 {day <= today && (
                   <Link
                     href={`/mess?day=${day}&meal=${count.meal}`}
