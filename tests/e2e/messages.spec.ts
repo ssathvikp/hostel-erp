@@ -37,6 +37,7 @@ test("a pending fee message reaches those who still owe, once", async ({ page, c
   for (const person of [
     { full_name: "Arun Kumar", phone: "9811111111" },
     { full_name: "Meera Iyer", phone: "9822222222" },
+    { full_name: "Ravi Shah", phone: "9833333333" },
   ]) {
     const id = await fees.resident(hostel.id, person);
     await fees.stay(hostel.id, id, await fees.bed(hostel.id), monthStart(-1));
@@ -53,8 +54,8 @@ test("a pending fee message reaches those who still owe, once", async ({ page, c
   const main = inMain(page);
   await expect(main.getByRole("link", { name: /Send fee reminder.*Nobody now/ })).toBeVisible();
   await expectAccessible(page);
-  await main.getByRole("link", { name: /Send pending fee message.*2 people/ }).click();
-  await expect(main.getByText("2 people chosen")).toBeVisible();
+  await main.getByRole("link", { name: /Send pending fee message.*3 people/ }).click();
+  await expect(main.getByText("3 people chosen")).toBeVisible();
   await expect(main.getByText(/^Hello Arun, ₹8,000 of your fee at Lotus PG/)).toBeVisible();
   await expect(main.getByText("Free Now")).toHaveCount(0);
   await expectAccessible(page);
@@ -65,8 +66,8 @@ test("a pending fee message reaches those who still owe, once", async ({ page, c
   await expect(main.getByText(/\{nmae\} is not something we can fill in/)).toBeVisible();
   await main.getByLabel(/^Message/).fill("Hello {name}, {amount} is pending.");
   await main.getByRole("button", { name: "Next: check and send" }).click();
-  await expect(main.getByRole("heading", { name: "Send this to 2 people?" })).toBeVisible();
-  await expect(main.getByText("1 person has not been given a link")).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Send this to 3 people?" })).toBeVisible();
+  await expect(main.getByText("2 people have not been given a link")).toBeVisible();
   await expectAccessible(page);
 
   // Meera pays while the owner is looking at the list.
@@ -84,6 +85,7 @@ test("a pending fee message reaches those who still owe, once", async ({ page, c
   await main.getByRole("button", { name: "Send now" }).dblclick();
   await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
   const arun = main.getByRole("listitem").filter({ hasText: "Arun Kumar" });
+  const ravi = main.getByRole("listitem").filter({ hasText: "Ravi Shah" });
   const meera = main.getByRole("listitem").filter({ hasText: "Meera Iyer" });
   await expect(arun).toContainText("On their page");
   await expect(arun).toContainText("SMS written to the test log, not sent", { timeout: 30_000 });
@@ -96,27 +98,35 @@ test("a pending fee message reaches those who still owe, once", async ({ page, c
   const kept = await admin.from("resident_messages").select("id").eq("hostel_id", hostel.id);
   expect(kept.data).toHaveLength(1);
 
-  // WhatsApp on top, one by one, with the link to their page.
+  // The app sends it. WhatsApp is not offered; who cannot see it yet is said.
+  await expect(main.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+  await expect(ravi).toContainText("On their page, no link given yet");
+  await expect(main.getByText(/1 person cannot see it yet/)).toBeVisible();
+
+  // Nobody is reminded twice in a day by accident.
+  await page.goto("/messages?send=fee_pending");
+  await expect(main.getByText("2 people already got a fee message today")).toBeVisible();
+  await expect(main.getByText("0 people chosen")).toBeVisible();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await expect(main.getByText("Choose at least one person")).toBeVisible();
+
+  // A link to their page can only go by WhatsApp, one by one.
+  await page.goto("/messages");
+  await main.getByRole("button", { name: "Send everyone their page link" }).click();
+  await main.getByRole("button", { name: "Next: check and send" }).click();
+  await main.getByRole("button", { name: "Save and open WhatsApp list" }).click();
+  await page.waitForURL(/\/messages\/[0-9a-f-]{36}$/);
   const open = main.getByRole("link", { name: "Open WhatsApp", exact: true });
   const url = new URL((await open.getAttribute("href"))!);
-  expect(url.origin + url.pathname).toBe("https://wa.me/919811111111");
-  expect(url.searchParams.get("text")).toMatch(
-    /^Hello Arun, ₹8,000 is pending\.\nYour page: http:\/\/localhost:\d+\/home\/[0-9a-f]{48}$/,
-  );
+  expect(url.origin + url.pathname).toMatch(/^https:\/\/wa\.me\/91\d{10}$/);
+  expect(url.searchParams.get("text")).toMatch(/http:\/\/localhost:\d+\/home\/[0-9a-f]{48}/);
   const popup = page.waitForEvent("popup");
   const saved = page.waitForResponse((response) => response.request().method() === "POST");
   await open.click();
   await (await popup).close();
   await saved;
   await page.reload();
-  await expect(arun).toContainText("✓ Opened in WhatsApp by Message Owner");
-
-  // Nobody is reminded twice in a day by accident.
-  await page.goto("/messages?send=fee_pending");
-  await expect(main.getByText("1 person already got a fee message today")).toBeVisible();
-  await expect(main.getByText("0 people chosen")).toBeVisible();
-  await main.getByRole("button", { name: "Next: check and send" }).click();
-  await expect(main.getByText("Choose at least one person")).toBeVisible();
+  await expect(main.getByText("✓ Opened in WhatsApp by Message Owner")).toBeVisible();
 
   // The inbox is for conversations: a message to many is not one.
   await page.goto("/inbox?show=all");

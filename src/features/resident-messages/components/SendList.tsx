@@ -23,8 +23,6 @@ export interface SendPerson {
   closed: boolean;
   /** What the app itself did for them, e.g. "On their page". */
   done: readonly string[];
-  /** The app could not reach them, so they come first. */
-  first: boolean;
 }
 
 const NEXT: Record<MarkState, SendPerson["state"]> = {
@@ -97,7 +95,7 @@ export function SendList({
   );
   const done = sendable.filter((person) => person.state !== "waiting").length;
   const waiting = sendable.filter((person) => person.state === "waiting");
-  const next = waiting.find((person) => person.first) ?? waiting[0];
+  const next = waiting[0];
   const percent = sendable.length === 0 ? 0 : Math.round((done / sendable.length) * 100);
 
   return (

@@ -515,7 +515,8 @@ a settings check, a backup command and `/api/health`
 **Taken off the screens, kept in the database:** ID proof, deposits, credit,
 one-off charges, discounts and consent recorded by staff. Residents agree and
 withdraw on their own page. A deposit still held for someone who has left can
-be settled from their record.
+be settled from their record. Everything taken out, and how to bring it back:
+[REMOVED_FEATURES_FOR_THE_FUTURE.md](../REMOVED_FEATURES_FOR_THE_FUTURE.md).
 
 **Not tested.** A hosted project, real email, SMS, a real phone's
 notifications, and the translations.

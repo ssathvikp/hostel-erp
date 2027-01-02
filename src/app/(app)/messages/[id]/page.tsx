@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/PageHeader";
-import { buttonClass, CopyButton, Figures, type Figure } from "@/components/ui";
+import { Alert, buttonClass, CopyButton, Figures, type Figure } from "@/components/ui";
 import { SendList, type SendPerson } from "@/features/resident-messages/components/SendList";
 import { StillSending } from "@/features/resident-messages/components/StillSending";
 import {
@@ -62,7 +62,10 @@ function done(person: SheetPerson, smsTest: boolean): string[] {
 const count = (people: readonly SheetPerson[], fits: (person: SheetPerson) => unknown) =>
   people.filter(fits).length;
 
-/** What happened to one message, person by person, and sending it on WhatsApp. */
+/**
+ * What happened to one message, person by person. Only a message with the link
+ * to their page is sent by hand, on WhatsApp.
+ */
 export default async function MessagePage({ params }: { params: Promise<{ id: string }> }) {
   const { user, hostel } = await requireActiveHostel();
   const { id } = await params;
@@ -107,7 +110,6 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
     // Nobody is asked for money they do not owe.
     closed: !person.here || (aboutMoney && person.owed === 0),
     done: done(person, smsTest),
-    first: !(person.onPage && person.hadPage),
   }));
   const figures: Figure[] = [
     { label: "On their page", value: String(count(sheet, (person) => person.onPage)) },
@@ -134,6 +136,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   const leftOut = count(sheet, (person) => person.leftOut);
   if (leftOut > 0) figures.push({ label: "Not sent", value: String(leftOut) });
   const byApp = sheet.some((person) => person.onPage);
+  const noLink = count(sheet, (person) => person.onPage && !person.hadPage);
   const stillSending =
     message.sentAt !== null &&
     Date.now() - new Date(message.sentAt).getTime() < SENDING_MS &&
@@ -171,21 +174,45 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
               : "We know that the app sent it."}{" "}
             We cannot know whether someone has read it.
           </p>
+          {noLink > 0 && (
+            <Alert tone="warning">
+              {noLink === 1 ? "1 person" : `${noLink} people`} cannot see it yet, because they have
+              no link to their page. To give them one, choose &ldquo;Send everyone their page
+              link&rdquo; in{" "}
+              <Link href="/messages" className="font-medium underline">
+                Message residents
+              </Link>
+              .
+            </Alert>
+          )}
+          <ul aria-label="Who it went to" className="divide-y divide-slate-100 panel">
+            {people.map((person) => (
+              <li key={person.id} className="px-4 py-2 text-sm">
+                <span className="block font-medium break-words text-slate-900">
+                  {person.name}
+                  {person.room && `, ${person.room}`}
+                </span>
+                <span className="text-xs text-slate-600">
+                  {[...person.done, person.passOver].filter(Boolean).join(" · ")}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      <section aria-labelledby="one-heading" className="space-y-3">
-        <h2 id="one-heading" className="text-lg font-semibold text-slate-900">
-          {byApp ? "Also send it on WhatsApp" : "Send it on WhatsApp, one by one"}
-        </h2>
-        <p className="text-sm text-slate-700">
-          {byApp
-            ? "Only if you want to. Each name opens WhatsApp with the message written, and you tap send. "
-            : "Each name opens WhatsApp with the message written, and you tap send. "}
-          Stop if someone asks you to: WhatsApp can restrict numbers that people report.
-        </p>
-        <SendList messageId={message.id} title={message.title} people={people} />
-      </section>
+      {!byApp && (
+        <section aria-labelledby="one-heading" className="space-y-3">
+          <h2 id="one-heading" className="text-lg font-semibold text-slate-900">
+            Send it on WhatsApp, one by one
+          </h2>
+          <p className="text-sm text-slate-700">
+            Each name opens WhatsApp with the message written, and you tap send. Stop if someone
+            asks you to: WhatsApp can restrict numbers that people report.
+          </p>
+          <SendList messageId={message.id} title={message.title} people={people} />
+        </section>
+      )}
 
       {forEveryone && (
         <section aria-labelledby="everyone-heading" className="space-y-3">

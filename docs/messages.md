@@ -67,15 +67,15 @@ today are not listed, even if they owe.
    has both the `FEE_DUE` and `FEE_OVERDUE` templates. It uses those words, not
    the text written. "Overdue" is used only when something is late. Without a
    provider the choice is not shown.
-3. **WhatsApp**, one by one from the report: each name opens WhatsApp with the
-   message written. A general message can also go to a group or the notice
+3. **WhatsApp**, only for a message with `{link}`, one by one from the report:
+   each name opens WhatsApp with the message written. A general message can also go to a group or the notice
    board; one with a name, dues or link cannot.
 
 A message with `{link}` goes only by WhatsApp: it is the link to that page.
 
 **What the report says.** "On their page" means the app put it there, and "no
 link given yet" that they had no way to open it then: no private link, and no
-username with a password that is turned on. WhatsApp is the way to reach them.
+username with a password that is turned on. The report says how to send them one.
 "Phone notification sent" and "SMS sent" mean the service took it. With
 `SMS_PROVIDER=log` (development only) the choice is still shown, marked as test
 mode, and the report says "SMS written to the test log, not sent". It goes by

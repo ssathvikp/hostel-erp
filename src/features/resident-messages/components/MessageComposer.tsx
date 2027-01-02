@@ -231,7 +231,7 @@ export function MessageComposer({
               {noPage > 0 && (
                 <li>
                   {noPage === 1 ? "1 person has" : `${noPage} people have`} not been given a link to
-                  their page yet. Send to them on WhatsApp on the next screen.
+                  their page yet, so they cannot see it until you send them one.
                 </li>
               )}
             </>
